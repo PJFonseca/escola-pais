@@ -1,0 +1,3 @@
+{"Aluno":{"AlunoId":1001,"Processo":"9001","Nome":"Ana Exemplo","Avatar":null},"token":null,
+ "Matriculas":[{"MatriculaId":5001,"TurmaId":71,"AnoLectivo":2025,"AnoLectivoDescricao":"2025/2026","Turma":"5.º A","TipoEnsino":1},
+               {"MatriculaId":5002,"TurmaId":72,"AnoLectivo":2026,"AnoLectivoDescricao":"2026/2027","Turma":"6.º B","TipoEnsino":1}]}

@@ -1,0 +1,6 @@
+[{"Fonte":3,"Disciplina":"Matemática","Professor":"Prof. Exemplo","Titulo":"Matemática","Informacao":null,
+  "Inicio":"2026-12-07T09:00:00Z","Termo":"2026-12-07T09:45:00Z","TemFalta":false,"TipoFalta":null,"TemFaltaInjustificavel":false},
+ {"Fonte":3,"Disciplina":"Português","Professor":"Prof. Exemplo","Titulo":"Português","Informacao":null,
+  "Inicio":"2026-12-07T08:00:00","Termo":"2026-12-07T08:45:00","TemFalta":true,"TipoFalta":"FI","DescricaoFalta":"Falta injustificada","TemFaltaInjustificavel":false},
+ {"Fonte":1,"Disciplina":"Matemática","Professor":"Prof. Exemplo","Titulo":"Teste de Matemática, Prof. Exemplo","Informacao":"<p>Capítulo 3</p>",
+  "Inicio":"2026-12-09T10:00:00Z","Termo":"2026-12-09T11:30:00Z","TemFalta":false}]
