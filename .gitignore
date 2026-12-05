@@ -1,0 +1,24 @@
+# Credenciais e dados pessoais — NUNCA versionar
+*.cred
+.siga-cred
+.inovar-cred
+*.har
+dumps/
+out*.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Android / Gradle (futuro)
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+captures/
+*.keystore
+*.jks
+
+.DS_Store

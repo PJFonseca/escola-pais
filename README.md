@@ -1,0 +1,159 @@
+# 🎒 escola-pais
+
+**Uma app Android open-source para encarregados de educação que junta, num só ecrã, tudo o que hoje está
+espalhado por várias plataformas escolares portuguesas — refeições, ementas, horário, faltas, sumários,
+avaliações, avisos e pagamentos.**
+
+> ⚠️ **Projeto comunitário e não oficial.** Não tem qualquer ligação à Edubox S.A., à Inovar+,
+> aos municípios ou aos agrupamentos de escolas. Cada encarregado usa **as suas próprias credenciais**
+> para aceder **aos seus próprios dados**.
+
+---
+
+## 🤔 O problema
+
+Para acompanhar a vida escolar de um filho, um encarregado de educação em Portugal tem hoje de usar
+**várias plataformas diferentes**, cada uma com o seu login, o seu site e o seu aspeto:
+
+| Plataforma | Quem gere | O que tem | App para pais? |
+|---|---|---|---|
+| **SIGA** (Edubox) | Câmara Municipal | marcar/desmarcar refeições, ementas, saldo, faturas, notificações da câmara, candidaturas ASE | ❌ só web |
+| **Inovar Consulta** (Inovar+) | Agrupamento de escolas | horário, faltas, sumários, avaliações, avisos, documentos | ❌ só web |
+| **Inovar SIGE** | Agrupamento | cartão escolar, bar, refeitório | ✅ (app separada) |
+
+Resultado: para saber *"a minha filha tem almoço marcado amanhã, qual é a ementa, a que horas sai e
+se tem alguma falta"* é preciso abrir dois ou três sites diferentes, no telemóvel, em páginas que não
+foram pensadas para telemóvel. E esquecer-se de desmarcar uma refeição até às 10h custa dinheiro.
+
+## 💡 A solução
+
+Uma única app onde o encarregado faz login **uma vez em cada plataforma que o seu concelho/escola usa**,
+e a partir daí vê **tudo consolidado por educando**:
+
+```
+┌─ Ana · 6.º ano · terça, 8 dez ─────────────────────────────┐
+│ 08:00 PORT   09:00 PORT   10:15 MAT   11:15 CN  …           │  ← Inovar
+│ 🍽  Almoço marcado · Normal · 1,46 €     [Desmarcar até 10:00] │  ← SIGA
+│     Ementa: sopa de legumes, frango assado com arroz…       │  ← SIGA
+│ ⚠  1 falta esta semana (MAT, segunda)                       │  ← Inovar
+│ 📝 Sumário PORT: "Texto narrativo: estrutura…"              │  ← Inovar
+│ 💶 Fatura de novembro · 26,28 € · paga                       │  ← SIGA
+│ 🔔 2 avisos novos (escola + câmara)                          │  ← Inovar + SIGA
+└──────────────────────────────────────────────────────────────┘
+```
+
+O encarregado não precisa de saber de onde vem cada informação — vê *a vida escolar do filho*.
+
+### Funcionalidades previstas
+
+- **Ecrã "Hoje"** por educando: horário, refeição, ementa, faltas, sumários, avisos.
+- **Refeições**: calendário do mês com dias marcados, preço, prazos; *(fase 2)* marcar/desmarcar.
+- **Lembretes inteligentes**: "Ainda podes desmarcar o almoço de hoje até às 10:00", "Falta marcar refeições para a próxima semana".
+- **Ementas**: ementa do dia/semana, com widget no ecrã inicial.
+- **Escola**: horário semanal, faltas, sumários, avaliações, documentos.
+- **Finanças**: saldo, faturas, recibos, referências Multibanco, prazos de pagamento.
+- **Mensagens**: notificações da câmara e avisos da escola numa só caixa.
+- **Vários educandos** e **vários concelhos/agrupamentos** na mesma app.
+- **Funciona com o que houver**: só SIGA, só Inovar, ou ambos.
+
+## 🔐 Privacidade em primeiro lugar
+
+- **Sem servidor intermédio.** A app comunica **diretamente** do telemóvel com o SIGA e o Inovar —
+  exatamente como o browser do encarregado. Não existe nenhum servidor deste projeto.
+- **As credenciais ficam no telemóvel**, cifradas no Android Keystore. Nunca são enviadas a terceiros.
+- **Sem analytics, sem publicidade, sem rastreio.**
+- **Código aberto** (GPL-3.0): qualquer pessoa pode verificar o que a app faz.
+
+## 🤝 Ser um bom cidadão
+
+A app foi desenhada para não sobrecarregar as plataformas oficiais:
+
+- identifica-se com um `User-Agent` próprio (`escola-pais/<versão> (+github.com/PJFonseca/escola-pais)`);
+- atualiza poucas vezes por dia e guarda os dados localmente (cache);
+- só altera dados (ex.: marcar refeições) com **confirmação explícita** do utilizador;
+- não tenta contornar reCAPTCHA ou outros mecanismos de segurança.
+
+## 🏗️ Arquitetura
+
+```
+app (Android · Kotlin · Jetpack Compose)
+ ├─ ui/         Hoje · Calendário · Refeições · Escola · Finanças · Mensagens
+ ├─ core-model/ Educando, Aula, Refeição, Ementa, Falta, Avaliação, Sumário, Documento, Mensagem, Pagamento
+ └─ connectors/
+     ├─ siga/      SIGA (Edubox)        → docs/siga-api.md
+     ├─ inovar/    Inovar Consulta      → docs/inovar-api.md
+     └─ sige/      Inovar SIGE (futuro)
+```
+
+- Cada **conector** trata do login e da comunicação com uma plataforma e converte os dados para o
+  **modelo comum**. A interface só conhece o modelo comum.
+- A **mesma criança** em plataformas diferentes é associada automaticamente (nome + escola) e
+  confirmada uma vez pelo encarregado.
+- Cada concelho usa um servidor SIGA próprio (`node1`, `node2`, …) e cada agrupamento um endereço
+  Inovar próprio (`<agrupamento>.inovarmais.com`) — a app descobre/pede isso no login.
+
+## 🗺️ Estado e roadmap
+
+| Fase | Estado |
+|---|---|
+| Mapeamento da API do SIGA (leitura) | ✅ [docs/siga-api.md](docs/siga-api.md) |
+| Mapeamento do Inovar Consulta | 🔄 em curso |
+| Modelo de dados comum | ⏳ |
+| Conector SIGA (Kotlin) | ⏳ |
+| Conector Inovar (Kotlin) | ⏳ |
+| App: login, ecrã "Hoje", refeições, ementas | ⏳ |
+| Notificações e widget | ⏳ |
+| Fase 2: marcar/desmarcar refeições | ⏳ |
+| Inovar SIGE, outras plataformas (ex.: GIAE, E360) | 💭 ideias |
+
+## 🧪 Ferramentas de exploração
+
+A pasta [`tools/`](tools/) tem scripts Python **só de leitura** usados para documentar as APIs.
+Por omissão mostram apenas a **estrutura** das respostas (nomes de campos), não os valores,
+para que os resultados possam ser partilhados sem expor dados pessoais.
+
+```bash
+# credenciais FORA do repositório
+mkdir -p ~/.config/escola-pais && chmod 700 ~/.config/escola-pais
+printf 'user=...\npass=...\n' > ~/.config/escola-pais/siga.cred && chmod 600 ~/.config/escola-pais/siga.cred
+
+pip install requests
+SIGA_CRED=~/.config/escola-pais/siga.cred python3 tools/siga_explore.py
+```
+
+## 🙋 Como ajudar
+
+Este projeto só funciona bem se cobrir muitos concelhos e agrupamentos. Podes ajudar:
+
+- **Testando no teu concelho/agrupamento** e abrindo uma issue a dizer se funciona
+  (usa o template *"O meu concelho / agrupamento"*).
+- **Documentando** endpoints novos ou diferenças entre concelhos (sem dados pessoais!).
+- **Programando**: Kotlin/Android, design, testes.
+- **Divulgando** junto da associação de pais da tua escola.
+
+Lê o [CONTRIBUTING.md](CONTRIBUTING.md) antes de contribuir.
+
+## ❓ Perguntas frequentes
+
+**Isto é legal?**
+A app faz, por conta do encarregado e com as credenciais dele, o mesmo que ele faria no browser.
+Os termos de utilização das plataformas não proíbem clientes de terceiros, mas também não os autorizam
+expressamente, e as APIs não são oficiais — podem mudar a qualquer momento. Estamos abertos a colaborar
+com a Edubox, a Inovar+ e os municípios para ter acesso oficial.
+
+**Porque não usar só o site?**
+Porque são vários sites, sem notificações, pouco adaptados ao telemóvel, e sem vista consolidada.
+
+**A app vai guardar os meus dados num servidor?**
+Não. Não existe servidor. Tudo fica no teu telemóvel.
+
+**E iOS?**
+Para já Android. A arquitetura (conectores + modelo comum) permite no futuro usar Kotlin Multiplatform.
+
+## 📄 Licença
+
+[GPL-3.0](LICENSE) — podes usar, estudar, modificar e partilhar; versões modificadas distribuídas
+têm de continuar abertas.
+
+Marcas e nomes (SIGA, Edubox, Inovar, Inovar+) pertencem aos respetivos titulares e são usados
+apenas para identificar as plataformas com que a app é compatível.
