@@ -36,3 +36,8 @@ Abre uma issue com o template *"O meu concelho / agrupamento"* e indica:
 ## Código de conduta
 
 Sê simpático e paciente. Muitos contribuidores são pais e mães a fazer isto no tempo livre.
+
+## Uso de IA
+
+Este projeto foi iniciado com a ajuda de IA (Claude Code). Contribuições feitas com ajuda de IA são
+bem-vindas, desde que revistas por quem as submete e identificadas no commit (ex.: `Co-Authored-By:`).

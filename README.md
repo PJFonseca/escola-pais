@@ -150,6 +150,24 @@ Não. Não existe servidor. Tudo fica no teu telemóvel.
 **E iOS?**
 Para já Android. A arquitetura (conectores + modelo comum) permite no futuro usar Kotlin Multiplatform.
 
+**Foi feito com inteligência artificial?**
+Sim, em parte — ver a secção seguinte.
+
+## 🤖 Desenvolvido com ajuda de IA
+
+Este projeto está a ser criado com a ajuda de inteligência artificial — o assistente
+[Claude Code](https://claude.com/claude-code) (Anthropic). A IA foi usada para:
+
+- analisar o funcionamento das plataformas e mapear as APIs (`docs/`);
+- escrever a documentação, as ferramentas de exploração e o código;
+- propor a arquitetura e o roadmap.
+
+Todas as decisões, testes com contas reais e revisões são feitos por pessoas. Os commits com
+contribuição da IA estão identificados com `Co-Authored-By: Claude`.
+
+Acreditamos que a IA e a automação podem ajudar as famílias a lidar com a burocracia escolar — e
+que fazê-lo de forma aberta e transparente é a melhor maneira.
+
 ## 📄 Licença
 
 [GPL-3.0](LICENSE) — podes usar, estudar, modificar e partilhar; versões modificadas distribuídas
