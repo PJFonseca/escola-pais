@@ -148,17 +148,16 @@ internal class SigeSchoolAppClient(
 
     private fun loadSessions(creds: Credentials, feature: Feature): List<Sige> {
         val u = schoolUrls()
-        // Passo 2: autenticação no schoolapp.
+        SigeShapeLog.log("step=schoolapp url=" + u.schoolApp + " unicard=" + (u.unicard ?: "-"))
+        // Passo 2: autenticação no schoolapp (como a app: só UA + Accept, sem apikey/Token).
         val auth = send(
-            base(u.schoolApp.newBuilder().addEncodedPathSegments("api/schoolapp/token").build())
+            Request.Builder().url(u.schoolApp.newBuilder().addEncodedPathSegments("api/schoolapp/token").build())
+                .header("User-Agent", OKHTTP_UA).header("Accept", "application/json")
                 .post(buildBody(creds.username, creds.password)).build(),
             "token",
         )
-        if (auth.code == 401 || auth.code == 400 || auth.code == 403) throw ConnectorException(ConnectorError.AuthFailed())
-        if (auth.code !in 200..299) throw ConnectorException(failureFor(auth.code))
-        val processos = extractProcessos(parseTolerant(auth.body))
-        if (processos.isEmpty()) throw ConnectorException(ConnectorError.NotAvailableAtSchool(feature))
-        // Passo 3: alunos (ponte SIGE).
+        val processos = if (auth.code in 200..299) extractProcessos(parseTolerant(auth.body)) else emptyList()
+        // Passo 3: alunos (ponte SIGE). Com Basic auth o servidor pode devolver os educandos mesmo sem a lista de processos.
         val basic = "Basic " + Base64.getEncoder().encodeToString("${creds.username}:${creds.password}".toByteArray())
         val alunos = send(
             base(u.schoolApp.newBuilder().addEncodedPathSegments("api/schoolapp/alunos/V2/").build())
@@ -180,7 +179,7 @@ internal class SigeSchoolAppClient(
         val found = runCatching {
             val r = send(
                 Request.Builder().url(identityUrl.newBuilder().addEncodedPathSegments("api/schoolapp/escolas/comsige").build())
-                    .header("User-Agent", OKHTTP_UA).header("apikey", API_KEY).header("Accept", "application/json").get().build(),
+                    .header("User-Agent", OKHTTP_UA).header("apikey", API_KEY).header("Token", API_KEY).header("Accept", "application/json").get().build(),
                 "comsige",
             )
             if (r.code !in 200..299) null else matchSchool(parseTolerant(r.body), schoolHint)
@@ -201,7 +200,7 @@ internal class SigeSchoolAppClient(
     // ---------------------------------------------------------------- HTTP
 
     private fun base(url: HttpUrl) = Request.Builder().url(url)
-        .header("User-Agent", OKHTTP_UA).header("apikey", API_KEY).header("Accept", "application/json")
+        .header("User-Agent", OKHTTP_UA).header("apikey", API_KEY).header("Token", API_KEY).header("Accept", "application/json")
 
     private fun stepOf(f: Feature) = if (f == Feature.CARD_BALANCE) "contas" else "acessos"
 
@@ -229,7 +228,7 @@ internal class SigeSchoolAppClient(
         else ConnectorError.Unexpected("Inovar: HTTP $code")
 
     companion object {
-        const val DEFAULT_IDENTITY_URL = "https://ia.inovarmais.com/"
+        const val DEFAULT_IDENTITY_URL = "https://schoolappapi.inovarmais.com/"
         const val DEFAULT_SCHOOLAPP_URL = "https://schoolappapi.inovarmais.com/"
         // Constantes públicas da app oficial (não são dados pessoais).
         private const val API_KEY = "22984ebe-790b-4dd4-97a9-04fbb0e0eac4"
