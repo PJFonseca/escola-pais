@@ -184,6 +184,7 @@ private fun rememberDeviceAuth(onSuccess: () -> Unit, onFailure: () -> Unit): ()
             if (!keyguard.isDeviceSecure) {
                 onSuccess()
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                runCatching {
                 BiometricPrompt.Builder(context)
                     .setTitle(title).setSubtitle(subtitle)
                     .setAllowedAuthenticators(
@@ -197,6 +198,7 @@ private fun rememberDeviceAuth(onSuccess: () -> Unit, onFailure: () -> Unit): ()
                             override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) = onFailure()
                         },
                     )
+                }.onFailure { onFailure() } // nunca fechar a app por causa do pedido de autenticação
             } else {
                 @Suppress("DEPRECATION")
                 val intent = keyguard.createConfirmDeviceCredentialIntent(title, subtitle)

@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Pedir impressão digital/PIN antes de partilhar contas por QR. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Sincronizar testes com o calendário escolhido pelo utilizador (pedidas em contexto, nas Definições). -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
