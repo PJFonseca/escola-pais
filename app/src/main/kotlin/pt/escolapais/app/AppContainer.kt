@@ -58,6 +58,9 @@ class AppContainer(context: Context) : AppDependencies {
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
 
+    val updater = pt.escolapais.app.update.Updater(app, httpClient, environment.userAgent, BuildConfig.VERSION_CODE)
+    val updates = pt.escolapais.app.update.UpdateController(updater, scope)
+
     fun newSigaConnector(): SigaConnector = SigaConnector(environment, client = httpClient)
 
     /** [agrupamento] tal como o utilizador o escreveu; `null` se inválido. */
@@ -91,6 +94,7 @@ class AppContainer(context: Context) : AppDependencies {
     fun start() {
         notifier.createChannels()
         scheduler.schedulePeriodic()
+        scheduler.scheduleUpdateCheck()
     }
 
     /** Re-login das contas guardadas, no scope da app (não é cancelado por ecrãs). Idempotente; chamado quando há UI (MainActivity.onStart). */

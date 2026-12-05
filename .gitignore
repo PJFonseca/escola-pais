@@ -22,4 +22,7 @@ captures/
 *.jks
 keystore.properties
 
+# Artefactos de release (tools/release.sh)
+dist/
+
 .DS_Store

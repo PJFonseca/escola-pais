@@ -16,7 +16,7 @@ import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 
 enum class NotifChannel(val id: String) {
-    LUNCH("lunch"), TESTS("tests"), ABSENCES("absences"), PAYMENTS("payments"), NOTICES("notices"), ACCOUNT("account"),
+    LUNCH("lunch"), TESTS("tests"), ABSENCES("absences"), PAYMENTS("payments"), NOTICES("notices"), ACCOUNT("account"), UPDATES("updates"),
 }
 
 enum class NotifKind {

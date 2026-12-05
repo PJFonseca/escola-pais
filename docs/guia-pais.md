@@ -45,6 +45,21 @@ Depois de instalar, pode desativar de novo esta autorização, se quiser.
 > Os caminhos das Definições mudam um pouco consoante a marca do telemóvel (Samsung, Xiaomi, etc.).
 > Se não encontrar, procure "instalar apps desconhecidas" na barra de pesquisa das Definições.
 
+### Atualizações da app
+
+Depois de instalada, a app **procura versões novas sozinha** (sempre que a abre e uma vez por dia
+em segundo plano, com um aviso no canal «Atualizações»). Quando existe uma, aparece o aviso
+**«Nova versão disponível»** com as novidades:
+
+1. Toque em **Atualizar** (ou em **Mais tarde**).
+2. Na primeira atualização, o Android pede para permitir que a **Escola Pais** instale apps
+   (**instalar apps desconhecidas**). Ative **Permitir desta fonte** e volte à app. Só é preciso fazê-lo uma vez.
+3. Toque em **Instalar** quando o Android pedir confirmação. Os seus dados e contas mantêm-se.
+
+Para verificar à mão: **Definições → Sobre → Procurar atualizações** (mostra também a versão instalada).
+A app só aceita ficheiros publicados no repositório oficial e confirma a sua integridade (SHA-256)
+antes de os entregar ao Android, que recusa qualquer atualização assinada por outra chave.
+
 ---
 
 ## 3. Primeira utilização

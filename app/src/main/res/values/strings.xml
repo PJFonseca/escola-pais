@@ -458,4 +458,25 @@
     <string name="settings_demo_exit">Sair do modo de demonstração</string>
     <string name="settings_demo_exit_detail">Voltar à app com os seus dados</string>
     <string name="welcome_try_demo">Ver primeiro com dados fictícios</string>
+
+    <!-- Atualizações -->
+    <string name="channel_updates">Atualizações</string>
+    <string name="channel_updates_desc">Quando existe uma versão nova da app.</string>
+    <string name="notif_update_title">Nova versão disponível</string>
+    <string name="notif_update_text">A versão %1$s da Escola Pais já pode ser instalada.</string>
+    <string name="update_title">Nova versão disponível</string>
+    <string name="update_version_line">Versão %1$s (instalada: %2$s)</string>
+    <string name="update_action">Atualizar</string>
+    <string name="update_later">Mais tarde</string>
+    <string name="update_downloading">A descarregar a atualização…</string>
+    <string name="update_install_now">Instalar</string>
+    <string name="update_ready">A atualização está pronta. O Android vai pedir a sua confirmação para instalar.</string>
+    <string name="update_permission">Para instalar a atualização, o Android precisa de uma autorização única: permitir que a Escola Pais instale apps. Toque em «Abrir definições», ative a opção e volte à app.</string>
+    <string name="update_permission_open">Abrir definições</string>
+    <string name="update_failed">Não foi possível descarregar a atualização. Verifique a ligação e tente novamente.</string>
+    <string name="update_check">Procurar atualizações</string>
+    <string name="update_check_detail">Versão instalada: %1$s</string>
+    <string name="update_checking">A procurar…</string>
+    <string name="update_up_to_date">Já tem a versão mais recente.</string>
+    <string name="update_check_failed">Não foi possível procurar atualizações. Tente mais tarde.</string>
 </resources>

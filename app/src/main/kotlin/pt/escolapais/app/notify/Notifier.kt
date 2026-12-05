@@ -30,6 +30,7 @@ class Notifier(private val context: Context) {
                 channel(NotifChannel.PAYMENTS, R.string.channel_payments, R.string.channel_payments_desc, NotificationManager.IMPORTANCE_DEFAULT),
                 channel(NotifChannel.NOTICES, R.string.channel_notices, R.string.channel_notices_desc, NotificationManager.IMPORTANCE_LOW),
                 channel(NotifChannel.ACCOUNT, R.string.channel_account, R.string.channel_account_desc, NotificationManager.IMPORTANCE_DEFAULT),
+                channel(NotifChannel.UPDATES, R.string.channel_updates, R.string.channel_updates_desc, NotificationManager.IMPORTANCE_LOW),
             ),
         )
     }
@@ -64,6 +65,26 @@ class Notifier(private val context: Context) {
             .setPriority(if (draft.channel == NotifChannel.NOTICES) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_DEFAULT)
             .build()
         NotificationManagerCompat.from(app).notify(draft.groupKey.hashCode(), notification)
+    }
+
+    /** Aviso de versão nova (conteúdo não sensível). `true` se foi mostrado. */
+    @SuppressLint("MissingPermission") // verificado em enabled()
+    fun showUpdate(versionName: String): Boolean {
+        if (!enabled()) return false
+        val open = PendingIntent.getActivity(
+            app, 1, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val notification = NotificationCompat.Builder(app, NotifChannel.UPDATES.id)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(app.getString(R.string.notif_update_title))
+            .setContentText(app.getString(R.string.notif_update_text, versionName))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .build()
+        NotificationManagerCompat.from(app).notify("update".hashCode(), notification)
+        return true
     }
 
     internal fun texts(d: NotifDraft, today: LocalDate): Pair<String, String> {

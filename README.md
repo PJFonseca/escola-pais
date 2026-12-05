@@ -66,6 +66,11 @@ A app ainda não está na Google Play. Para instalar:
 2. Permita a instalação a partir do navegador ou do gestor de ficheiros quando o Android pedir.
 3. Abra o ficheiro e toque em **Instalar**.
 
+**Atualizações automáticas:** depois da primeira instalação, a app procura sozinha versões novas
+nos Releases (ao abrir e uma vez por dia) e oferece-se para as instalar. O Android pede, uma única vez,
+autorização para a app instalar atualizações («instalar apps desconhecidas»). Também pode tocar em
+**Definições → Sobre → Procurar atualizações**.
+
 Passo a passo completo, com as contas do SIGA e do Inovar, em **[docs/guia-pais.md](docs/guia-pais.md)**.
 
 ## 🛠️ Como compilar

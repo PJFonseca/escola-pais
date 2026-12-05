@@ -87,6 +87,7 @@ fun AppRoot(deps: AppDependencies) {
             } else {
                 val start = remember { if (current.onboardingDone) Routes.MAIN else Routes.WELCOME }
                 AppNavHost(start)
+                pt.escolapais.app.ui.update.UpdateGate()
             }
         }
     }

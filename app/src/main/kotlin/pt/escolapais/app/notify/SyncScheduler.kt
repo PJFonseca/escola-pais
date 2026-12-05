@@ -29,6 +29,14 @@ class SyncScheduler(private val context: Context) {
         work.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request)
     }
 
+    /** Verificação diária de versão nova (só com rede). Mantém o agendamento existente. */
+    fun scheduleUpdateCheck() {
+        val request = PeriodicWorkRequestBuilder<pt.escolapais.app.update.UpdateWorker>(1, TimeUnit.DAYS, 4, TimeUnit.HOURS)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        work.enqueueUniquePeriodicWork(UPDATE_CHECK, ExistingPeriodicWorkPolicy.KEEP, request)
+    }
+
     /** Lembrete único em [at] (hora local). Lê só a cache: não precisa de rede. */
     fun scheduleLunchReminder(at: LocalDateTime, now: LocalDateTime) {
         val delay = Duration.between(now, at).coerceAtLeast(Duration.ofSeconds(30))
@@ -44,6 +52,7 @@ class SyncScheduler(private val context: Context) {
         const val PERIOD_HOURS = 6L
         private const val PERIODIC = "periodic-sync"
         private const val LUNCH = "lunch-reminder"
+        private const val UPDATE_CHECK = "update-check"
     }
 }
 

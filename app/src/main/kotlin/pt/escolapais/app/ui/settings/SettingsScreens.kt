@@ -1,6 +1,7 @@
 package pt.escolapais.app.ui.settings
 
 import android.app.Activity
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -360,6 +361,7 @@ fun AboutScreen(onBack: () -> Unit) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyLarge)
+            UpdateCheckRow()
             Text(stringResource(R.string.unofficial_text), style = MaterialTheme.typography.bodyLarge)
             Text(stringResource(R.string.about_license_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             Text(stringResource(R.string.about_license_text), style = MaterialTheme.typography.bodyLarge)
@@ -368,6 +370,29 @@ fun AboutScreen(onBack: () -> Unit) {
             Text(stringResource(R.string.about_ai_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             Text(stringResource(R.string.about_ai_text), style = MaterialTheme.typography.bodyLarge)
             TextButton(onClick = { context.openUrl(reportProblemUrl()) }) { Text(stringResource(R.string.settings_report)) }
+        }
+    }
+}
+
+/** "Procurar atualizações": pedido explícito (ignora o limite de 30 s); a versão nova abre o diálogo de atualização. */
+@Composable
+private fun UpdateCheckRow() {
+    val controller = pt.escolapais.app.ui.update.rememberUpdateController()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var checking by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<pt.escolapais.app.update.ManualCheck?>(null) }
+    Column {
+        TextButton(
+            enabled = !checking,
+            onClick = {
+                checking = true; result = null
+                scope.launch { result = controller.checkNow(); checking = false }
+            },
+        ) { Text(stringResource(if (checking) R.string.update_checking else R.string.update_check)) }
+        when (result) {
+            pt.escolapais.app.update.ManualCheck.UP_TO_DATE -> Text(stringResource(R.string.update_up_to_date), style = MaterialTheme.typography.bodyMedium)
+            pt.escolapais.app.update.ManualCheck.FAILED -> Text(stringResource(R.string.update_check_failed), style = MaterialTheme.typography.bodyMedium)
+            else -> {}
         }
     }
 }
