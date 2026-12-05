@@ -97,7 +97,7 @@ app (Android · Kotlin · Jetpack Compose)
 | Fase | Estado |
 |---|---|
 | Mapeamento da API do SIGA (leitura) | ✅ [docs/siga-api.md](docs/siga-api.md) |
-| Mapeamento do Inovar Consulta | 🔄 em curso |
+| Mapeamento do Inovar Consulta (leitura) | ✅ [docs/inovar-api.md](docs/inovar-api.md) |
 | Modelo de dados comum | ⏳ |
 | Conector SIGA (Kotlin) | ⏳ |
 | Conector Inovar (Kotlin) | ⏳ |

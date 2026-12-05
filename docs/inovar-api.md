@@ -1,12 +1,127 @@
 # Inovar Consulta (Inovar+) — API para encarregados de educação
 
-🔄 **Em curso.** Mapeamento a fazer com o mesmo método do SIGA (ver [siga-api.md](siga-api.md)):
-apenas pedidos de leitura, com a conta do próprio encarregado.
+Mapeado a 2026-12-05 a partir do frontend público (`<agrupamento>.inovarmais.com/consulta/app/`,
+AngularJS, bundle `all.min.js`) e de pedidos de **leitura** feitos com uma conta real de encarregado
+de um agrupamento do concelho de Sintra. API não documentada e não oficial: pode mudar sem aviso.
 
-- Endereço por agrupamento: `https://<agrupamento>.inovarmais.com/consulta/app/index.html#/home`
-- Menus observados: Início, Caderneta Digital, Atividades, Avaliações, Habilitações, Inclusão, atalho SIGE.
-- Widgets no início: Datas importantes, Avisos, Documentos, Faltas, Horário desta semana.
+Base: `https://<agrupamento>.inovarmais.com/consulta/api/`
 
 Referências da comunidade (não oficiais):
 - https://github.com/didi600alves/InovarConsulta
 - https://github.com/diogotcorreia/inovarmais-discord-bot (2020)
+
+## 1. Cabeçalhos obrigatórios
+
+Todos os pedidos levam (interceptor `requestInterceptor` do frontend):
+
+| Cabeçalho | Valor |
+|---|---|
+| `X-FESTMANI` | `base64( HMAC-SHA256( key = "0c24b08e-d78b-4d53-96a6-68db2bf2611f", msg = data UTC "YYYYMMDD" ) )` — chave pública embutida no frontend (função `TK()`); o valor muda todos os dias |
+| `Authorization` | `Bearer<token>` — **sem espaço** entre `Bearer` e o token (é assim que o frontend envia) |
+
+```kotlin
+fun festmani(now: Instant = Instant.now()): String {
+    val day = DateTimeFormatter.ofPattern("yyyyMMdd").withZone(ZoneOffset.UTC).format(now)
+    val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(KEY.toByteArray(), "HmacSHA256")) }
+    return Base64.getEncoder().encodeToString(mac.doFinal(day.toByteArray()))
+}
+```
+
+## 2. Autenticação
+
+Seguir **exatamente** o fluxo do browser — sem o passo 2 o login devolve `401`:
+
+1. Gerar um `sessionId` (UUID v4; o frontend guarda-o em `localStorage.mySessionId`).
+2. Verificar se é preciso reCAPTCHA:
+   ```
+   POST login/isUserBurned        {"UserEmail": "<sessionId>"}
+   → {"BurnedUser": false}
+   ```
+   Se `BurnedUser: true`, o frontend mostra reCAPTCHA (`login/getReCapKey/`, `login/validReCapKey/`).
+   A app deve, nesse caso, abrir uma WebView em vez de tentar outra vez.
+3. Login:
+   ```
+   POST loginFU/
+   Authorization: Basic base64(user:pass)
+   X-FESTMANI: ...
+   {"username": base64(user), "password": base64(pass), "sessionId": base64(sessionId), "ssoFlow": null}
+   ```
+   Em caso de falha o frontend regista-a com `POST login/registFailure {"UserEmail": sessionId}`.
+
+Resposta (`IsValid: true`):
+
+| Campo | Uso |
+|---|---|
+| `token` | JWT para `Authorization: Bearer<token>`; validade 1 h (`Exp - Iat = 3600`) |
+| `Alunos[]` | educandos: `idAluno`, `IsEE`, `Parentesco`, `podeJustificarFaltas`, `podeReceberMensagens`, `temAcessoFaturacao` |
+| `AlunoId` | `0` quando o utilizador tem de escolher educando (fluxo `studentPicker`) |
+| `Aluno`, `Matriculas` | preenchidos quando há só um aluno direto |
+| `IsAdmin`, `IsInovar` | perfis de escola (fora do âmbito) |
+
+4. Escolher educando:
+   ```
+   GET studentPicker/           → [{idAluno, nome, processo, foto (JPEG base64), TotalFaltas, TotalInjustificadas, ...}]
+   GET studentPicked/<idAluno>  → {Aluno: {AlunoId, Processo, Nome, Avatar}, Matriculas: [...], token: null, ...}
+   ```
+   ⚠️ `studentPicked` devolve `token: null` — **continua-se a usar o token do login**.
+
+`Matriculas[]` (uma por ano letivo; usar a de `AnoLectivo` mais alto):
+`MatriculaId`, `TurmaId`, `AnoLectivo`, `AnoLectivoDescricao`, `Turma`, `TipoEnsino` (1 = básico regular),
+`Escalao`, `IsSecundario`, `DTPodeAtenderEE`, `EEPodeSolicitarReuniaoDT`, ...
+
+Notação abaixo: `M` = `MatriculaId`, `T` = `TipoEnsino`, `TU` = `TurmaId`, `A` = `AlunoId`.
+
+## 3. Endpoints testados (leitura)
+
+| Pedido | Resultado | Notas |
+|---|---|---|
+| `GET aluno/conf/menus/` | ✅ `[{Id, Visible}]` (63 itens) | menus ativos **neste agrupamento** — usar para esconder secções |
+| `GET agenda/semana/{M}/{T}` | ✅ semana atual | **horário + testes + faltas** (ver §4) |
+| `GET agenda/{M}/{T}` | — | agenda completa (não testado) |
+| `GET infos/datas/{M}/{T}` | ✅ `[{Data, Descricao, GroupId, DataPrettyPrint}]` | datas importantes (início/fim de semestres) |
+| `GET infos/avisos/{M}/{T}` | ✅ lista (vazia no teste) | avisos da escola |
+| `GET assiduidade/{M}/{T}` | ✅ por disciplina | `FI` injustificadas, `FJ` justificadas, `FM` material, `FD` disciplinares, `FP` pontualidade, `TPC`, `RI/RJ`, `MI/MX` (limites); `RequestDetails` → `faltas/{M}/{T}/{DisciplinaId}` |
+| `GET faltas/historico/{M}/{T}` | ✅ lista (vazia no teste) | histórico de faltas |
+| `GET avaliacao/global/{M}/{T}` | ✅ por disciplina | `NomeDisciplina`, `P1..P3` (períodos), `S1/S2` (semestres), `T1..T4`, `CIF`, `Ex1/Ex2`, `NF`, `Situacao` |
+| `GET comportamento/{M}/{T}` | ✅ `{Comportamentos[], Legenda, NextRequest}` | ocorrências de comportamento |
+| `GET documentos/{A}/{TU}/{T}` | ✅ lista (vazia no teste) | documentos; download via `POST documentos/download` |
+| `GET Mensagens/` | ✅ lista (vazia no teste) | mensagens; marcar lida: `GET MarcaMensagemLida/{id}` (escrita, não testado) |
+| `GET MensagensPorLer/` | ✅ número | contador de não lidas |
+| `GET sumarios/{M}/{T}/{?}/{dataDesde}` | ⛔ `401 Unauthorized by configuration` | **desativado pelo agrupamento** para EE |
+| `GET notas/{M}/{T}` | ⛔ `401 Unauthorized by configuration` | idem |
+| `GET circular/{A}` | ⛔ `403` | circulares não ativas/autorizadas neste agrupamento |
+| `GET firstpage/` | ❌ `404` | já não existe |
+
+`Unauthorized by configuration` não é erro de autenticação: o agrupamento escolheu não mostrar essa
+informação a encarregados. A app deve tratar estes casos como "não disponível nesta escola".
+
+## 4. Agenda da semana (`agenda/semana/{M}/{T}`)
+
+Lista de eventos da semana corrente. Cada item:
+
+| Campo | Significado |
+|---|---|
+| `Fonte` | `3` = **aula** (horário); `1` = **teste/avaliação** marcado (`Titulo` ex.: "Teste de Matemática, <professor>") |
+| `Disciplina`, `Professor`, `Titulo`, `Informacao` | |
+| `Inicio`, `Termo` (UTC ISO), `InicioPrettyPrint`, `TermoPrettyPrint` | horário do tempo letivo |
+| `TemFalta`, `TipoFalta`, `DescricaoFalta`, `DetalheFaltas`, `TemFaltaInjustificavel` | falta marcada nesse tempo |
+| `PodeJustificarFaltas`, `EEPodeEnviarMensagensDocentes`, `PodeEnviarInformacao` | permissões do EE |
+
+É a fonte de dados do widget "Horário desta semana" da página inicial. (`horario/{..}/{..}/{..}/{..}`
+existe no frontend mas não é usado.)
+
+## 5. Escrita (NÃO testado)
+
+- Justificar faltas: `POST faltas/justificacao/` (+ anexos `faltas/justificacao/anexos?IDMatricula=`).
+- Mensagens a docentes / DT: `chat/enviar/`, `agenda/enviar/`.
+- Pedido de reunião/atendimento com DT: `atendimento/pedir/`.
+- Circulares: `circular/participa`, `circular/vista`.
+- Atualização de dados / renovação de matrícula: `atualizadados/*`, `renovacao/*`.
+
+## 6. Notas para a app
+
+- O endereço é **por agrupamento** (`<agrupamento>.inovarmais.com`): pedir ao utilizador ou manter uma lista.
+- Token dura 1 h → refazer login quando expira (credenciais no Android Keystore).
+- Associar com o SIGA: `studentPicker` devolve o nome completo; a matrícula indica ano e turma.
+- Logout: `login/logoutMade/{a}/{n}` (parâmetros por confirmar).
+- Uma escola pode desativar secções (sumários, notas, circulares) — consultar `aluno/conf/menus/`.
