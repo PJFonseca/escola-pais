@@ -1,0 +1,461 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Português de Portugal (idioma base). Tratamento neutro, sem pronome: "Pode desmarcar até às 10:00". -->
+<resources>
+    <string name="app_name">Escola Pais</string>
+
+    <!-- Ações comuns -->
+    <string name="action_add">Adicionar</string>
+    <string name="action_add_account">Adicionar conta</string>
+    <string name="action_back">Voltar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_close">Fechar</string>
+    <string name="action_continue">Continuar</string>
+    <string name="action_done">Concluir</string>
+    <string name="action_ok">Percebi</string>
+    <string name="action_refresh">Atualizar</string>
+    <string name="action_remove">Remover</string>
+    <string name="action_report">Reportar problema</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_see_how_to_pay">Ver como pagar</string>
+    <string name="action_try_again">Tentar de novo</string>
+    <string name="action_try_now">Tentar agora</string>
+    <string name="loading">A carregar…</string>
+
+    <!-- Tempo relativo -->
+    <string name="ago_now">agora mesmo</string>
+    <string name="ago_minutes">há %1$d min</string>
+    <string name="ago_yesterday">ontem às %1$s</string>
+    <string name="ago_date">%1$s às %2$s</string>
+    <plurals name="ago_hours">
+        <item quantity="one">há %1$d hora</item>
+        <item quantity="many">há %1$d horas</item>
+        <item quantity="other">há %1$d horas</item>
+    </plurals>
+    <plurals name="ago_days">
+        <item quantity="one">há %1$d dia</item>
+        <item quantity="many">há %1$d dias</item>
+        <item quantity="other">há %1$d dias</item>
+    </plurals>
+    <string name="updated_ago">Atualizado %1$s</string>
+
+    <!-- Navegação -->
+    <string name="nav_today">Hoje</string>
+    <string name="nav_meals">Refeições</string>
+    <string name="nav_school">Escola</string>
+    <string name="nav_finance">Finanças</string>
+    <string name="nav_messages">Mensagens</string>
+    <plurals name="nav_messages_unread">
+        <item quantity="one">Mensagens, %1$d não lida</item>
+        <item quantity="many">Mensagens, %1$d não lidas</item>
+        <item quantity="other">Mensagens, %1$d não lidas</item>
+    </plurals>
+    <string name="no_students_title">Ainda não há educandos</string>
+    <string name="no_students_text">Junte a conta do portal da câmara ou da escola para começar.</string>
+    <string name="no_students_pending_title">Falta confirmar os educandos</string>
+    <string name="no_students_pending_text">Encontrámos educandos nas suas contas. Confirme quem é quem para os ver aqui.</string>
+    <string name="no_students_pending_action">Confirmar educandos</string>
+
+    <!-- Seletor de educando -->
+    <string name="switcher_title">Educando</string>
+    <string name="switcher_all">Todos os educandos</string>
+    <string name="switcher_all_short">Todos</string>
+    <string name="switcher_description">Educando: %1$s. Toque para mudar.</string>
+
+    <!-- Origem dos dados -->
+    <string name="source_siga">SIGA · Câmara</string>
+    <string name="source_inovar">Inovar · Escola</string>
+    <string name="source_chip_action">Ver de onde vêm os dados</string>
+    <string name="source_siga_explain">Estes dados vêm do portal da câmara (SIGA): refeições, ementas, saldo e pagamentos.</string>
+    <string name="source_inovar_explain">Estes dados vêm do portal da escola (Inovar): horário, testes, faltas, avaliações e avisos.</string>
+    <string name="portal_siga">portal da câmara</string>
+    <string name="portal_inovar">portal da escola</string>
+    <string name="account_siga">Portal da câmara (SIGA)</string>
+    <string name="account_inovar">Portal da escola (Inovar)</string>
+
+    <!-- Estados -->
+    <string name="unavailable_title">A sua escola não disponibiliza esta informação</string>
+    <string name="unavailable_title_siga">A câmara não disponibiliza esta informação</string>
+    <string name="unavailable_text">Algumas escolas não ativam esta secção no portal. Não é um problema da app nem da sua conta.</string>
+    <string name="error_offline_title">Sem ligação à internet</string>
+    <string name="error_offline_text">Ligue-se à internet e tente de novo.</string>
+    <string name="error_portal_title">Não conseguimos falar com o %1$s</string>
+    <string name="error_portal_text">O portal pode estar em manutenção. Tentamos de novo mais tarde.</string>
+    <string name="error_credentials_title">A palavra-passe do %1$s mudou?</string>
+    <string name="error_credentials_text">Introduza-a de novo para continuar a ver os dados.</string>
+    <string name="error_credentials_action">Atualizar palavra-passe</string>
+    <string name="error_captcha_title">O portal quer confirmar que é uma pessoa</string>
+    <string name="error_captcha_text">Isto acontece por vezes, por segurança do próprio portal. Vai ver uma página do portal para confirmar.</string>
+    <string name="error_captcha_action">Confirmar no portal</string>
+    <string name="error_site_title">O %1$s pede uma ação</string>
+    <string name="error_site_text">É preciso fazer um passo no site do portal antes de continuar.</string>
+    <string name="error_site_action">Abrir o portal</string>
+    <string name="error_broken_title">Esta secção deixou de funcionar</string>
+    <string name="error_broken_text">O portal pode ter mudado. Reportar ajuda a corrigir; não é enviado nenhum dado pessoal.</string>
+    <string name="partial_account">Falta atualizar a conta do %1$s. Mostramos os dados que temos.</string>
+    <string name="partial_offline">Sem ligação ao %1$s. Mostramos os dados que temos.</string>
+    <string name="partial_portal">O %1$s não está a responder. Mostramos os dados que temos.</string>
+    <string name="partial_broken">Parte dos dados do %1$s deixou de funcionar.</string>
+    <string name="banner_offline">Sem ligação à internet. A mostrar os dados guardados.</string>
+    <string name="banner_offline_with_age">Sem ligação à internet. A mostrar dados de %1$s.</string>
+    <string name="banner_portal_down">O portal não está a responder. A mostrar os dados guardados.</string>
+    <string name="invite_title">Falta uma conta</string>
+    <string name="invite_siga_title">Junte a conta da câmara</string>
+    <string name="invite_siga_text">Para ver almoços, ementas e pagamentos, junte a conta do portal da câmara (SIGA).</string>
+    <string name="invite_siga_today">Junte a conta da câmara para ver almoços e pagamentos.</string>
+    <string name="invite_siga_finance_title">Junte a conta da câmara</string>
+    <string name="invite_siga_finance_text">Para ver o que há a pagar e o saldo, junte a conta do portal da câmara (SIGA).</string>
+    <string name="invite_inovar_title">Junte a conta da escola</string>
+    <string name="invite_inovar_text">Para ver horário, faltas, avaliações e avisos, junte a conta do portal da escola (Inovar).</string>
+    <string name="invite_inovar_today">Junte a conta da escola para ver horário e faltas.</string>
+
+    <!-- Hoje -->
+    <string name="today_attention">Precisa de atenção</string>
+    <string name="today_lunch">Almoço</string>
+    <string name="today_school">Hoje na escola</string>
+    <string name="today_tests">Próximos testes</string>
+    <string name="today_absences">Faltas</string>
+    <string name="today_notices">Avisos novos (%1$d)</string>
+    <string name="today_notices_empty">Avisos</string>
+    <string name="notices_none">Sem avisos novos.</string>
+    <string name="day_today">Hoje</string>
+    <string name="lunch_booked">Almoço marcado</string>
+    <string name="lunch_not_booked">Sem almoço marcado hoje</string>
+    <string name="lunch_not_booked_short">Sem almoço marcado</string>
+    <string name="lunch_not_booked_detail">%1$s não tem almoço marcado para hoje.</string>
+    <string name="lunch_none_today">Hoje não há almoço.</string>
+    <string name="lunch_none_that_day">Nesse dia não há almoço.</string>
+    <string name="lunch_next_booked">Próximo almoço marcado: %1$s, %2$s.</string>
+    <string name="lunch_can_change">Pode desmarcar até às %1$s.</string>
+    <string name="lunch_cannot_change">Já não pode alterar o almoço.</string>
+    <string name="lunch_fine">Atenção: este almoço tem uma multa de %1$s.</string>
+    <string name="attention_lunch">Almoço marcado. Pode desmarcar até às %1$s.</string>
+    <string name="attention_invoice_overdue">A fatura de %1$s está em atraso (%2$s).</string>
+    <string name="attention_invoice_today">A fatura de %1$s vence hoje (%2$s).</string>
+    <plurals name="attention_invoice_due">
+        <item quantity="one">A fatura de %1$s vence em %2$d dia (%3$s).</item>
+        <item quantity="many">A fatura de %1$s vence em %2$d dias (%3$s).</item>
+        <item quantity="other">A fatura de %1$s vence em %2$d dias (%3$s).</item>
+    </plurals>
+    <string name="attention_source_problem">O %1$s precisa da sua atenção.</string>
+    <string name="school_no_classes">Hoje não há aulas.</string>
+    <string name="school_no_classes_week">Sem aulas nesta semana.</string>
+    <string name="school_next_day">Próximo dia com aulas: %1$s, %2$s, às %3$s.</string>
+    <string name="school_see_full">Ver horário completo</string>
+    <string name="school_event">Evento</string>
+    <string name="school_legend">Legenda: Teste = teste marcado; Falta por justificar = falta ainda sem justificação.</string>
+    <string name="test_for">Teste de %1$s</string>
+    <string name="tests_none">Sem testes nos próximos 7 dias.</string>
+    <plurals name="absences_to_justify">
+        <item quantity="one">%1$d falta por justificar</item>
+        <item quantity="many">%1$d faltas por justificar</item>
+        <item quantity="other">%1$d faltas por justificar</item>
+    </plurals>
+    <string name="absences_none">Sem faltas por justificar. Tudo em ordem.</string>
+    <string name="absence_justified_desc">Falta justificada</string>
+    <string name="absence_unjustified_desc">Falta por justificar</string>
+    <string name="all_in_order">Tudo em ordem</string>
+    <string name="all_test">Teste %1$s (%2$s)</string>
+    <string name="all_section_error">Alguns dados não estão disponíveis</string>
+    <string name="badge_test">Teste</string>
+    <string name="badge_absence_unjustified">Falta por justificar</string>
+    <string name="badge_absence_justified">Falta justificada</string>
+    <string name="badge_overdue">Em atraso</string>
+    <string name="badge_paid">Paga</string>
+    <string name="badge_to_pay">Por pagar</string>
+    <string name="badge_cancelled">Anulada</string>
+
+    <!-- Refeições -->
+    <string name="meals_today">Hoje</string>
+    <string name="meals_balance">Saldo disponível: %1$s</string>
+    <string name="meals_price">Preço: %1$s</string>
+    <string name="meals_read_only_hint">Para alterar um almoço, use o portal da câmara.</string>
+    <string name="menu_see">Ver ementa da semana</string>
+    <string name="menu_none">A câmara ainda não publicou a ementa.</string>
+    <string name="cal_previous_month">Mês anterior</string>
+    <string name="cal_next_month">Mês seguinte</string>
+    <string name="cal_booked">almoço marcado</string>
+    <string name="cal_not_booked">sem almoço marcado</string>
+    <string name="cal_locked">almoço marcado, já fechado</string>
+    <string name="cal_not_attended">almoço marcado, não utilizado</string>
+    <string name="cal_fine">almoço com multa</string>
+    <string name="cal_no_service">sem almoço</string>
+    <string name="cal_day_description">%1$s: %2$s</string>
+    <string name="lock_deadline">O prazo para alterar já passou.</string>
+    <string name="lock_invoiced">Este almoço já foi faturado.</string>
+    <string name="lock_attendance">A presença já foi registada.</string>
+    <string name="lock_other">Este almoço já não pode ser alterado.</string>
+
+    <!-- Escola -->
+    <string name="tab_schedule">Horário</string>
+    <string name="tab_absences">Faltas</string>
+    <string name="tab_evaluations">Avaliações</string>
+    <string name="tab_behavior">Comportamento</string>
+    <string name="tab_dates">Datas</string>
+    <string name="week_of">Semana de %1$d a %2$s</string>
+    <string name="week_previous">Semana anterior</string>
+    <string name="week_next">Semana seguinte</string>
+    <string name="week_only_current_title">Só a semana atual está disponível</string>
+    <string name="week_only_current_text">O portal da escola só mostra o horário desta semana.</string>
+    <string name="absence_detail_justified">Esta falta já está justificada.</string>
+    <string name="absence_detail_to_justify">Esta falta ainda está por justificar. Para a justificar, use o portal da escola.</string>
+    <string name="absence_detail_unjustifiable">Esta falta não pode ser justificada.</string>
+    <string name="absences_tab_empty">Sem faltas. Tudo em ordem.</string>
+    <string name="absences_to_justify_n">%1$d por justificar</string>
+    <plurals name="absences_justified_n">
+        <item quantity="one">%1$d justificada</item>
+        <item quantity="many">%1$d justificadas</item>
+        <item quantity="other">%1$d justificadas</item>
+    </plurals>
+    <string name="absences_material_n">%1$d de material</string>
+    <string name="absences_disciplinary_n">%1$d disciplinares</string>
+    <string name="absences_lateness_n">%1$d atrasos</string>
+    <string name="absences_limit">limite %1$d</string>
+    <string name="absences_read_only">Para justificar faltas, use o portal da escola.</string>
+    <string name="state_expanded">aberto</string>
+    <string name="state_collapsed">fechado</string>
+    <string name="evaluations_empty">Ainda não há avaliações.</string>
+    <string name="evaluations_no_grades">Sem classificações.</string>
+    <string name="term_period">%1$d.º período</string>
+    <string name="term_semester">%1$d.º semestre</string>
+    <string name="term_trimester">%1$d.º trimestre</string>
+    <string name="term_exam">Exame %1$s</string>
+    <string name="term_cif">Classificação interna final</string>
+    <string name="term_final">Nota final</string>
+    <string name="behavior_empty">Sem ocorrências. Tudo em ordem.</string>
+    <string name="behavior_record">Ocorrência</string>
+    <string name="dates_empty">Sem datas importantes.</string>
+
+    <!-- Finanças -->
+    <string name="finance_to_pay">A pagar</string>
+    <string name="finance_until">Até %1$s · %2$s</string>
+    <string name="finance_entity">Entidade %1$s</string>
+    <string name="finance_reference">Referência %1$s</string>
+    <string name="finance_amount">Valor %1$s</string>
+    <string name="finance_reference_label">Referência de pagamento</string>
+    <string name="finance_copy_reference">Copiar referência</string>
+    <string name="finance_copy_entity">Copiar entidade</string>
+    <string name="finance_copy_reference_part">Copiar referência</string>
+    <string name="finance_copy_amount">Copiar valor</string>
+    <string name="finance_copied">Referência copiada.</string>
+    <string name="finance_all_paid">Está tudo pago</string>
+    <string name="finance_all_paid_text">Obrigado! Não há nada a pagar.</string>
+    <string name="finance_balance">Saldo: %1$s</string>
+    <string name="finance_invoices">Faturas</string>
+    <string name="finance_issued">Emitida a %1$s</string>
+    <string name="finance_due_on">Vence a %1$s</string>
+    <string name="finance_paid_on">Paga a %1$s</string>
+    <string name="finance_method">Método: %1$s</string>
+    <string name="invoice_number">Fatura n.º %1$s</string>
+
+    <!-- Mensagens -->
+    <string name="inbox_filter_all">Todas</string>
+    <string name="inbox_filter_school">Escola</string>
+    <string name="inbox_filter_municipality">Câmara</string>
+    <string name="inbox_empty">Sem avisos</string>
+    <string name="inbox_empty_text">Quando a escola ou a câmara enviarem um aviso, aparece aqui.</string>
+    <string name="inbox_unread">não lida</string>
+    <string name="message_title">Aviso</string>
+    <string name="message_no_body">Este aviso não tem mais texto.</string>
+    <string name="message_not_found">Não encontrámos este aviso</string>
+    <string name="message_not_found_text">Volte à caixa de mensagens e atualize.</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_step">%1$d/%2$d</string>
+    <string name="welcome_title">Tudo da escola dos seus filhos, num só sítio</string>
+    <string name="welcome_text">Almoços, horário, faltas, avisos e pagamentos.</string>
+    <string name="welcome_start">Começar</string>
+    <string name="welcome_how">Como funciona?</string>
+    <string name="welcome_how_text">A app entra nos portais da câmara e da escola com os seus dados de acesso e junta a informação de cada educando. Não há nenhum servidor nosso no meio.</string>
+    <string name="privacy_title">Antes de começar</string>
+    <string name="unofficial_text">Esta app é feita por voluntários e não tem qualquer ligação à Edubox, à Inovar+, à câmara ou à escola. Os portais podem mudar a qualquer momento e a app deixar de mostrar algum dado.</string>
+    <string name="privacy_text">As suas palavras-passe ficam guardadas só neste telemóvel, cifradas. Não temos servidor, não recolhemos dados e não usamos estatísticas. A app fala diretamente com o portal da câmara e da escola.</string>
+    <string name="privacy_direct">A app fala diretamente com os portais, com os seus próprios dados de acesso.</string>
+    <string name="privacy_open_source">Código aberto (ver código)</string>
+    <string name="privacy_accept">Percebi e quero continuar</string>
+    <string name="platforms_title">O que usa para os seus filhos?</string>
+    <string name="platforms_subtitle">Pode juntar uma ou as duas.</string>
+    <string name="platform_siga_title">Refeições e pagamentos</string>
+    <string name="platform_siga_text">Portal da câmara (SIGA)</string>
+    <string name="platform_inovar_title">Escola</string>
+    <string name="platform_inovar_text">Portal do agrupamento (Inovar)</string>
+    <string name="platform_connected">Ligado</string>
+    <string name="platforms_help_link">Não sei qual uso</string>
+    <string name="platforms_help_text">Se marca as refeições num site da câmara, é o portal da câmara (SIGA). Se vê o horário, as faltas e os avisos num site do agrupamento, é o portal da escola (Inovar). Pode juntar só um deles.</string>
+    <string name="login_siga_title">Portal da câmara (SIGA)</string>
+    <string name="login_siga_text">Use os mesmos dados que usa no site da câmara.</string>
+    <string name="login_inovar_title">Portal da escola (Inovar)</string>
+    <string name="login_inovar_text">Indique o agrupamento e use os mesmos dados que usa no portal da escola.</string>
+    <string name="login_portal_label">Agrupamento</string>
+    <string name="login_portal_hint">Por exemplo: agr-exemplo ou agr-exemplo.inovarmais.com</string>
+    <string name="login_username">Utilizador</string>
+    <string name="login_password">Palavra-passe</string>
+    <string name="login_show_password">Mostrar palavra-passe</string>
+    <string name="login_hide_password">Ocultar palavra-passe</string>
+    <string name="login_enter">Entrar</string>
+    <string name="login_forgot">Esqueci-me da palavra-passe (abre o site da câmara)</string>
+    <string name="login_working">A iniciar sessão…</string>
+    <string name="login_working_step">A ligar ao %1$s e a obter os educandos</string>
+    <string name="login_error_credentials">Utilizador ou palavra-passe incorretos. Confirme os dados no site do portal.</string>
+    <string name="login_error_portal">Não encontrámos esse agrupamento. Confirme o endereço do portal.</string>
+    <string name="login_error_generic">Não foi possível entrar. Tente de novo daqui a pouco.</string>
+    <string name="linking_title">Encontrámos estes educandos</string>
+    <string name="linking_done_title">Tudo pronto</string>
+    <string name="linking_none">Ainda não encontrámos educandos.</string>
+    <string name="linking_question">É a mesma pessoa que %1$s?</string>
+    <string name="linking_yes">Sim, é a mesma</string>
+    <string name="linking_no">Não, são pessoas diferentes</string>
+    <string name="linking_new_text">Ainda não está associado a nenhum educando.</string>
+    <string name="linking_add">Adicionar %1$s</string>
+    <string name="linking_fix_later">Pode corrigir isto mais tarde, em Definições.</string>
+    <string name="notif_title">Quer ser avisado?</string>
+    <string name="notif_text">A app pode avisar só do que importa, poucas vezes por dia.</string>
+    <string name="notif_example">Por exemplo: Hoje a Ana tem almoço marcado. Pode desmarcar até às 10:00.</string>
+    <string name="notif_enable">Ativar avisos</string>
+    <string name="notif_not_now">Agora não</string>
+    <string name="captcha_title">Confirmar no portal</string>
+    <string name="captcha_no_url_title">Não foi possível abrir a página</string>
+    <string name="captcha_no_url_text">Abra o portal no navegador, confirme que é uma pessoa e volte à app.</string>
+
+    <!-- Definições -->
+    <string name="settings_title">Definições</string>
+    <string name="settings_accounts">Contas</string>
+    <string name="settings_add_account">Adicionar outra conta</string>
+    <string name="settings_students">Educandos e associação</string>
+    <string name="settings_students_pending">%1$d por confirmar</string>
+    <string name="settings_appearance">Aspeto</string>
+    <string name="theme_system">Seguir o sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="settings_high_contrast">Alto contraste</string>
+    <string name="settings_text_size_hint">O tamanho do texto segue as definições do telemóvel.</string>
+    <string name="settings_privacy">Privacidade</string>
+    <string name="settings_help">Ajuda</string>
+    <string name="settings_report">Reportar um problema</string>
+    <string name="settings_about">Sobre</string>
+    <string name="remove_account_title">Remover %1$s?</string>
+    <string name="remove_account_text">Vai apagar a palavra-passe e os dados guardados desta conta. Os dados no portal não são afetados.</string>
+    <string name="students_none">Ainda não há educandos.</string>
+    <string name="students_pending_title">Há %1$d por confirmar</string>
+    <string name="students_pending_text">Toque para dizer quem é quem.</string>
+    <string name="students_rename">Mudar o nome</string>
+    <string name="students_rename_description">Mudar o nome de %1$s</string>
+    <string name="students_name_label">Nome</string>
+    <string name="students_link_line">Em %1$s: %2$s</string>
+    <string name="students_unlink">Desligar</string>
+    <string name="students_unlink_title">Desligar uma plataforma de %1$s?</string>
+    <string name="students_unlink_text">Os dados desta plataforma deixam de aparecer neste educando. Pode voltar a associar depois.</string>
+    <string name="students_color">Cor do educando</string>
+    <string name="color_blue">Azul</string>
+    <string name="color_green">Verde</string>
+    <string name="color_orange">Laranja</string>
+    <string name="color_purple">Roxo</string>
+    <string name="color_pink">Rosa</string>
+    <string name="color_turquoise">Turquesa</string>
+    <string name="color_gold">Dourado</string>
+    <string name="color_slate">Cinza-azul</string>
+    <string name="privacy_stored_title">O que fica guardado</string>
+    <string name="privacy_stored_text">Neste telemóvel ficam: as suas palavras-passe (cifradas), os nomes dos educandos, as preferências e uma cópia dos dados que viu (refeições, horário, faturas, mensagens) para os mostrar sem internet. Fica tudo na memória privada da app.</string>
+    <string name="privacy_not_stored">Não há servidor nosso, nem estatísticas, nem cópias na nuvem.</string>
+    <string name="privacy_delete_all">Apagar todos os dados</string>
+    <string name="privacy_delete_title">Apagar todos os dados?</string>
+    <string name="privacy_delete_text">Vai apagar as contas, as palavras-passe, as preferências e os dados guardados neste telemóvel. Os dados nos portais não são afetados.</string>
+    <string name="privacy_delete_confirm">Apagar tudo</string>
+    <string name="about_version">Versão %1$s</string>
+    <string name="about_license_title">Licença</string>
+    <string name="about_license_text">Esta app é software livre, distribuído sob a licença GNU GPL 3.0. Pode usar, estudar, copiar e melhorar o código.</string>
+    <string name="about_license_link">Ver a licença</string>
+    <string name="about_ai_title">Desenvolvimento com IA</string>
+    <string name="about_ai_text">Parte do código e dos textos desta app foi escrita com a ajuda de inteligência artificial e revista por pessoas. Pode conter erros: se encontrar algum, reporte.</string>
+
+    <!-- Avisos (notificações) -->
+    <string name="channel_lunch">Almoço</string>
+    <string name="channel_lunch_desc">Lembrete antes da hora-limite para desmarcar o almoço.</string>
+    <string name="channel_tests">Testes</string>
+    <string name="channel_tests_desc">Aviso na véspera de um teste.</string>
+    <string name="channel_absences">Faltas</string>
+    <string name="channel_absences_desc">Quando é registada uma nova falta.</string>
+    <string name="channel_payments">Pagamentos</string>
+    <string name="channel_payments_desc">Novas faturas e prazos a terminar.</string>
+    <string name="channel_notices">Avisos e mensagens</string>
+    <string name="channel_notices_desc">Novas mensagens e avisos da escola ou da câmara.</string>
+    <string name="channel_account">Estado da conta</string>
+    <string name="channel_account_desc">Quando é preciso entrar de novo ou fazer um passo no site oficial.</string>
+
+    <string name="notif_lunch_title">Almoço marcado</string>
+    <string name="notif_public_text">Tem um novo aviso da escola.</string>
+    <string name="notif_lunch_today">Hoje %1$s tem almoço marcado. Pode desmarcar até às %2$s.</string>
+    <string name="notif_lunch_tomorrow">Amanhã %1$s tem almoço marcado. Pode desmarcar até às %2$s.</string>
+    <string name="notif_lunch_date">%1$s tem almoço marcado a %3$s. Pode desmarcar até às %2$s.</string>
+    <plurals name="notif_tests_title">
+        <item quantity="one">Teste amanhã</item>
+        <item quantity="many">%d testes amanhã</item>
+        <item quantity="other">%d testes amanhã</item>
+    </plurals>
+    <string name="notif_tests_text">%1$s: %2$s</string>
+    <plurals name="notif_absences_title">
+        <item quantity="one">Nova falta registada</item>
+        <item quantity="many">%d novas faltas registadas</item>
+        <item quantity="other">%d novas faltas registadas</item>
+    </plurals>
+    <plurals name="notif_invoice_title">
+        <item quantity="one">Nova fatura</item>
+        <item quantity="many">%d novas faturas</item>
+        <item quantity="other">%d novas faturas</item>
+    </plurals>
+    <string name="notif_invoice_text">%1$s. Abra a app para ver como pagar.</string>
+    <string name="notif_due_title">Fatura a vencer</string>
+    <string name="notif_late_title">Fatura em atraso</string>
+    <string name="notif_due_text">%1$s. Prazo: %2$s.</string>
+    <plurals name="notif_messages_title">
+        <item quantity="one">Nova mensagem</item>
+        <item quantity="many">%d novas mensagens</item>
+        <item quantity="other">%d novas mensagens</item>
+    </plurals>
+    <string name="notif_name_only">%1$s</string>
+    <string name="notif_account_auth_title">Entre de novo no %1$s</string>
+    <string name="notif_account_auth_text">A palavra-passe pode ter mudado. Abra a app para voltar a entrar.</string>
+    <string name="notif_account_captcha_title">Entre uma vez no site oficial</string>
+    <string name="notif_account_captcha_text">O %1$s pediu uma verificação de segurança. Entre uma vez no site oficial e depois abra a app.</string>
+    <string name="notif_account_action_title">Falta um passo no site do %1$s</string>
+    <string name="notif_account_action_text">Conclua-o no site oficial e depois abra a app.</string>
+    <string name="source_siga_short">SIGA</string>
+    <string name="source_inovar_short">Inovar</string>
+
+    <!-- Definições de avisos -->
+    <string name="settings_notifications">Avisos</string>
+    <string name="settings_notifications_detail">Almoço, testes, faltas, pagamentos e mensagens</string>
+    <string name="notif_settings_intro">A app verifica novidades poucas vezes por dia, quando há ligação à internet. Entre as 21:00 e as 07:30 não avisa, exceto o lembrete do almoço e problemas com a conta.</string>
+    <string name="notif_settings_blocked">Os avisos estão desligados no Android para esta app.</string>
+    <string name="notif_settings_open_system">Abrir definições do Android</string>
+    <string name="notif_settings_allow">Permitir avisos</string>
+    <string name="notif_pref_lunch">Lembrete do almoço</string>
+    <string name="notif_pref_lunch_desc">Antes da hora-limite para desmarcar um almoço marcado</string>
+    <string name="notif_pref_lead">Avisar com antecedência de</string>
+    <string name="notif_lead_minutes">%d minutos</string>
+    <string name="notif_lead_hours_one">1 hora</string>
+    <string name="notif_lead_hours_other">%d horas</string>
+    <string name="notif_pref_tests">Testes de amanhã</string>
+    <string name="notif_pref_absences">Novas faltas</string>
+    <string name="notif_pref_payments">Faturas e prazos</string>
+    <string name="notif_pref_messages">Mensagens e avisos</string>
+
+    <!-- Widget -->
+    <string name="widget_name">Almoço de hoje</string>
+    <string name="widget_description">O almoço de hoje e o próximo teste.</string>
+    <string name="widget_open_app">Abra a app para ver os dados</string>
+    <string name="widget_lunch_booked">Almoço marcado%1$s</string>
+    <string name="widget_lunch_not_booked">Sem almoço marcado</string>
+    <string name="widget_lunch_none">Hoje não há almoço</string>
+    <string name="widget_deadline">Desmarcar até às %1$s</string>
+    <string name="widget_next_test">Teste: %1$s, %2$s</string>
+    <string name="widget_no_test">Sem testes próximos</string>
+    <string name="widget_updated">Atualizado às %1$s</string>
+    <string name="widget_stale">Desatualizado. Abra a app para atualizar</string>
+
+    <!-- Modo demonstração -->
+    <string name="settings_demo">Experimentar com dados fictícios</string>
+    <string name="settings_demo_detail">Mostra a app com educandos de exemplo, sem ligar a nenhuma conta</string>
+    <string name="settings_demo_exit">Sair do modo de demonstração</string>
+    <string name="settings_demo_exit_detail">Voltar à app com os seus dados</string>
+    <string name="welcome_try_demo">Ver primeiro com dados fictícios</string>
+</resources>

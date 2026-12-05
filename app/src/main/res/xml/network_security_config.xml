@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Só HTTPS e só as CA do sistema (sem CA instaladas pelo utilizador). Sem pinning: os certificados do
+     SIGA e do Inovar são geridos por terceiros e podem mudar sem aviso. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

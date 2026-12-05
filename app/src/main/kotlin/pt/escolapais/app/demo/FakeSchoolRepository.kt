@@ -1,0 +1,353 @@
+package pt.escolapais.app.demo
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import pt.escolapais.core.connector.Capability
+import pt.escolapais.core.connector.Credentials
+import pt.escolapais.core.connector.LoginInfo
+import pt.escolapais.core.connector.SchoolConnector
+import pt.escolapais.core.matching.PendingLink
+import pt.escolapais.core.model.AbsenceRecord
+import pt.escolapais.core.model.AbsenceSummary
+import pt.escolapais.core.model.AgendaEvent
+import pt.escolapais.core.model.AgendaEventKind
+import pt.escolapais.core.model.Balance
+import pt.escolapais.core.model.BehaviorRecord
+import pt.escolapais.core.model.DateRange
+import pt.escolapais.core.model.Evaluation
+import pt.escolapais.core.model.Grade
+import pt.escolapais.core.model.ImportantDate
+import pt.escolapais.core.model.Invoice
+import pt.escolapais.core.model.InvoiceStatus
+import pt.escolapais.core.model.LessonAbsence
+import pt.escolapais.core.model.Meal
+import pt.escolapais.core.model.MealStatus
+import pt.escolapais.core.model.MenuDocument
+import pt.escolapais.core.model.Message
+import pt.escolapais.core.model.MessageKind
+import pt.escolapais.core.model.Money
+import pt.escolapais.core.model.PaymentReference
+import pt.escolapais.core.model.PlatformStudent
+import pt.escolapais.core.model.SCHOOL_ZONE
+import pt.escolapais.core.model.Source
+import pt.escolapais.core.model.Student
+import pt.escolapais.core.repository.Aggregate
+import pt.escolapais.core.repository.SchoolRepository
+import pt.escolapais.core.result.ConnectorError
+import pt.escolapais.core.result.ConnectorResult
+import pt.escolapais.core.result.Feature
+import java.time.Clock
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.YearMonth
+import java.time.temporal.TemporalAdjusters
+
+/**
+ * Repositório com dados FICTÍCIOS ("Ana Exemplo", "Bruno Exemplo") para previews, testes e modo demonstração.
+ * Nenhum pedido de rede. As datas são relativas a [clock].
+ *
+ * Para simular estados, preencher [errors] (erro por funcionalidade) ou [unavailable] (desativada pela escola).
+ */
+class FakeSchoolRepository(
+    private val clock: Clock = Clock.system(SCHOOL_ZONE),
+    initialStudents: List<Student> = demoStudents(),
+    initialPending: List<PendingLink> = emptyList(),
+    initialAccounts: Map<String, Source> = mapOf(SIGA_KEY to Source.SIGA, INOVAR_KEY to Source.INOVAR),
+) : SchoolRepository {
+
+    /** Erro devolvido pelas plataformas que oferecem a funcionalidade. */
+    val errors: MutableMap<Feature, ConnectorError> = mutableMapOf()
+
+    /** Funcionalidades desativadas pela escola (`NotAvailableAtSchool`). */
+    val unavailable: MutableSet<Feature> = mutableSetOf()
+
+    /** Candidatos que passam a pendentes quando se acrescenta uma conta da fonte indicada. */
+    val pendingOnAdd: MutableMap<Source, List<PlatformStudent>> = mutableMapOf()
+
+    /** Resultado de [addAccount] (para simular palavra-passe errada, captcha, etc.). */
+    var addAccountError: ConnectorError? = null
+
+    private val _students = MutableStateFlow(initialStudents)
+    private val _pending = MutableStateFlow(initialPending)
+    private val accountMap = initialAccounts.toMutableMap()
+
+    override val students: StateFlow<List<Student>> = _students.asStateFlow()
+    override val pendingLinks: StateFlow<List<PendingLink>> = _pending.asStateFlow()
+
+    private val today: LocalDate get() = LocalDate.now(clock)
+
+    // ---- Contas e associação ----
+
+    override suspend fun addAccount(connector: SchoolConnector, credentials: Credentials): ConnectorResult<LoginInfo> {
+        addAccountError?.let { return ConnectorResult.failure(it) }
+        val key = "demo:${connector.source.name.lowercase()}:${accountMap.size}"
+        accountMap[key] = connector.source
+        pendingOnAdd[connector.source]?.let { candidates ->
+            _pending.update { it + candidates.map { c -> PendingLink(c, emptyList()) } }
+        }
+        return ConnectorResult.success(LoginInfo(key, "Conta de demonstração"))
+    }
+
+    override suspend fun removeAccount(accountKey: String) {
+        accountMap.remove(accountKey)
+        _students.update { list ->
+            list.map { s -> s.copy(links = s.links.filterNot { it.accountKey == accountKey }) }.filter { it.links.isNotEmpty() }
+        }
+    }
+
+    override fun accounts(): Map<String, Source> = accountMap.toMap()
+    override suspend fun refreshStudents(): Map<String, ConnectorError> = emptyMap()
+
+    override suspend fun confirmLink(candidateKey: String, studentId: String) {
+        val pending = _pending.value.firstOrNull { it.candidate.key == candidateKey } ?: return
+        _students.update { list -> list.map { if (it.id == studentId) it.withLink(pending.candidate) else it } }
+        _pending.update { list -> list.filterNot { it.candidate.key == candidateKey } }
+    }
+
+    override suspend fun createStudent(candidateKey: String): Student? {
+        val pending = _pending.value.firstOrNull { it.candidate.key == candidateKey } ?: return null
+        val c = pending.candidate
+        val student = Student("demo-${c.externalId}", c.fullName.substringBefore(' '), listOf(c))
+        _students.update { it + student }
+        _pending.update { list -> list.filterNot { it.candidate.key == candidateKey } }
+        return student
+    }
+
+    override suspend fun unlink(studentId: String, linkKey: String) {
+        val st = _students.value.firstOrNull { it.id == studentId } ?: return
+        val link = st.links.firstOrNull { it.key == linkKey } ?: return
+        val updated = st.withoutLink(linkKey)
+        _students.update { list -> if (updated.links.isEmpty()) list - st else list.map { if (it.id == studentId) updated else it } }
+        _pending.update { it + PendingLink(link, emptyList()) }
+    }
+
+    override suspend fun rename(studentId: String, displayName: String) {
+        _students.update { list -> list.map { if (it.id == studentId) it.copy(displayName = displayName) else it } }
+    }
+
+    override fun capabilities(studentId: String): Set<Capability> =
+        student(studentId)?.sources.orEmpty().flatMapTo(mutableSetOf()) { src ->
+            when (src) {
+                Source.SIGA -> listOf(Capability.MEALS, Capability.MENUS, Capability.MESSAGES, Capability.FINANCE)
+                Source.INOVAR -> listOf(
+                    Capability.AGENDA, Capability.ABSENCES, Capability.EVALUATIONS, Capability.SCHOOL_INFO, Capability.MESSAGES,
+                )
+            }
+        }
+
+    // ---- Dados ----
+
+    override suspend fun meals(studentId: String, month: YearMonth): Aggregate<Meal> =
+        aggregate(studentId, Feature.MEALS, Source.SIGA) { mealsOf(month) }
+
+    override suspend fun menus(studentId: String): Aggregate<MenuDocument> =
+        aggregate(studentId, Feature.MENUS, Source.SIGA) {
+            val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+            listOf(
+                MenuDocument(
+                    Source.SIGA, DateRange(monday, monday.plusDays(4)), "https://exemplo.invalid/ementa.pdf",
+                    title = "Ementa da semana", provider = "Refeitório Exemplo", current = true,
+                ),
+            )
+        }
+
+    override suspend fun agendaWeek(studentId: String, date: LocalDate?): Aggregate<AgendaEvent> =
+        aggregate(studentId, Feature.AGENDA, Source.INOVAR) { weekOf(date ?: today) }
+
+    override suspend fun absenceSummary(studentId: String): Aggregate<AbsenceSummary> =
+        aggregate(studentId, Feature.ABSENCES, Source.INOVAR) {
+            listOf(
+                AbsenceSummary(Source.INOVAR, "Matemática", unjustified = 1, justified = 1, limit = 6),
+                AbsenceSummary(Source.INOVAR, "Português", justified = 2, lateness = 1),
+                AbsenceSummary(Source.INOVAR, "Ciências Naturais"),
+            )
+        }
+
+    override suspend fun absenceHistory(studentId: String): Aggregate<AbsenceRecord> =
+        aggregate(studentId, Feature.ABSENCES, Source.INOVAR) {
+            listOf(
+                AbsenceRecord(Source.INOVAR, today.with(DayOfWeek.MONDAY), "Matemática", "Injustificada", justified = false),
+                AbsenceRecord(Source.INOVAR, today.minusDays(20), "Matemática", "Justificada", justified = true),
+                AbsenceRecord(Source.INOVAR, today.minusDays(27), "Português", "Justificada", justified = true),
+            )
+        }
+
+    override suspend fun evaluations(studentId: String): Aggregate<Evaluation> =
+        aggregate(studentId, Feature.EVALUATIONS, Source.INOVAR) {
+            listOf(
+                Evaluation(Source.INOVAR, "Português", listOf(Grade("P1", "4"), Grade("P2", "4"))),
+                Evaluation(Source.INOVAR, "Matemática", listOf(Grade("P1", "3"), Grade("P2", "4"))),
+                Evaluation(Source.INOVAR, "Ciências Naturais", listOf(Grade("P1", "5"))),
+            )
+        }
+
+    override suspend fun behavior(studentId: String): Aggregate<BehaviorRecord> =
+        aggregate(studentId, Feature.BEHAVIOR, Source.INOVAR) {
+            listOf(
+                BehaviorRecord(
+                    Source.INOVAR, today.minusDays(9), "Educação Física", "Positivo",
+                    "Boa colaboração no trabalho de equipa.", "Prof. Exemplo",
+                ),
+            )
+        }
+
+    override suspend fun importantDates(studentId: String): Aggregate<ImportantDate> =
+        aggregate(studentId, Feature.IMPORTANT_DATES, Source.INOVAR) {
+            listOf(
+                ImportantDate(Source.INOVAR, today.plusDays(10), "Fim do 1.º período"),
+                ImportantDate(Source.INOVAR, today.plusDays(11), "Interrupção letiva do Natal"),
+                ImportantDate(Source.INOVAR, today.plusDays(35), "Início do 2.º período"),
+            )
+        }
+
+    override suspend fun messages(studentId: String, since: LocalDate?): Aggregate<Message> {
+        val siga = aggregate(studentId, Feature.MESSAGES, Source.SIGA) {
+            listOf(
+                Message(
+                    Source.SIGA, MessageKind.NOTIFICATION, "n1", "Pagamento de novembro",
+                    "O pagamento das refeições de novembro foi registado. Obrigado.", "Câmara Municipal Exemplo",
+                    clock.instant().minus(Duration.ofDays(5)), read = true,
+                ),
+            )
+        }
+        val inovar = aggregate(studentId, Feature.NOTICES, Source.INOVAR) {
+            listOf(
+                Message(
+                    Source.INOVAR, MessageKind.NOTICE, "a1", "Reunião de pais – 1.º período",
+                    "Convidamos os encarregados de educação para a reunião de pais.\nData: ver calendário escolar.",
+                    "Direção", clock.instant().minus(Duration.ofDays(2)), read = false,
+                ),
+                Message(
+                    Source.INOVAR, MessageKind.NOTICE, "a2", "Visita de estudo",
+                    "A visita de estudo ao museu realiza-se no próximo mês. A autorização deve ser entregue até sexta-feira.",
+                    "Direção de turma", clock.instant().minus(Duration.ofDays(8)), read = true,
+                ),
+            )
+        }
+        return Aggregate(
+            (siga.items + inovar.items).sortedByDescending { it.sentAt },
+            siga.failures + inovar.failures,
+        )
+    }
+
+    override suspend fun balance(studentId: String): Aggregate<Balance> =
+        aggregate(studentId, Feature.BALANCE, Source.SIGA) {
+            listOf(Balance(Source.SIGA, Money.ofEuros("12.40"), available = Money.ofEuros("12.40"), hasWallet = true))
+        }
+
+    override suspend fun invoices(studentId: String): Aggregate<Invoice> =
+        aggregate(studentId, Feature.INVOICES, Source.SIGA) {
+            listOf(
+                Invoice(
+                    Source.SIGA, "f3", "FT 2026/312", issueDate = today.minusDays(10), dueDate = today.plusDays(3),
+                    total = Money.ofEuros("26.28"), amountDue = Money.ofEuros("26.28"), status = InvoiceStatus.PENDING,
+                    statusLabel = "Por pagar", paymentMethod = "Multibanco",
+                    references = listOf(PaymentReference("Multibanco", "21000", "123456789", Money.ofEuros("26.28"), today.plusDays(3))),
+                    lines = listOf("Refeições — dezembro"),
+                ),
+                Invoice(
+                    Source.SIGA, "f2", "FT 2026/287", issueDate = today.minusDays(40), dueDate = today.minusDays(27),
+                    paidDate = today.minusDays(30), total = Money.ofEuros("26.28"), status = InvoiceStatus.PAID,
+                    lines = listOf("Refeições — novembro"),
+                ),
+                Invoice(
+                    Source.SIGA, "f1", "FT 2026/251", issueDate = today.minusDays(70), dueDate = today.minusDays(57),
+                    paidDate = today.minusDays(60), total = Money.ofEuros("24.82"), status = InvoiceStatus.PAID,
+                    lines = listOf("Refeições — outubro"),
+                ),
+            )
+        }
+
+    // ---- Geração de dados fictícios ----
+
+    private fun student(id: String): Student? = _students.value.firstOrNull { it.id == id }
+
+    private fun <T> aggregate(
+        studentId: String,
+        feature: Feature,
+        source: Source,
+        items: (PlatformStudent) -> List<T>,
+    ): Aggregate<T> {
+        val link = student(studentId)?.link(source) ?: return Aggregate.empty()
+        if (feature in unavailable) return Aggregate(emptyList(), mapOf(source to ConnectorError.NotAvailableAtSchool(feature)))
+        errors[feature]?.let { return Aggregate(emptyList(), mapOf(source to it)) }
+        return Aggregate(items(link))
+    }
+
+    private fun mealsOf(month: YearMonth): List<Meal> = (1..month.lengthOfMonth()).map { day ->
+        val date = month.atDay(day)
+        when {
+            date.dayOfWeek >= DayOfWeek.SATURDAY -> Meal(Source.SIGA, date, MealStatus.UNAVAILABLE)
+            else -> {
+                val booked = date.dayOfMonth % 5 != 4
+                val deadline = LocalDateTime.of(date, LocalTime.of(10, 0))
+                Meal(
+                    Source.SIGA, date,
+                    if (booked) MealStatus.BOOKED else MealStatus.NOT_BOOKED,
+                    mealType = "Almoço",
+                    plate = if (booked) "Frango assado com arroz" else null,
+                    price = Money.ofEuros("1.46"),
+                    locked = date.isBefore(today),
+                    bookingDeadline = deadline,
+                )
+            }
+        }
+    }
+
+    private fun weekOf(date: LocalDate): List<AgendaEvent> {
+        val monday = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        fun at(d: LocalDate, h: Int, m: Int) = d.atTime(h, m).atZone(SCHOOL_ZONE).toInstant()
+        return (0..4).flatMap { i ->
+            val d = monday.plusDays(i.toLong())
+            buildList {
+                add(AgendaEvent(Source.INOVAR, AgendaEventKind.LESSON, at(d, 8, 0), at(d, 9, 0), "Português", "Prof. Exemplo"))
+                add(AgendaEvent(Source.INOVAR, AgendaEventKind.LESSON, at(d, 9, 0), at(d, 10, 0), "Português", "Prof. Exemplo"))
+                add(
+                    AgendaEvent(
+                        Source.INOVAR, AgendaEventKind.LESSON, at(d, 10, 15), at(d, 11, 15), "Matemática", "Prof. Exemplo",
+                        absence = if (i == 0) LessonAbsence("Injustificada", justified = false) else null,
+                    ),
+                )
+                add(AgendaEvent(Source.INOVAR, AgendaEventKind.LESSON, at(d, 11, 30), at(d, 12, 30), "Ciências Naturais", "Prof. Exemplo"))
+                if (i == 3) {
+                    add(
+                        AgendaEvent(
+                            Source.INOVAR, AgendaEventKind.TEST, at(d, 11, 30), at(d, 12, 30), "Ciências Naturais",
+                            title = "Teste de avaliação",
+                        ),
+                    )
+                }
+            }
+        }.sortedBy { it.start }
+    }
+
+    companion object {
+        const val SIGA_KEY = "demo:siga:0"
+        const val INOVAR_KEY = "demo:inovar:0"
+        const val SCHOOL = "Escola Básica Exemplo"
+
+        fun demoStudents(): List<Student> {
+            fun siga(id: String, name: String) = PlatformStudent(
+                Source.SIGA, SIGA_KEY, id, name, schoolName = SCHOOL, gradeLabel = "6.º ano", className = "6.º B",
+            )
+            fun inovar(id: String, name: String) = PlatformStudent(
+                Source.INOVAR, INOVAR_KEY, id, name, schoolName = SCHOOL, gradeLabel = "6.º ano", className = "6.º B",
+            )
+            return listOf(
+                Student("demo-ana", "Ana", listOf(siga("s-ana", "Ana Exemplo"), inovar("i-ana", "Ana Exemplo"))),
+                Student("demo-bruno", "Bruno", listOf(siga("s-bruno", "Bruno Exemplo"))),
+            )
+        }
+
+        /** Candidato fictício para testar a confirmação de educandos. */
+        fun demoCandidate(source: Source = Source.INOVAR, name: String = "Ana Exemplo") = PlatformStudent(
+            source, "demo:${source.name.lowercase()}:new", "novo-1", name, schoolName = SCHOOL,
+            gradeLabel = "6.º ano", className = "6.º B",
+        )
+    }
+}
