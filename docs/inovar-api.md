@@ -155,3 +155,13 @@ Menus (ids em `aluno/conf/menus/`): `8295371B` "Notas ao longo do ano" (`/notas`
 No agrupamento testado o portal responde **500** a esse URL (o mesmo que o site mostra como "Não foi possível ligar ao
 portal sige"); o login direto do portal (`/PortalUnicard/Account/Login`: `User`, `Password`, `Type`) usa credenciais
 próprias do SIGE. API do SIGE por mapear.
+
+### 8.1 App "Inovar Sige" (Android `com.magicbehaviour.inovarsige`, .NET MAUI): análise estática
+- Inovar: `https://schoolappapi.inovarmais.com/` (`api/schoolapp/...`, OAuth `/token` + `/token/refresh`, cliente `inovarapp`).
+- SIGE ("magic") no servidor do agrupamento: `https://<agrupamento>.unicard.pt/PortalUnicard/magic/...`
+  (`magic/Sistema/Versao` responde sem login). Login: `magic/Autenticacao/LoginEncarregadoEducacao` (corpo aparente
+  `{login, password}`). Dados: `magic/Acessos/ByUtilizadorID?utilizadorID=&linesPerPage=`,
+  `magic/Utilizador/GetContasByUtilizadorID?utilizadorID=` (saldos), `magic/Carregamento/GetFaturas`.
+- Confirmado num browser real (2026-12-05): o botão "sige" do Consulta → o portal devolve 500 neste agrupamento.
+  O Consulta web não tem nenhuma página de acessos (rotas verificadas).
+- Por confirmar: que credenciais aceita `LoginEncarregadoEducacao` e o formato das respostas.
