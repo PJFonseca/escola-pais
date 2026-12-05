@@ -166,17 +166,23 @@ próprias do SIGE. API do SIGE por mapear.
   O Consulta web não tem nenhuma página de acessos (rotas verificadas).
 - Por confirmar: que credenciais aceita `LoginEncarregadoEducacao` e o formato das respostas.
 
-### 8.2 Entradas/saídas e saldo via SIGE — fluxo exato da app (análise estática + teste real 2026-12-05)
-Servidor SIGE do agrupamento: `https://<agrupamento>.unicard.pt/PortalUnicard/`.
-Cabeçalho fixo da app em todos os pedidos SIGE: `Token: <chave embutida>` (constante `GlobalSetting.TOKEN_SIGE`).
-- **Login:** `POST magic/Autenticacao/LoginEncarregadoEducacao` com corpo `{"NumeroCartao","Pin"}` (modelo `PlayLoadLogin`).
-  Resposta `{Ok, Message, Value, NeedsUserConfirmation}`; em `Value` vêm `Token` (JWT), `RefreshToken`, `Processo`, `Nome`,
-  `Escola{uID,...}`, `Turma`, `ID` (=IDAlunoSige), `TipoRefeicoes`, `ValidadeCartao`.
-- **Entradas/saídas:** `GET magic/Acessos/ByUtilizadorID?utilizadorID={IDAlunoSige}&linesPerPage={n}&page={p}` com `Authorization: Bearer <Token do login>`.
-- **Saldo/contas:** `GET magic/Utilizador/GetContasByUtilizadorID?utilizadorID={IDAlunoSige}`; movimentos em `magic/Carregamento/*`.
-- **Refresh:** `GET magic/Autenticacao/RefreshJwt?refreshToken=`.
+### 8.2 Entradas/saídas e saldo via SIGE — fluxo REAL da app (só login Inovar; análise estática 2026-12-05)
+A app "Inovar Sige" obtém a sessão SIGE **a partir do login do Inovar** — o backend do Inovar devolve o token do SIGE
+já pronto (ponte feita no servidor). O utilizador só escreve o email+password do Inovar. Fluxo (`NewCardViewModel.OnSave`):
 
-⚠️ **Teste real:** `LoginEncarregadoEducacao` com o email+password do Inovar devolve `Ok=false, "Número de cartão ou pin errado"`.
-Ou seja, o SIGE **não** aceita as credenciais do Inovar: exige o **nº do cartão** (refeições) e um **PIN do SIGE**, distintos do login do Inovar.
-O `schoolappapi.inovarmais.com` (OAuth `api/schoolapp/token`) está atrás de Cloudflare e recusa clientes sem os cabeçalhos exatos da app (403).
-Conclusão: para entradas/saídas + saldo é preciso o par (nº cartão, PIN SIGE) do educando. A app guarda-o em SecureStorage após o 1.º registo.
+1. **Escolas (público, sem login):** `GET {identity}/api/schoolapp/escolas/comsige` (header `apikey`) →
+   `EscolaServer{Name, uID, uriInovarAlunos, uriUnicard, uriKids, district, GUID}`. É daqui que vêm `uriInovarAlunos`
+   (backend schoolapp da escola) e `uriUnicard` (portal SIGE da escola).
+2. **Autenticar no Inovar:** `POST {uriInovarAlunos}api/schoolapp/token` com `{Login, Password}` → bearer + `NumerosDeIdentificacao` (processos). (`GetUserInfoAsync`→`AuthenticateAsync(area="schoolapp")`.)
+3. **Alunos (a ponte):** `POST {uriInovarAlunos}api/schoolapp/alunos/V2/` com **Basic auth** `base64(login:password)` e corpo = lista de processos
+   → `AlunoInovarServer[]`, cada um com `Nome, Turma, Curso, Escola, TipoDeEnsino, Foto, TipoRefeicoes, ValidadeCartao,
+   UrlSige, IDAlunoSige, `**`TokenSige`**`, `**`RefreshTokenSige`**`, PodeJustificarFaltas, Perfil, Menus, Disciplinas`.
+   **O `TokenSige` vem daqui, sem nº de cartão nem PIN.**
+4. **Entradas/saídas:** `GET {UrlSige}magic/Acessos/ByUtilizadorID?utilizadorID={IDAlunoSige}&linesPerPage={n}&page={p}`
+   com `Authorization: Bearer {TokenSige}` e header fixo `Token: {GlobalSetting.TOKEN_SIGE}`.
+5. **Saldo/contas:** `GET {UrlSige}magic/Utilizador/GetContasByUtilizadorID?utilizadorID={IDAlunoSige}` (mesmos cabeçalhos);
+   movimentos/faturas em `magic/Carregamento/*`. Renovar token SIGE: `magic/Autenticacao/RefreshJwt?refreshToken={RefreshTokenSige}`.
+
+Nota: o caminho `magic/Autenticacao/LoginEncarregadoEducacao {NumeroCartao,Pin}` (modelo `PlayLoadLogin`) é só para quem
+regista o cartão à mão; rejeita o email do Inovar. O caminho normal (acima) **não precisa de cartão nem PIN**, só do login
+do Inovar. Formato exato das respostas de `magic/Acessos` e `GetContas` por confirmar em runtime (parsing defensivo na app).
