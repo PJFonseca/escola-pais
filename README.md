@@ -56,12 +56,40 @@ O encarregado não precisa de saber de onde vem cada informação — vê *a vid
 - **Vários educandos** e **vários concelhos/agrupamentos** na mesma app.
 - **Funciona com o que houver**: só SIGA, só Inovar, ou ambos.
 
+## 📲 Como instalar
+
+A app ainda não está na Google Play. Para instalar:
+
+1. No telemóvel Android (versão 8.0 ou mais recente), vá a
+   **[Releases](https://github.com/PJFonseca/escola-pais/releases)** e transfira o ficheiro `.apk`
+   da versão mais recente.
+2. Permita a instalação a partir do navegador ou do gestor de ficheiros quando o Android pedir.
+3. Abra o ficheiro e toque em **Instalar**.
+
+Passo a passo completo, com as contas do SIGA e do Inovar, em **[docs/guia-pais.md](docs/guia-pais.md)**.
+
+## 🛠️ Como compilar
+
+Requisitos: JDK 21, Android SDK com as plataformas `android-35`/`android-36` e as build-tools 34/35.
+O projeto usa o Gradle wrapper (Gradle 8.11.1).
+
+```bash
+export JAVA_HOME=/caminho/para/java-21
+export ANDROID_HOME=$HOME/Android/Sdk
+
+./gradlew --offline --console=plain test          # testes unitários (dados fictícios)
+./gradlew --offline --console=plain :app:assembleDebug   # APK de depuração
+```
+
+Se o `--offline` falhar por falta de dependências, corra sem essa opção uma vez para as descarregar.
+Os testes não fazem pedidos de rede ao SIGA nem ao Inovar.
+
 ## 🔐 Privacidade em primeiro lugar
 
 - **Sem servidor intermédio.** A app comunica **diretamente** do telemóvel com o SIGA e o Inovar —
   exatamente como o browser do encarregado. Não existe nenhum servidor deste projeto.
 - **As credenciais ficam no telemóvel**, cifradas no Android Keystore. Nunca são enviadas a terceiros.
-- **Sem analytics, sem publicidade, sem rastreio.**
+- **Sem analytics, sem publicidade, sem rastreio.** Detalhes em [PRIVACY.md](PRIVACY.md).
 - **Código aberto** (GPL-3.0): qualquer pessoa pode verificar o que a app faz.
 
 ## 🤝 Ser um bom cidadão
@@ -94,16 +122,21 @@ app (Android · Kotlin · Jetpack Compose)
 
 ## 🗺️ Estado e roadmap
 
+Projeto em **pré-lançamento**: o código existe, mas ainda falta validação manual com contas reais
+e a primeira versão publicada.
+
 | Fase | Estado |
 |---|---|
 | Mapeamento da API do SIGA (leitura) | ✅ [docs/siga-api.md](docs/siga-api.md) |
 | Mapeamento do Inovar Consulta (leitura) | ✅ [docs/inovar-api.md](docs/inovar-api.md) |
-| Modelo de dados comum | ⏳ |
-| Conector SIGA (Kotlin) | ⏳ |
-| Conector Inovar (Kotlin) | ⏳ |
-| App: login, ecrã "Hoje", refeições, ementas | ⏳ |
-| Notificações e widget | ⏳ |
-| Fase 2: marcar/desmarcar refeições | ⏳ |
+| Modelo de dados comum (`core-model`) | ✅ |
+| Conectores SIGA e Inovar (Kotlin, com testes com dados fictícios) | 🟡 implementados; falta validar com contas reais |
+| App: login, ecrã "Hoje", refeições, escola, finanças, mensagens | 🟡 implementada; falta teste manual |
+| Notificações e widget | 🟡 implementados; falta afinar textos e agrupamento por educando |
+| Guia para pais e política de privacidade | 🟡 [guia](docs/guia-pais.md) e [PRIVACY.md](PRIVACY.md) |
+| Primeira versão (APK) publicada nas *Releases* | ⏳ |
+| Marcar/desmarcar refeições e justificar faltas | ⏳ fase 2 (fora do âmbito atual; ver issue #7) |
+| Acessibilidade (tipos de letra grandes, TalkBack, tema escuro) | ⏳ por verificar |
 | Inovar SIGE, outras plataformas (ex.: GIAE, E360) | 💭 ideias |
 
 ## 🧪 Ferramentas de exploração
