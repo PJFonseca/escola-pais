@@ -232,7 +232,15 @@ class MealsViewModel(
                     }
                 }
             }
-            _state.update { it.copy(isRefreshing = false, loadedAt = clock.instant()) }
+            // Os pedidos acima esperam pelo login das contas: só agora se sabe ao certo que contas existem.
+            val capsNow = repository.capabilities(id)
+            _state.update {
+                it.copy(
+                    isRefreshing = false, loadedAt = clock.instant(),
+                    hasMeals = Capability.MEALS in capsNow, hasBooking = Capability.MEAL_BOOKING in capsNow,
+                    gap = platformGap(Source.SIGA, Capability.MEALS in capsNow, repository.accounts(), repository.students.value.firstOrNull { s -> s.id == id }),
+                )
+            }
         }
     }
 }

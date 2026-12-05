@@ -88,7 +88,14 @@ class FinanceViewModel(
                     _state.update { it.copy(invoices = it.invoices.refreshedWith(r)) }
                 }
             }
-            _state.update { it.copy(isRefreshing = false, loadedAt = clock.instant()) }
+            // Os pedidos acima esperam pelo login das contas: só agora se sabe ao certo que contas existem.
+            val capsNow = repository.capabilities(id)
+            _state.update {
+                it.copy(
+                    isRefreshing = false, loadedAt = clock.instant(), hasFinance = Capability.FINANCE in capsNow,
+                    gap = platformGap(Source.SIGA, Capability.FINANCE in capsNow, repository.accounts(), repository.students.value.firstOrNull { s -> s.id == id }),
+                )
+            }
         }
     }
 }

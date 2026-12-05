@@ -115,6 +115,13 @@ fun SchoolContent(
     onMonth: (Int) -> Unit = {},
     onOpenDay: (java.time.LocalDate) -> Unit = {},
 ) {
+    if (!state.hasSchoolAccount && state.isRefreshing) {
+        // A ligar às contas: ainda não se sabe se a conta existe — não convidar a adicioná-la já.
+        androidx.compose.foundation.layout.Box(modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            androidx.compose.material3.CircularProgressIndicator()
+        }
+        return
+    }
     if (!state.hasSchoolAccount) {
         GapEmptyState(
             state.gap, Source.INOVAR, Icons.Outlined.School, R.string.invite_inovar_title, R.string.invite_inovar_text, onAddAccount, onLink, modifier.padding(16.dp),

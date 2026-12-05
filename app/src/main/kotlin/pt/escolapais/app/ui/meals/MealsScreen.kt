@@ -145,6 +145,13 @@ fun MealsContent(
     modifier: Modifier = Modifier,
     booking: MealBookingActions = MealBookingActions(),
 ) {
+    if (!state.hasMeals && state.isRefreshing) {
+        // A ligar às contas: ainda não se sabe se a conta existe — não convidar a adicioná-la já.
+        androidx.compose.foundation.layout.Box(modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            androidx.compose.material3.CircularProgressIndicator()
+        }
+        return
+    }
     if (!state.hasMeals) {
         GapEmptyState(
             state.gap, Source.SIGA, Icons.Outlined.Restaurant, R.string.invite_siga_title, R.string.invite_siga_text, onAddAccount, onLink, modifier.padding(16.dp),

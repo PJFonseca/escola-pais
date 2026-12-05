@@ -171,7 +171,15 @@ class SchoolViewModel(
                     _state.update { it.copy(dates = it.dates.refreshedWith(r)) }
                 }
             }
-            _state.update { it.copy(isRefreshing = false, loadedAt = clock.instant()) }
+            // Os pedidos acima esperam pelo login das contas: só agora se sabe ao certo que contas existem.
+            val capsNow = repository.capabilities(id)
+            val hasNow = Capability.AGENDA in capsNow || Capability.ABSENCES in capsNow
+            _state.update {
+                it.copy(
+                    isRefreshing = false, loadedAt = clock.instant(), hasSchoolAccount = hasNow,
+                    gap = platformGap(Source.INOVAR, hasNow, repository.accounts(), repository.students.value.firstOrNull { st -> st.id == id }),
+                )
+            }
         }
     }
 }
