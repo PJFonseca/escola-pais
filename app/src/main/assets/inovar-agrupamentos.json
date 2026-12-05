@@ -1,0 +1,2858 @@
+[
+{
+"host": "ace-escoladeartes",
+"name": "Academia Contemporânea do Espectáculo",
+"postalCode": "4000-249",
+"locality": "Porto"
+},
+{
+"host": "ae4outubro",
+"name": "Agrupamento de Escolas 4 de Outubro",
+"postalCode": "2670-482",
+"locality": "Loures"
+},
+{
+"host": "aeso",
+"name": "Agrupamento de Escolas a Sudoeste de Odivelas",
+"postalCode": "2675-487",
+"locality": "Odivelas"
+},
+{
+"host": "aeabelsalazar",
+"name": "Agrupamento de Escolas Abel Salazar - S. Mamede de Infesta",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "aeadelaidecabette",
+"name": "Agrupamento de Escolas Adelaide Cabette",
+"postalCode": "2675-420",
+"locality": "Odivelas"
+},
+{
+"host": "aen1elvas",
+"name": "Agrupamento de Escolas Adelaide Cabette, Elvas",
+"postalCode": "7350-231",
+"locality": "Elvas"
+},
+{
+"host": "aealexandreherculano",
+"name": "Agrupamento de Escolas Alexandre Herculano",
+"postalCode": "4300-096",
+"locality": "Porto"
+},
+{
+"host": "ae-alexandreherculano",
+"name": "Agrupamento de Escolas Alexandre Herculano, Santarém",
+"postalCode": "2005-071",
+"locality": "Santarém"
+},
+{
+"host": "aealmeidagarrett",
+"name": "Agrupamento de Escolas Almeida Garrett, Amadora",
+"postalCode": "2610-298",
+"locality": "Amadora"
+},
+{
+"host": "aealvesredol",
+"name": "Agrupamento de Escolas Alves Redol",
+"postalCode": "2600-065",
+"locality": "Vila Franca de Xira"
+},
+{
+"host": "aeamadoraoeste",
+"name": "Agrupamento de Escolas Amadora Oeste",
+"postalCode": "2700-323",
+"locality": "Amadora"
+},
+{
+"host": "aeanselmodeandrade",
+"name": "Agrupamento de Escolas Anselmo de Andrade",
+"postalCode": "2809-011",
+"locality": "Almada"
+},
+{
+"host": "aeaaamorim",
+"name": "Agrupamento de Escolas António Alves de Amorim",
+"postalCode": "4535-082",
+"locality": "Lourosa"
+},
+{
+"host": "ageantoniogedeao",
+"name": "Agrupamento de Escolas António Gedeão",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "aears",
+"name": "Agrupamento de Escolas António Rodrigues Sampaio",
+"postalCode": "4740-532",
+"locality": "Esposende"
+},
+{
+"host": "aeaquaalba",
+"name": "Agrupamento de Escolas Aqua Alba",
+"postalCode": "2735-058",
+"locality": "Agualva-Cacém"
+},
+{
+"host": "aeamc",
+"name": "Agrupamento de Escolas Arqueólogo Mário Cardoso",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "aefernandotavora",
+"name": "Agrupamento de Escolas Arquiteto Fernando Távora",
+"postalCode": "4800-137",
+"locality": "Guimarães"
+},
+{
+"host": "aeag",
+"name": "Agrupamento de Escolas Artur Gonçalves",
+"postalCode": "2350-536",
+"locality": "Torres Novas"
+},
+{
+"host": "aebf",
+"name": "Agrupamento de Escolas Braamcamp Freire - Pontinha, Odivelas",
+"postalCode": "1679-002",
+"locality": "Pontinha"
+},
+{
+"host": "aecardosolopes",
+"name": "Agrupamento de Escolas Cardoso Lopes, Amadora",
+"postalCode": "2700-621",
+"locality": "Amadora"
+},
+{
+"host": "aecg",
+"name": "Agrupamento de Escolas Carlos Gargaté",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "aecu",
+"name": "Agrupamento de Escolas Catujal - Unhos",
+"postalCode": "2680-330",
+"locality": "Unhos"
+},
+{
+"host": "aecentroncamento",
+"name": "Agrupamento de Escolas Cidade do Entroncamento",
+"postalCode": "2330-105",
+"locality": "Entroncamento"
+},
+{
+"host": "aecoelhocastro",
+"name": "Agrupamento de Escolas Coelho e Castro",
+"postalCode": "4505-293",
+"locality": "Fiães Vfr"
+},
+{
+"host": "aecoimbracentro",
+"name": "Agrupamento de Escolas Coimbra Centro",
+"postalCode": "3000-303",
+"locality": "Coimbra"
+},
+{
+"host": "aecoimbraoeste",
+"name": "Agrupamento de Escolas Coimbra Oeste",
+"postalCode": "3040-241",
+"locality": "Coimbra"
+},
+{
+"host": "aecoimbrasul",
+"name": "Agrupamento de Escolas Coimbra Sul",
+"postalCode": "3030-378",
+"locality": "Coimbra"
+},
+{
+"host": "condeoeiras",
+"name": "Agrupamento de Escolas Conde de Oeiras",
+"postalCode": "2780-102",
+"locality": "Oeiras"
+},
+{
+"host": "aeafonsohenriques",
+"name": "Agrupamento de Escolas D. Afonso Henriques, Guimarães",
+"postalCode": "4835-011",
+"locality": "Guimarães"
+},
+{
+"host": "aedafonsohenriques",
+"name": "Agrupamento de Escolas D. Afonso Henriques, Santarém",
+"postalCode": "2025-999",
+"locality": "Alcanede"
+},
+{
+"host": "aedas",
+"name": "Agrupamento de Escolas D. Afonso Sanches",
+"postalCode": "4480-881",
+"locality": "Vila do Conde"
+},
+{
+"host": "aedantonioataide",
+"name": "Agrupamento de Escolas D. António de Ataíde",
+"postalCode": "2600-686",
+"locality": "Castanheira do Ribatejo"
+},
+{
+"host": "aefreamunde",
+"name": "Agrupamento de Escolas D. António Taipa",
+"postalCode": "4590-314",
+"locality": "Freamunde"
+},
+{
+"host": "aeddinis-st",
+"name": "Agrupamento de Escolas D. Dinis - Santo Tirso",
+"postalCode": "4780-501",
+"locality": "Santo Tirso"
+},
+{
+"host": "ddinis",
+"name": "Agrupamento de Escolas D. Dinis, Lisboa (171384)",
+"postalCode": "1950-186",
+"locality": "Lisboa"
+},
+{
+"host": "aeddinis-odivelas",
+"name": "Agrupamento de Escolas D. Dinis, Odivelas",
+"postalCode": "2675-644",
+"locality": "Odivelas"
+},
+{
+"host": "aedjoaov",
+"name": "Agrupamento de Escolas D. João V, Amadora",
+"postalCode": "2720-364",
+"locality": "Amadora"
+},
+{
+"host": "aedlv",
+"name": "Agrupamento de Escolas D. Lourenço Vicente",
+"postalCode": "2530-114",
+"locality": "Lourinhã"
+},
+{
+"host": "luisataide",
+"name": "Agrupamento de Escolas D. Luís de Ataíde",
+"postalCode": "2520-294",
+"locality": "Peniche"
+},
+{
+"host": "aemanuelfariasousa",
+"name": "Agrupamento de Escolas D. Manuel de Faria e Sousa",
+"postalCode": "4610-178",
+"locality": "Felgueiras"
+},
+{
+"host": "aedm-tavira",
+"name": "Agrupamento de Escolas D. Manuel I, Tavira",
+"postalCode": "8800-413",
+"locality": "Tavira"
+},
+{
+"host": "agrupamentodmariaii",
+"name": "Agrupamento de Escolas D. Maria II, Vila Nova de Famalicão",
+"postalCode": "4760-067",
+"locality": "Vila Nova de Famalicão"
+},
+{
+"host": "aedpedroiv",
+"name": "Agrupamento de Escolas D. Pedro IV, Vila do Conde",
+"postalCode": "4485-489",
+"locality": "Mindelo"
+},
+{
+"host": "aesancho",
+"name": "Agrupamento de Escolas D. Sancho I",
+"postalCode": "4760-126",
+"locality": "Vila Nova de Famalicão"
+},
+{
+"host": "aealapraia",
+"name": "Agrupamento de Escolas da Alapraia",
+"postalCode": "2765-013",
+"locality": "Estoril"
+},
+{
+"host": "aeazb",
+"name": "Agrupamento de Escolas da Azambuja",
+"postalCode": "2050-358",
+"locality": "Azambuja"
+},
+{
+"host": "aebenedita",
+"name": "Agrupamento de Escolas da Benedita",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "aeboaagua",
+"name": "Agrupamento de Escolas da Boa Água",
+"postalCode": "2975-174",
+"locality": "Quinta do Conde"
+},
+{
+"host": "aebobadela",
+"name": "Agrupamento de Escolas da Bobadela",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "aecaparica",
+"name": "Agrupamento de Escolas da Caparica",
+"postalCode": "2825-105",
+"locality": "Caparica"
+},
+{
+"host": "aecidadela",
+"name": "Agrupamento de Escolas da Cidadela",
+"postalCode": "2750-503",
+"locality": "Cascais"
+},
+{
+"host": "aedamaia",
+"name": "Agrupamento de Escolas da Damaia, Amadora",
+"postalCode": "2720-066",
+"locality": "Amadora"
+},
+{
+"host": "aeericeira",
+"name": "Agrupamento de Escolas da Ericeira",
+"postalCode": "2655-250",
+"locality": "Ericeira"
+},
+{
+"host": "aegap",
+"name": "Agrupamento de Escolas da Golegã, Azinhaga e Pombalinho",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "aelixa",
+"name": "Agrupamento de Escolas da Lixa",
+"postalCode": "4615-653",
+"locality": "Lixa"
+},
+{
+"host": "aelourinha",
+"name": "Agrupamento de Escolas da Lourinhã",
+"postalCode": "2530-088",
+"locality": "Lourinhã"
+},
+{
+"host": "aelousa",
+"name": "Agrupamento de Escolas da Lousã",
+"postalCode": "3200-232",
+"locality": "Lousã"
+},
+{
+"host": "aemaia",
+"name": "Agrupamento de Escolas da Maia",
+"postalCode": "4470-194",
+"locality": "Maia"
+},
+{
+"host": "aemealhada",
+"name": "Agrupamento de Escolas da Mealhada",
+"postalCode": "3050-347",
+"locality": "Mealhada"
+},
+{
+"host": "aen",
+"name": "Agrupamento de Escolas da Nazaré",
+"postalCode": "2450-138",
+"locality": "Nazaré"
+},
+{
+"host": "aetrafaria",
+"name": "Agrupamento de Escolas da Trafaria",
+"postalCode": "2825-889",
+"locality": "Trafaria"
+},
+{
+"host": "aetrofa",
+"name": "Agrupamento de Escolas da Trofa",
+"postalCode": "4785-313",
+"locality": "Trofa"
+},
+{
+"host": "aedanielsampaio",
+"name": "Agrupamento de Escolas Daniel Sampaio",
+"postalCode": "2815-811",
+"locality": "Sobreda"
+},
+{
+"host": "ael",
+"name": "Agrupamento de Escolas das Laranjeiras",
+"postalCode": "1600-136",
+"locality": "Lisboa"
+},
+{
+"host": "aetaipas",
+"name": "Agrupamento de Escolas das Taipas",
+"postalCode": "4806-909",
+"locality": "Caldas das Taipas"
+},
+{
+"host": "aeabacao",
+"name": "Agrupamento de Escolas de Abação",
+"postalCode": "4810-675",
+"locality": "São Tomé Abação"
+},
+{
+"host": "aeairaes",
+"name": "Agrupamento de Escolas de Airães",
+"postalCode": "4650-084",
+"locality": "Airães"
+},
+{
+"host": "aeaav",
+"name": "Agrupamento de Escolas de Albergaria-a-Velha",
+"postalCode": "3850-837",
+"locality": "Albergaria-A-Velha"
+},
+{
+"host": "aealcabideche",
+"name": "Agrupamento de Escolas de Alcabideche, Cascais",
+"postalCode": "2645-130",
+"locality": "Alcabideche"
+},
+{
+"host": "aealcanena",
+"name": "Agrupamento de Escolas de Alcanena",
+"postalCode": "2380-999",
+"locality": "Alcanena"
+},
+{
+"host": "aealcochete",
+"name": "Agrupamento de Escolas de Alcochete",
+"postalCode": "2890-006",
+"locality": "Alcochete"
+},
+{
+"host": "aealfornelos",
+"name": "Agrupamento de Escolas de Alfornelos, Amadora",
+"postalCode": "2650-363",
+"locality": "Amadora"
+},
+{
+"host": "agasjm",
+"name": "Agrupamento de Escolas de Alhandra, Sobralinho e São João dos Montes",
+"postalCode": "2600-774",
+"locality": "São João dos Montes"
+},
+{
+"host": "aealjustrel",
+"name": "Agrupamento de Escolas de Aljustrel",
+"postalCode": "7600-073",
+"locality": "Aljustrel"
+},
+{
+"host": "aealmancil",
+"name": "Agrupamento de Escolas de Almancil",
+"postalCode": "8135-154",
+"locality": "Almancil"
+},
+{
+"host": "aealmodovar",
+"name": "Agrupamento de Escolas de Almodôvar",
+"postalCode": "7700-071",
+"locality": "Almodôvar"
+},
+{
+"host": "aealvaiazere",
+"name": "Agrupamento de Escolas de Alvaiázere",
+"postalCode": "3250-108",
+"locality": "Alvaiázere"
+},
+{
+"host": "aealvide",
+"name": "Agrupamento de Escolas de Alvide",
+"postalCode": "2755-062",
+"locality": "Alcabideche"
+},
+{
+"host": "aeanadia",
+"name": "Agrupamento de Escolas de Anadia",
+"postalCode": "3780-299",
+"locality": "Tamengos"
+},
+{
+"host": "aeansiao",
+"name": "Agrupamento de Escolas de Ansião",
+"postalCode": "3240-154",
+"locality": "Ansião"
+},
+{
+"host": "aearganil",
+"name": "Agrupamento de Escolas de Arganil",
+"postalCode": "3300-011",
+"locality": "Arganil"
+},
+{
+"host": "aeargoncilhe",
+"name": "Agrupamento de Escolas de Argoncilhe",
+"postalCode": "4505-014",
+"locality": "Argoncilhe"
+},
+{
+"host": "aearraiolos",
+"name": "Agrupamento de Escolas de Arraiolos",
+"postalCode": "7040-028",
+"locality": "Arraiolos"
+},
+{
+"host": "aeatouguiabaleia",
+"name": "Agrupamento de Escolas de Atouguia da Baleia",
+"postalCode": "2525-079",
+"locality": "Atouguia da Baleia"
+},
+{
+"host": "aeaveiro",
+"name": "Agrupamento de Escolas de Aveiro",
+"postalCode": "3810-066",
+"locality": "Aveiro"
+},
+{
+"host": "aebarcelos",
+"name": "Agrupamento de Escolas de Barcelos",
+"postalCode": "4750-304",
+"locality": "Barcelos"
+},
+{
+"host": "aebarrancos",
+"name": "Agrupamento de Escolas de Barrancos",
+"postalCode": "7230-003",
+"locality": "Barrancos"
+},
+{
+"host": "aebranca",
+"name": "Agrupamento de Escolas de Branca",
+"postalCode": "3850-564",
+"locality": "Branca Alb"
+},
+{
+"host": "aebriteiros",
+"name": "Agrupamento de Escolas de Briteiros",
+"postalCode": "4805-447",
+"locality": "Salvador Briteiros"
+},
+{
+"host": "aebuzio",
+"name": "Agrupamento de Escolas de Búzio",
+"postalCode": "3730-225",
+"locality": "Vale de Cambra"
+},
+{
+"host": "aecampo",
+"name": "Agrupamento de Escolas de Campo",
+"postalCode": "4440-201",
+"locality": "Campo Vlg"
+},
+{
+"host": "aecanedo",
+"name": "Agrupamento de Escolas de Canedo",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "aecarcavelos",
+"name": "Agrupamento de Escolas de Carcavelos",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "aecarnaxide",
+"name": "Agrupamento de Escolas de Carnaxide",
+"postalCode": "2790-096",
+"locality": "Carnaxide"
+},
+{
+"host": "aecsal",
+"name": "Agrupamento de Escolas de Carregal do Sal",
+"postalCode": "3430-120",
+"locality": "Carregal do Sal"
+},
+{
+"host": "aecarvalhos",
+"name": "Agrupamento de Escolas de Carvalhos",
+"postalCode": "4415-136",
+"locality": "Pedroso"
+},
+{
+"host": "aecascais",
+"name": "Agrupamento de Escolas de Cascais",
+"postalCode": "2754-513",
+"locality": "Cascais"
+},
+{
+"host": "agrupamentoescolascp",
+"name": "Agrupamento de Escolas de Castelo de Paiva",
+"postalCode": "4550-150",
+"locality": "Castelo de Paiva"
+},
+{
+"host": "aeceleiros",
+"name": "Agrupamento de Escolas de Celeirós",
+"postalCode": "4705-448",
+"locality": "Celeirós Brg"
+},
+{
+"host": "aecister",
+"name": "Agrupamento de Escolas de Cister de Alcobaça",
+"postalCode": "2460-028",
+"locality": "Alcobaça"
+},
+{
+"host": "aecondeixa",
+"name": "Agrupamento de Escolas de Condeixa-a-Nova",
+"postalCode": "3150-122",
+"locality": "Condeixa-A-Nova"
+},
+{
+"host": "aecc",
+"name": "Agrupamento de Escolas de Coronado e Castro",
+"postalCode": "4745-517",
+"locality": "São Romão Coronado"
+},
+{
+"host": "aecoruche",
+"name": "Agrupamento de Escolas de Coruche",
+"postalCode": "2100-042",
+"locality": "Coruche"
+},
+{
+"host": "aecmp",
+"name": "Agrupamento de Escolas de Couto Mineiro do Pejão",
+"postalCode": "4550-591",
+"locality": "Raiva"
+},
+{
+"host": "aeeixo",
+"name": "Agrupamento de Escolas de Eixo",
+"postalCode": "3800-778",
+"locality": "Eixo"
+},
+{
+"host": "aeermesinde",
+"name": "Agrupamento de Escolas de Ermesinde",
+"postalCode": "4445-398",
+"locality": "Ermesinde"
+},
+{
+"host": "aeesgueira",
+"name": "Agrupamento de Escolas de Esgueira",
+"postalCode": "3804-506",
+"locality": "Aveiro"
+},
+{
+"host": "aefajoes",
+"name": "Agrupamento de Escolas de Fajões",
+"postalCode": "3700-355",
+"locality": "Fajões"
+},
+{
+"host": "ae-fa",
+"name": "Agrupamento de Escolas de Fornos de Algodres",
+"postalCode": "6370-147",
+"locality": "Fornos de Algodres"
+},
+{
+"host": "aefc",
+"name": "Agrupamento de Escolas de Forte da Casa",
+"postalCode": "2626-503",
+"locality": "Forte da Casa"
+},
+{
+"host": "aefrazao",
+"name": "Agrupamento de Escolas de Frazão",
+"postalCode": "4595-148",
+"locality": "Frazão"
+},
+{
+"host": "aegn",
+"name": "Agrupamento de Escolas de Gafanha da Nazaré",
+"postalCode": "3830-686",
+"locality": "Gafanha da Nazaré"
+},
+{
+"host": "aegondifelos",
+"name": "Agrupamento de Escolas de Gondifelos",
+"postalCode": "4760-503",
+"locality": "Gondifelos"
+},
+{
+"host": "aeguia",
+"name": "Agrupamento de Escolas de Guia",
+"postalCode": "3105-075",
+"locality": "Guia Pbl"
+},
+{
+"host": "aeidaes",
+"name": "Agrupamento de Escolas de Idães",
+"postalCode": "4650-135",
+"locality": "Idães"
+},
+{
+"host": "aelousadaeste",
+"name": "Agrupamento de Escolas de Lousada Este",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "aemafra",
+"name": "Agrupamento de Escolas de Mafra",
+"postalCode": "2640-528",
+"locality": "Mafra"
+},
+{
+"host": "aemangualde",
+"name": "Agrupamento de Escolas de Mangualde",
+"postalCode": "3530-159",
+"locality": "Mangualde"
+},
+{
+"host": "aemassama",
+"name": "Agrupamento de Escolas de Massamá",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "aemira",
+"name": "Agrupamento de Escolas de Mira",
+"postalCode": "3070-330",
+"locality": "Mira"
+},
+{
+"host": "miraflores",
+"name": "Agrupamento de Escolas de Miraflores",
+"postalCode": "1495-148",
+"locality": "Algés"
+},
+{
+"host": "aemontelongo",
+"name": "Agrupamento de Escolas de Montelongo",
+"postalCode": "4820-398",
+"locality": "Fafe"
+},
+{
+"host": "aemn",
+"name": "Agrupamento de Escolas de Montemor-o-Novo",
+"postalCode": "7050-252",
+"locality": "Montemor-O-Novo"
+},
+{
+"host": "aemosteiroecavado",
+"name": "Agrupamento de Escolas de Mosteiro e Cávado",
+"postalCode": "4700-853",
+"locality": "São Pedro Merelim"
+},
+{
+"host": "aemourerneiva",
+"name": "Agrupamento de Escolas de Moure e Ribeira do Neiva",
+"postalCode": "4730-303",
+"locality": "Moure Vvd"
+},
+{
+"host": "aemundao",
+"name": "Agrupamento de Escolas de Mundão",
+"postalCode": "3505-459",
+"locality": "Viseu"
+},
+{
+"host": "aemurtosa",
+"name": "Agrupamento de Escolas de Murtosa",
+"postalCode": "3870-218",
+"locality": "Murtosa"
+},
+{
+"host": "ae-mertola",
+"name": "Agrupamento de Escolas de Mértola",
+"postalCode": "7750-295",
+"locality": "Mértola"
+},
+{
+"host": "aemeda",
+"name": "Agrupamento de Escolas de Mêda",
+"postalCode": "6430-183",
+"locality": "Meda"
+},
+{
+"host": "aenisa",
+"name": "Agrupamento de Escolas de Nisa",
+"postalCode": "6050-344",
+"locality": "Nisa"
+},
+{
+"host": "aeob",
+"name": "Agrupamento de Escolas de Oliveira do Bairro",
+"postalCode": "3770-213",
+"locality": "Oliveira do Bairro"
+},
+{
+"host": "aeo",
+"name": "Agrupamento de Escolas de Oliveirinha",
+"postalCode": "3810-867",
+"locality": "Oliveirinha"
+},
+{
+"host": "aepalmela",
+"name": "Agrupamento de Escolas de Palmela",
+"postalCode": "2950-246",
+"locality": "Palmela"
+},
+{
+"host": "aepardilho",
+"name": "Agrupamento de Escolas de Pardilhó",
+"postalCode": "3860-464",
+"locality": "Pardilhó"
+},
+{
+"host": "aeparede",
+"name": "Agrupamento de Escolas de Parede",
+"postalCode": "2779-513",
+"locality": "Parede"
+},
+{
+"host": "aepcoura",
+"name": "Agrupamento de Escolas de Paredes de Coura",
+"postalCode": "4940-574",
+"locality": "Paredes de Coura"
+},
+{
+"host": "aepa",
+"name": "Agrupamento de Escolas de Paço de Arcos",
+"postalCode": "2774-516",
+"locality": "Paço de Arcos"
+},
+{
+"host": "aepacosbrandao",
+"name": "Agrupamento de Escolas de Paços de Brandão",
+"postalCode": "4535-525",
+"locality": "Paços de Brandão"
+},
+{
+"host": "aepedroucos",
+"name": "Agrupamento de Escolas de Pedrouços",
+"postalCode": "4425-296",
+"locality": "Maia"
+},
+{
+"host": "aepenacova",
+"name": "Agrupamento de Escolas de Penacova",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "aepenafielsudeste",
+"name": "Agrupamento de Escolas de Penafiel Sudeste",
+"postalCode": "4575-134",
+"locality": "Cabeça Santa"
+},
+{
+"host": "aepenalva",
+"name": "Agrupamento de Escolas de Penalva do Castelo",
+"postalCode": "3550-140",
+"locality": "Penalva do Castelo"
+},
+{
+"host": "aepeniche",
+"name": "Agrupamento de Escolas de Peniche",
+"postalCode": "2520-643",
+"locality": "Peniche"
+},
+{
+"host": "aepevidem",
+"name": "Agrupamento de Escolas de Pevidém",
+"postalCode": "4835-315",
+"locality": "Guimarães"
+},
+{
+"host": "aeplima",
+"name": "Agrupamento de Escolas de Ponte de Lima",
+"postalCode": "4990-079",
+"locality": "Ponte de Lima"
+},
+{
+"host": "agepm",
+"name": "Agrupamento de Escolas de Portela e Moscavide",
+"postalCode": "2685-202",
+"locality": "Portela Lrs"
+},
+{
+"host": "aepl",
+"name": "Agrupamento de Escolas de Póvoa de Lanhoso",
+"postalCode": "4830-503",
+"locality": "Póvoa de Lanhoso"
+},
+{
+"host": "aerpena",
+"name": "Agrupamento de Escolas de Ribeira de Pena",
+"postalCode": "4870-155",
+"locality": "Ribeira de Pena"
+},
+{
+"host": "ae-ribeirao",
+"name": "Agrupamento de Escolas de Ribeirão",
+"postalCode": "4760-711",
+"locality": "Ribeirão"
+},
+{
+"host": "avert",
+"name": "Agrupamento de Escolas de Rio Tinto",
+"postalCode": "4435-212",
+"locality": "Rio Tinto"
+},
+{
+"host": "aesaboia",
+"name": "Agrupamento de Escolas de Sabóia",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "aesampaio",
+"name": "Agrupamento de Escolas de Sampaio",
+"postalCode": "2970-577",
+"locality": "Sesimbra"
+},
+{
+"host": "aesande",
+"name": "Agrupamento de Escolas de Sande, Marco de Canaveses",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "aearc",
+"name": "Agrupamento de Escolas de Santa Catarina",
+"postalCode": "2799-550",
+"locality": "Linda A Velha"
+},
+{
+"host": "aesia",
+"name": "Agrupamento de Escolas de Santa Iria de Azóia",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "aen2elvas",
+"name": "Agrupamento de Escolas de Santa Luzia, Elvas",
+"postalCode": "7350-313",
+"locality": "Elvas"
+},
+{
+"host": "ae-smfeira",
+"name": "Agrupamento de Escolas de Santa Maria da Feira",
+"postalCode": "4520-183",
+"locality": "Santa Maria da Feira"
+},
+{
+"host": "aesmp",
+"name": "Agrupamento de Escolas de Santa Marta de Penaguião",
+"postalCode": "5030-462",
+"locality": "Santa Marta de Penaguião"
+},
+{
+"host": "aeseia",
+"name": "Agrupamento de Escolas de Seia",
+"postalCode": "6270-428",
+"locality": "Seia"
+},
+{
+"host": "aesaobruno",
+"name": "Agrupamento de Escolas de São Bruno",
+"postalCode": "2760-187",
+"locality": "Caxias"
+},
+{
+"host": "ag-sg",
+"name": "Agrupamento de Escolas de São Gonçalo",
+"postalCode": "2560-581",
+"locality": "Torres Vedras"
+},
+{
+"host": "aesjt",
+"name": "Agrupamento de Escolas de São João da Talha",
+"postalCode": "2695-722",
+"locality": "São João da Talha"
+},
+{
+"host": "aesjestoril",
+"name": "Agrupamento de Escolas de São João do Estoril, Cascais",
+"postalCode": "2769-501",
+"locality": "Estoril"
+},
+{
+"host": "aesjb",
+"name": "Agrupamento de Escolas de São Julião da Barra, Oeiras",
+"postalCode": "2780-061",
+"locality": "Oeiras"
+},
+{
+"host": "aeslourenco",
+"name": "Agrupamento de Escolas de São Lourenço",
+"postalCode": "4445-420",
+"locality": "Ermesinde"
+},
+{
+"host": "aesmartinho",
+"name": "Agrupamento de Escolas de São Martinho",
+"postalCode": "4795-468",
+"locality": "São Martinho Campo"
+},
+{
+"host": "aetcf",
+"name": "Agrupamento de Escolas de Tondela Cândido de Figueiredo",
+"postalCode": "3460-521",
+"locality": "Tondela"
+},
+{
+"host": "aetomazribeiro",
+"name": "Agrupamento de Escolas de Tondela Tomaz Ribeiro",
+"postalCode": "3460-521",
+"locality": "Tondela"
+},
+{
+"host": "aetsm",
+"name": "Agrupamento de Escolas de Trigal de Santa Maria",
+"postalCode": "4705-671",
+"locality": "Tadim"
+},
+{
+"host": "aetabua",
+"name": "Agrupamento de Escolas de Tábua",
+"postalCode": "3420-335",
+"locality": "Tábua"
+},
+{
+"host": "aevagos",
+"name": "Agrupamento de Escolas de Vagos",
+"postalCode": "3840-404",
+"locality": "Vagos"
+},
+{
+"host": "aevalbom",
+"name": "Agrupamento de Escolas de Valbom",
+"postalCode": "4420-478",
+"locality": "Valbom Gdm"
+},
+{
+"host": "aevallislongus",
+"name": "Agrupamento de Escolas de Vallis Longus",
+"postalCode": "4440-584",
+"locality": "Valongo"
+},
+{
+"host": "aevalongodovouga",
+"name": "Agrupamento de Escolas de Valongo do Vouga",
+"postalCode": "3750-808",
+"locality": "Valongo do Vouga"
+},
+{
+"host": "aevp",
+"name": "Agrupamento de Escolas de Venda do Pinheiro, Mafra",
+"postalCode": "2665-569",
+"locality": "Venda do Pinheiro"
+},
+{
+"host": "aeviladrei",
+"name": "Agrupamento de Escolas de Vila de Rei",
+"postalCode": "6110-117",
+"locality": "Vila de Rei"
+},
+{
+"host": "aemilfontes",
+"name": "Agrupamento de Escolas de Vila Nova de Milfontes",
+"postalCode": "7645-255",
+"locality": "Vila Nova de Milfontes"
+},
+{
+"host": "aepoiares",
+"name": "Agrupamento de Escolas de Vila Nova de Poiares",
+"postalCode": "3350-079",
+"locality": "Vila Nova de Poiares"
+},
+{
+"host": "aevrsa",
+"name": "Agrupamento de Escolas de Vila Real de Santo António",
+"postalCode": "8900-210",
+"locality": "Vila Real de Santo António"
+},
+{
+"host": "aevv",
+"name": "Agrupamento de Escolas de Vila Verde",
+"postalCode": "4730-715",
+"locality": "Vila Verde"
+},
+{
+"host": "aevilavicosa",
+"name": "Agrupamento de Escolas de Vila Viçosa",
+"postalCode": "7160-201",
+"locality": "Vila Viçosa"
+},
+{
+"host": "aeviso",
+"name": "Agrupamento de Escolas de Viso, Viseu",
+"postalCode": "3505-634",
+"locality": "Viseu"
+},
+{
+"host": "aevouzela",
+"name": "Agrupamento de Escolas de Vouzela",
+"postalCode": "3670-257",
+"locality": "Vouzela"
+},
+{
+"host": "agevc",
+"name": "Agrupamento de Escolas de Vouzela e Campia",
+"postalCode": "3670-269",
+"locality": "Vouzela"
+},
+{
+"host": "aebpc",
+"name": "Agrupamento de Escolas do Bairro Padre Cruz",
+"postalCode": "1600-597",
+"locality": "Lisboa"
+},
+{
+"host": "aebomsucesso",
+"name": "Agrupamento de Escolas do Bom Sucesso",
+"postalCode": "2619-507",
+"locality": "Alverca do Ribatejo"
+},
+{
+"host": "aecadaval",
+"name": "Agrupamento de Escolas do Cadaval",
+"postalCode": "2550-007",
+"locality": "Cadaval"
+},
+{
+"host": "aefundao",
+"name": "Agrupamento de Escolas do Fundão",
+"postalCode": "6230-372",
+"locality": "Fundão"
+},
+{
+"host": "aelevantemaia",
+"name": "Agrupamento de Escolas do Levante da Maia",
+"postalCode": "4475-470",
+"locality": "Maia"
+},
+{
+"host": "aerestelo",
+"name": "Agrupamento de Escolas do Restelo, Lisboa",
+"postalCode": "1400-015",
+"locality": "Lisboa"
+},
+{
+"host": "aevst",
+"name": "Agrupamento de Escolas do Vale de São Torcato",
+"postalCode": "4800-868",
+"locality": "São Torcato"
+},
+{
+"host": "aedsequeira",
+"name": "Agrupamento de Escolas Domingos Sequeira, Leiria",
+"postalCode": "2400-250",
+"locality": "Leiria"
+},
+{
+"host": "aedrazevedoneves",
+"name": "Agrupamento de Escolas Dr. Azevedo Neves, Amadora",
+"postalCode": "2720-001",
+"locality": "Amadora"
+},
+{
+"host": "aedrcarlospintoferreira",
+"name": "Agrupamento de Escolas Dr. Carlos Pinto Ferreira, Junqueira",
+"postalCode": "4480-260",
+"locality": "Junqueira Vcd"
+},
+{
+"host": "agcorreiamateus",
+"name": "Agrupamento de Escolas Dr. Correia Mateus",
+"postalCode": "2414-015",
+"locality": "Leiria"
+},
+{
+"host": "aeferreiradasilva",
+"name": "Agrupamento de Escolas Dr. Ferreira da Silva",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "aefranciscosanches",
+"name": "Agrupamento de Escolas Dr. Francisco Sanches",
+"postalCode": "4710-449",
+"locality": "Braga"
+},
+{
+"host": "aeginestalmachado",
+"name": "Agrupamento de Escolas Dr. Ginestal Machado",
+"postalCode": "2000-201",
+"locality": "Santarém"
+},
+{
+"host": "aejac",
+"name": "Agrupamento de Escolas Dr. Jorge Augusto Correia",
+"postalCode": "8800-415",
+"locality": "Tavira"
+},
+{
+"host": "aemachadodematos",
+"name": "Agrupamento de Escolas Dr. Machado de Matos, Felgueiras",
+"postalCode": "4610-642",
+"locality": "Pombeiro de Ribavizela"
+},
+{
+"host": "aemga",
+"name": "Agrupamento de Escolas Dr. Manuel Gomes de Almeida",
+"postalCode": "4501-852",
+"locality": "Espinho"
+},
+{
+"host": "aemariofonseca",
+"name": "Agrupamento de Escolas Dr. Mário Fonseca",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "aems",
+"name": "Agrupamento de Escolas Dr. Mário Sacramento",
+"postalCode": "3810-199",
+"locality": "Aveiro"
+},
+{
+"host": "agevcarvalho",
+"name": "Agrupamento de Escolas Dr. Vieira de Carvalho, Maia",
+"postalCode": "4470-596",
+"locality": "Maia"
+},
+{
+"host": "aeeg",
+"name": "Agrupamento de Escolas Eduardo Gageiro",
+"postalCode": "2685-011",
+"locality": "Sacavém"
+},
+{
+"host": "agrupamentoeliasgarcia",
+"name": "Agrupamento de Escolas Elias Garcia",
+"postalCode": "2819-505",
+"locality": "Sobreda"
+},
+{
+"host": "aeen",
+"name": "Agrupamento de Escolas Emídio Navarro",
+"postalCode": "2809-009",
+"locality": "Almada"
+},
+{
+"host": "aedpacheco",
+"name": "Agrupamento de Escolas Eng. Duarte Pacheco",
+"postalCode": "8100-670",
+"locality": "Loulé"
+},
+{
+"host": "aeescultorfs",
+"name": "Agrupamento de Escolas Escultor Francisco dos Santos",
+"postalCode": "2635-324",
+"locality": "Rio de Mouro"
+},
+{
+"host": "ae-eugenioandrade",
+"name": "Agrupamento de Escolas Eugénio de Andrade",
+"postalCode": "4200-098",
+"locality": "Porto"
+},
+{
+"host": "aeeugeniodecastro",
+"name": "Agrupamento de Escolas Eugénio de Castro",
+"postalCode": "3030-326",
+"locality": "Coimbra"
+},
+{
+"host": "queiroz",
+"name": "Agrupamento de Escolas Eça de Queirós",
+"postalCode": "1800-071",
+"locality": "Lisboa"
+},
+{
+"host": "aefernandocasimiro",
+"name": "Agrupamento de Escolas Fernando Casimiro Pereira da Silva",
+"postalCode": "2040-227",
+"locality": "Rio Maior"
+},
+{
+"host": "aefn",
+"name": "Agrupamento de Escolas Fernando Namora",
+"postalCode": "2650-125",
+"locality": "Amadora"
+},
+{
+"host": "aefernandopessoa",
+"name": "Agrupamento de Escolas Fernando Pessoa",
+"postalCode": "1800-081",
+"locality": "Lisboa"
+},
+{
+"host": "aefernandopessoafeira",
+"name": "Agrupamento de Escolas Fernando Pessoa, Santa Maria da Feira",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "aefcastro",
+"name": "Agrupamento de Escolas Ferreira de Castro",
+"postalCode": "3720-298",
+"locality": "Oliveira de Azeméis"
+},
+{
+"host": "aefigueiranorte",
+"name": "Agrupamento de Escolas Figueira Norte",
+"postalCode": "3080-831",
+"locality": "Figueira da Foz"
+},
+{
+"host": "aefh",
+"name": "Agrupamento de Escolas Francisco de Holanda",
+"postalCode": "4814-528",
+"locality": "Guimarães"
+},
+{
+"host": "aefsimoes",
+"name": "Agrupamento de Escolas Francisco Simões",
+"postalCode": "2810-235",
+"locality": "Almada"
+},
+{
+"host": "aefreigoncaloazevedo",
+"name": "Agrupamento de Escolas Frei Gonçalo de Azevedo",
+"postalCode": "2785-260",
+"locality": "São Domingos de Rana"
+},
+{
+"host": "aefreijoao",
+"name": "Agrupamento de Escolas Frei João de Vila do Conde",
+"postalCode": "4480-148",
+"locality": "Vila do Conde"
+},
+{
+"host": "aegx",
+"name": "Agrupamento de Escolas Gardunha e Xisto",
+"postalCode": "6230-297",
+"locality": "Fundão"
+},
+{
+"host": "aeghd",
+"name": "Agrupamento de Escolas General Humberto Delgado",
+"postalCode": "2660-350",
+"locality": "Santo António Cavaleiros"
+},
+{
+"host": "aecinfaes",
+"name": "Agrupamento de Escolas General Serpa Pinto, Cinfães",
+"postalCode": "4690-047",
+"locality": "Cinfães"
+},
+{
+"host": "agilpaes",
+"name": "Agrupamento de Escolas Gil Paes, Torres Novas",
+"postalCode": "2350-786",
+"locality": "Torres Novas"
+},
+{
+"host": "aegilvicente",
+"name": "Agrupamento de Escolas Gil Vicente, Guimarães",
+"postalCode": "4810-502",
+"locality": "Guimarães"
+},
+{
+"host": "aegoncalosampaio",
+"name": "Agrupamento de Escolas Gonçalo Sampaio",
+"postalCode": "4830-523",
+"locality": "Póvoa de Lanhoso"
+},
+{
+"host": "aegraovasco",
+"name": "Agrupamento de Escolas Grão Vasco",
+"postalCode": "3500-149",
+"locality": "Viseu"
+},
+{
+"host": "agpais",
+"name": "Agrupamento de Escolas Gualdim Pais",
+"postalCode": "3100-399",
+"locality": "Pombal"
+},
+{
+"host": "aegandaramar",
+"name": "Agrupamento de Escolas Gândara-Mar",
+"postalCode": "3060-708",
+"locality": "Tocha"
+},
+{
+"host": "aehn",
+"name": "Agrupamento de Escolas Henriques Nogueira",
+"postalCode": "2560-341",
+"locality": "Torres Vedras"
+},
+{
+"host": "aeibnmucana",
+"name": "Agrupamento de Escolas Ibn Mucana",
+"postalCode": "2645-074",
+"locality": "Alcabideche"
+},
+{
+"host": "aeidmafalda",
+"name": "Agrupamento de Escolas Infanta D. Mafalda",
+"postalCode": "4435-140",
+"locality": "Rio Tinto"
+},
+{
+"host": "aeidh",
+"name": "Agrupamento de Escolas Infante D. Henrique",
+"postalCode": "3504-513",
+"locality": "Viseu"
+},
+{
+"host": "aeinfantedpedro",
+"name": "Agrupamento de Escolas Infante D. Pedro, Penela",
+"postalCode": "3230-277",
+"locality": "Penela"
+},
+{
+"host": "aeirmaospassos",
+"name": "Agrupamento de Escolas Irmãos Passos",
+"postalCode": "4460-105",
+"locality": "Guifões"
+},
+{
+"host": "aeja",
+"name": "Agrupamento de Escolas Joaquim de Araújo",
+"postalCode": "4560-162",
+"locality": "Guilhufe"
+},
+{
+"host": "aejaloures",
+"name": "Agrupamento de Escolas José Afonso, Loures",
+"postalCode": "2670-469",
+"locality": "Loures"
+},
+{
+"host": "aejbv",
+"name": "Agrupamento de Escolas José Belchior Viegas, São Brás de Alportel",
+"postalCode": "8150-021",
+"locality": "São Brás de Alportel"
+},
+{
+"host": "aejcardosopires",
+"name": "Agrupamento de Escolas José Cardoso Pires",
+"postalCode": "2700-080",
+"locality": "Amadora"
+},
+{
+"host": "aejms",
+"name": "Agrupamento de Escolas José Maria dos Santos",
+"postalCode": "2955-196",
+"locality": "Pinhal Novo"
+},
+{
+"host": "ae-joserelvas",
+"name": "Agrupamento de Escolas José Relvas",
+"postalCode": "2090-025",
+"locality": "Alpiarça"
+},
+{
+"host": "aejs",
+"name": "Agrupamento de Escolas José Saramago, Palmela",
+"postalCode": "2965-327",
+"locality": "Poceirão"
+},
+{
+"host": "agrupamentoidanha",
+"name": "Agrupamento de Escolas José Silvestre Ribeiro, Idanha-a-Nova",
+"postalCode": "6060-101",
+"locality": "Idanha-A-Nova"
+},
+{
+"host": "aejsc",
+"name": "Agrupamento de Escolas João da Silva Correia",
+"postalCode": "3700-195",
+"locality": "São João da Madeira"
+},
+{
+"host": "aejoaodebarros",
+"name": "Agrupamento de Escolas João de Barros",
+"postalCode": "2855-713",
+"locality": "Corroios"
+},
+{
+"host": "aejoaovillaret",
+"name": "Agrupamento de Escolas João Villaret",
+"postalCode": "2670-513",
+"locality": "Loures"
+},
+{
+"host": "aelc-lamego",
+"name": "Agrupamento de Escolas Latino Coelho, Lamego",
+"postalCode": "5100-070",
+"locality": "Lamego"
+},
+{
+"host": "aelavq",
+"name": "Agrupamento de Escolas Linda-a-Velha e Queijas",
+"postalCode": "2795-051",
+"locality": "Linda A Velha"
+},
+{
+"host": "aelpb",
+"name": "Agrupamento de Escolas Loureiro",
+"postalCode": "3720-051",
+"locality": "Loureiro Oaz"
+},
+{
+"host": "aelousadaoeste",
+"name": "Agrupamento de Escolas Lousada Oeste",
+"postalCode": "4620-428",
+"locality": "Nevogilde Lsd"
+},
+{
+"host": "aelsm",
+"name": "Agrupamento de Escolas Luís de Sttau Monteiro",
+"postalCode": "2670-430",
+"locality": "Loures"
+},
+{
+"host": "aemadeiratorres",
+"name": "Agrupamento de Escolas Madeira Torres",
+"postalCode": "2560-295",
+"locality": "Torres Vedras"
+},
+{
+"host": "ae-altodeazambuja",
+"name": "Agrupamento de Escolas Manique do Intendente/Alcoentre, Azambuja",
+"postalCode": "2065-328",
+"locality": "Manique do Intendente"
+},
+{
+"host": "aemanuelmaia",
+"name": "Agrupamento de Escolas Manuel da Maia",
+"postalCode": "1350-139",
+"locality": "Lisboa"
+},
+{
+"host": "aemariakeil",
+"name": "Agrupamento de Escolas Maria Keil",
+"postalCode": "2680-321",
+"locality": "Apelação"
+},
+{
+"host": "aemarinhasdosal",
+"name": "Agrupamento de Escolas Marinhas do Sal",
+"postalCode": "2040-133",
+"locality": "Rio Maior"
+},
+{
+"host": "aemarquesadealorna",
+"name": "Agrupamento de Escolas Marquesa de Alorna",
+"postalCode": "1070-095",
+"locality": "Lisboa"
+},
+{
+"host": "aemf",
+"name": "Agrupamento de Escolas Martim de Freitas",
+"postalCode": "3000-029",
+"locality": "Coimbra"
+},
+{
+"host": "aesoure",
+"name": "Agrupamento de Escolas Martinho Árias, Soure",
+"postalCode": "3130-211",
+"locality": "Soure"
+},
+{
+"host": "aematilderosaaraujo",
+"name": "Agrupamento de Escolas Matilde Rosa Araújo",
+"postalCode": "2785-696",
+"locality": "São Domingos de Rana"
+},
+{
+"host": "aemichelgiacometti",
+"name": "Agrupamento de Escolas Michel Giacometti",
+"postalCode": "2975-350",
+"locality": "Quinta do Conde"
+},
+{
+"host": "agmigueltorga",
+"name": "Agrupamento de Escolas Miguel Torga, Amadora",
+"postalCode": "2700-631",
+"locality": "Amadora"
+},
+{
+"host": "aemiradouroalfazina",
+"name": "Agrupamento de Escolas Miradouro de Alfazina",
+"postalCode": "2825-015",
+"locality": "Caparica"
+},
+{
+"host": "aemc",
+"name": "Agrupamento de Escolas Miranda do Corvo",
+"postalCode": "3220-206",
+"locality": "Miranda do Corvo"
+},
+{
+"host": "aemoinhosarroja",
+"name": "Agrupamento de Escolas Moinhos da Arroja",
+"postalCode": "2675-549",
+"locality": "Odivelas"
+},
+{
+"host": "agml",
+"name": "Agrupamento de Escolas Monte da Lua",
+"postalCode": "2710-436",
+"locality": "Sintra"
+},
+{
+"host": "aemaesdagua",
+"name": "Agrupamento de Escolas Mães D´Agua",
+"postalCode": "2700-689",
+"locality": "Amadora"
+},
+{
+"host": "ae1gondomar",
+"name": "Agrupamento de Escolas n.º1 de Gondomar",
+"postalCode": "4420-183",
+"locality": "Gondomar"
+},
+{
+"host": "aenrs",
+"name": "Agrupamento de Escolas Navegador Rodrigues Soromenho",
+"postalCode": "2970-726",
+"locality": "Sesimbra"
+},
+{
+"host": "aensm",
+"name": "Agrupamento de Escolas Nuno de Santa Maria",
+"postalCode": "2300-303",
+"locality": "Tomar"
+},
+{
+"host": "aenunogoncalves",
+"name": "Agrupamento de Escolas Nuno Gonçalves",
+"postalCode": "1170-163",
+"locality": "Lisboa"
+},
+{
+"host": "aenunalvares",
+"name": "Agrupamento de Escolas Nun´Álvares, Seixal",
+"postalCode": "2840-250",
+"locality": "Seixal"
+},
+{
+"host": "aeoj",
+"name": "Agrupamento de Escolas Oliveira Júnior",
+"postalCode": "3700-023",
+"locality": "São João da Madeira"
+},
+{
+"host": "aepbs",
+"name": "Agrupamento de Escolas Padre Benjamim Salgado",
+"postalCode": "4770-260",
+"locality": "Joane"
+},
+{
+"host": "agrupamentocabanita",
+"name": "Agrupamento de Escolas Padre João Coelho Cabanita",
+"postalCode": "8100-231",
+"locality": "Loulé"
+},
+{
+"host": "passosmanuel",
+"name": "Agrupamento de Escolas Passos Manuel",
+"postalCode": "1249-027",
+"locality": "Lisboa"
+},
+{
+"host": "aepedroeaneslobato",
+"name": "Agrupamento de Escolas Pedro Eanes Lobato",
+"postalCode": "2845-481",
+"locality": "Amora"
+},
+{
+"host": "aepjm",
+"name": "Agrupamento de Escolas Pedro Jacques de Magalhães",
+"postalCode": "2615-205",
+"locality": "Alverca do Ribatejo"
+},
+{
+"host": "aepan",
+"name": "Agrupamento de Escolas Pintor Almada Negreiros",
+"postalCode": "1750-376",
+"locality": "Lisboa"
+},
+{
+"host": "aepap",
+"name": "Agrupamento de Escolas Pioneiros da Aviação Portuguesa",
+"postalCode": "2720-012",
+"locality": "Amadora"
+},
+{
+"host": "aepiscinas-olivais",
+"name": "Agrupamento de Escolas Piscinas - Olivais, Lisboa",
+"postalCode": "1800-048",
+"locality": "Lisboa"
+},
+{
+"host": "aecarlosteixeira",
+"name": "Agrupamento de Escolas Prof. Carlos Teixeira",
+"postalCode": "4820-118",
+"locality": "Fafe"
+},
+{
+"host": "aepas",
+"name": "Agrupamento de Escolas Professor Abel Salazar, Guimarães",
+"postalCode": "4805-374",
+"locality": "Ronfe"
+},
+{
+"host": "aealucena",
+"name": "Agrupamento de Escolas Professor Armando de Lucena",
+"postalCode": "2665-226",
+"locality": "Malveira"
+},
+{
+"host": "aeplc",
+"name": "Agrupamento de Escolas Professor Lindley Cintra",
+"postalCode": "1600-504",
+"locality": "Lisboa"
+},
+{
+"host": "aeprs",
+"name": "Agrupamento de Escolas Professor Reynaldo dos Santos",
+"postalCode": "2600-053",
+"locality": "Vila Franca de Xira"
+},
+{
+"host": "aeoscarlopes",
+"name": "Agrupamento de Escolas Professor Óscar Lopes",
+"postalCode": "4450-051",
+"locality": "Matosinhos"
+},
+{
+"host": "aepovoasantairia",
+"name": "Agrupamento de Escolas Póvoa de Santa Iria",
+"postalCode": "2625-504",
+"locality": "Póvoa de Santa Iria"
+},
+{
+"host": "aerbp",
+"name": "Agrupamento de Escolas Rafael Bordalo Pinheiro",
+"postalCode": "2500-207",
+"locality": "Caldas da Rainha"
+},
+{
+"host": "aerdl",
+"name": "Agrupamento de Escolas Rainha Dona Leonor",
+"postalCode": "1749-069",
+"locality": "Lisboa"
+},
+{
+"host": "aersi",
+"name": "Agrupamento de Escolas Rainha Santa Isabel, Coimbra",
+"postalCode": "3020-324",
+"locality": "Coimbra"
+},
+{
+"host": "aersp",
+"name": "Agrupamento de Escolas Ribeiro Sanches, Penamacor",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "aerioarade",
+"name": "Agrupamento de Escolas Rio Arade",
+"postalCode": "8400-615",
+"locality": "Parchal"
+},
+{
+"host": "aernpcacia",
+"name": "Agrupamento de Escolas Rio Novo do Príncipe, Cacia, Aveiro",
+"postalCode": "3800-625",
+"locality": "Cacia / Aveiro"
+},
+{
+"host": "aeromeucorreia",
+"name": "Agrupamento de Escolas Romeu Correia",
+"postalCode": "2814-501",
+"locality": "Almada"
+},
+{
+"host": "aesantabarbara",
+"name": "Agrupamento de Escolas Santa Bárbara",
+"postalCode": "4510-485",
+"locality": "Fânzeres"
+},
+{
+"host": "aesantossimoes",
+"name": "Agrupamento de Escolas Santos Simões",
+"postalCode": "4810-767",
+"locality": "Guimarães"
+},
+{
+"host": "aeseverim",
+"name": "Agrupamento de Escolas Severim de Faria, Évora",
+"postalCode": "7005-206",
+"locality": "Évora"
+},
+{
+"host": "soaresbasto",
+"name": "Agrupamento de Escolas Soares Basto",
+"postalCode": "3720-254",
+"locality": "Oliveira de Azeméis"
+},
+{
+"host": "aesophiambreyner",
+"name": "Agrupamento de Escolas Sophia de Mello Breyner",
+"postalCode": "4410-398",
+"locality": "Arcozelo Vng"
+},
+{
+"host": "agrupamentosabandeira",
+"name": "Agrupamento de Escolas Sá da Bandeira, Santarém",
+"postalCode": "2005-191",
+"locality": "Santarém"
+},
+{
+"host": "aesamiranda",
+"name": "Agrupamento de Escolas Sá de Miranda",
+"postalCode": "4710-295",
+"locality": "Braga"
+},
+{
+"host": "aesmporto",
+"name": "Agrupamento de Escolas São Martinho do Porto",
+"postalCode": "2460-654",
+"locality": "São Martinho do Porto"
+},
+{
+"host": "aetemplarios",
+"name": "Agrupamento de Escolas Templários, Tomar",
+"postalCode": "2300-434",
+"locality": "Tomar"
+},
+{
+"host": "aefozcoa",
+"name": "Agrupamento de Escolas Tenente Coronel Adão Carrapatoso, Vila Nova de Foz Côa",
+"postalCode": "5150-566",
+"locality": "Vila Nova de Foz Côa"
+},
+{
+"host": "aeterrasdelarus",
+"name": "Agrupamento de Escolas Terras de Larus",
+"postalCode": "2845-370",
+"locality": "Amora"
+},
+{
+"host": "aeterrasave",
+"name": "Agrupamento de Escolas Terras do Ave",
+"postalCode": "4765-152",
+"locality": "Pedome"
+},
+{
+"host": "aetomazpelayo",
+"name": "Agrupamento de Escolas Tomaz Pelayo",
+"postalCode": "4780-531",
+"locality": "Santo Tirso"
+},
+{
+"host": "agr-tc",
+"name": "Agrupamento de Escolas Tomás Cabreira - Faro",
+"postalCode": "8004-070",
+"locality": "Faro"
+},
+{
+"host": "aevaleaveiras",
+"name": "Agrupamento de Escolas Vale Aveiras",
+"postalCode": "2050-095",
+"locality": "Aveiras de Cima"
+},
+{
+"host": "aevasco-santana",
+"name": "Agrupamento de Escolas Vasco Santana",
+"postalCode": "2620-297",
+"locality": "Ramada"
+},
+{
+"host": "aeverdehorizonte",
+"name": "Agrupamento de Escolas Verde Horizonte",
+"postalCode": "6120-724",
+"locality": "Mação"
+},
+{
+"host": "aevf",
+"name": "Agrupamento de Escolas Vergílio Ferreira",
+"postalCode": "1600-764",
+"locality": "Lisboa"
+},
+{
+"host": "aevialonga",
+"name": "Agrupamento de Escolas Vialonga",
+"postalCode": "2626-508",
+"locality": "Vialonga"
+},
+{
+"host": "aevm",
+"name": "Agrupamento de Escolas Virgínia Moura",
+"postalCode": "4815-254",
+"locality": "Moreira de Cónegos"
+},
+{
+"host": "aevc",
+"name": "Agrupamento de Escolas Visconde de Chanceleiros",
+"postalCode": "2580-087",
+"locality": "Aldeia Galega da Merceana"
+},
+{
+"host": "aevjuromenha",
+"name": "Agrupamento de Escolas Visconde de Juromenha",
+"postalCode": "2725-561",
+"locality": "Mem Martins"
+},
+{
+"host": "aeviseunorte",
+"name": "Agrupamento de Escolas Viseu Norte",
+"postalCode": "3519-001",
+"locality": "Viseu"
+},
+{
+"host": "aeabeiradouro",
+"name": "Agrupamento de Escolas À Beira Douro",
+"postalCode": "4515-383",
+"locality": "Medas"
+},
+{
+"host": "escola31janeiro",
+"name": "Associação Escola 31 de Janeiro",
+"postalCode": "2775-218",
+"locality": "Parede"
+},
+{
+"host": "esterjanz",
+"name": "Associação Ester Janz",
+"postalCode": "1950-421",
+"locality": "Lisboa"
+},
+{
+"host": "colegioeuropeu-astoria",
+"name": "Astoria International School",
+"postalCode": "1700-031",
+"locality": "Lisboa"
+},
+{
+"host": "brincadeirasaocubo",
+"name": "Brincadeiras ao Cubo",
+"postalCode": "2830-222",
+"locality": "Barreiro"
+},
+{
+"host": "castiis",
+"name": "Castiis",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "cbeporto",
+"name": "Centro de Bem-Estar Infantil e Juvenil do Coração de Jesus",
+"postalCode": "4250-425",
+"locality": "Porto"
+},
+{
+"host": "colegioadventistasetubal",
+"name": "Colégio Adventista de Setúbal",
+"postalCode": "2900-105",
+"locality": "Setúbal"
+},
+{
+"host": "cat",
+"name": "Colégio Angolano de Talatona",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "colegioarautos",
+"name": "Colégio Arautos do Evangelho",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "cbr",
+"name": "Colégio Bernardette Romeira",
+"postalCode": "8700-249",
+"locality": "Olhão"
+},
+{
+"host": "casadocuco",
+"name": "Colégio Casa do Cuco",
+"postalCode": "4250-151",
+"locality": "Porto"
+},
+{
+"host": "colegioccg",
+"name": "Colégio CCG",
+"postalCode": "4470-057",
+"locality": "Maia"
+},
+{
+"host": "cdd",
+"name": "Colégio CdD",
+"postalCode": "2870-348",
+"locality": "Montijo"
+},
+{
+"host": "colegiocebes",
+"name": "Colégio CEBES",
+"postalCode": "4150-360",
+"locality": "Porto"
+},
+{
+"host": "colegiocolibri",
+"name": "Colégio Colibri, Jardim de Infância, Lda.",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "colegioalbergaria",
+"name": "Colégio de Albergaria",
+"postalCode": "3850-230",
+"locality": "Albergaria-A-Velha"
+},
+{
+"host": "colegiodelamego",
+"name": "Colégio de Lamego",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "clourdes",
+"name": "Colégio de Lourdes",
+"postalCode": "4780-213",
+"locality": "Santo Tirso"
+},
+{
+"host": "colegiodapaz",
+"name": "Colégio de Nossa Senhora da Paz",
+"postalCode": "4000-316",
+"locality": "Porto"
+},
+{
+"host": "santaeulalia",
+"name": "Colégio de Santa Eulália",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "ctalentos",
+"name": "Colégio de Talentos",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "didalvi",
+"name": "Colégio Didálvi",
+"postalCode": "4750-085",
+"locality": "Alvito (São Pedro)"
+},
+{
+"host": "colegiocalvao",
+"name": "Colégio Diocesano de Nª Senhora da Apresentação",
+"postalCode": "3840-053",
+"locality": "Calvão Vgs"
+},
+{
+"host": "cbs",
+"name": "Colégio do Bom Sucesso",
+"postalCode": "1400-026",
+"locality": "Lisboa"
+},
+{
+"host": "colegiodocenteio",
+"name": "Colégio do Centeio",
+"postalCode": "2900-495",
+"locality": "Setúbal"
+},
+{
+"host": "colegiodorio",
+"name": "Colégio do Rio - Portimão",
+"postalCode": "8500-818",
+"locality": "Portimão"
+},
+{
+"host": "colegiodosardao",
+"name": "Colégio do Sardão",
+"postalCode": "4430-481",
+"locality": "Vila Nova de Gaia"
+},
+{
+"host": "colegiodovale",
+"name": "Colégio do Vale",
+"postalCode": "2820-389",
+"locality": "Charneca da Caparica"
+},
+{
+"host": "colegioibericodegaia",
+"name": "Colégio Ibérico de Gaia",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "cil",
+"name": "Colégio Internacional Lusíadas",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "fcebi",
+"name": "Colégio José Álvaro Vidal, Fundação CEBI",
+"postalCode": "2615-354",
+"locality": "Alverca do Ribatejo"
+},
+{
+"host": "colegiojoaopaulo2",
+"name": "Colégio João Paulo II",
+"postalCode": "8500-791",
+"locality": "Portimão"
+},
+{
+"host": "colegioldvinci",
+"name": "Colégio Leonardo da Vinci",
+"postalCode": "4710-294",
+"locality": "Braga"
+},
+{
+"host": "colegioletrasecores",
+"name": "Colégio Letras e Cores",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "colegiolusobritanico",
+"name": "Colégio Luso-Britânico, Elvas",
+"postalCode": "7350-095",
+"locality": "Elvas"
+},
+{
+"host": "colegiomachadoruivo",
+"name": "Colégio Machado Ruivo",
+"postalCode": "4770-035",
+"locality": "Requião"
+},
+{
+"host": "cmb",
+"name": "Colégio Manuel Bernardes",
+"postalCode": "1600-549",
+"locality": "Lisboa"
+},
+{
+"host": "mariadroste",
+"name": "Colégio Maria Droste - Escola Católica",
+"postalCode": "4445-419",
+"locality": "Ermesinde"
+},
+{
+"host": "colegiomoderno",
+"name": "Colégio Moderno",
+"postalCode": "1600-060",
+"locality": "Lisboa"
+},
+{
+"host": "colegionovaencosta",
+"name": "Colégio Nova Encosta",
+"postalCode": "4590-755",
+"locality": "Ferreira Pfr"
+},
+{
+"host": "colegiopimpolho",
+"name": "Colégio O Pimpolho",
+"postalCode": "4470-258",
+"locality": "Maia"
+},
+{
+"host": "colegioplace4all",
+"name": "Colégio Place4All",
+"postalCode": "1250-180",
+"locality": "Lisboa"
+},
+{
+"host": "colegioportugues",
+"name": "Colégio Português",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "colegioquadrante",
+"name": "Colégio Quadrante",
+"postalCode": "2750-652",
+"locality": "Cascais"
+},
+{
+"host": "cl-quintadolago",
+"name": "Colégio Quinta do Lago",
+"postalCode": "2785-589",
+"locality": "São Domingos de Rana"
+},
+{
+"host": "colegiostj",
+"name": "Colégio Santa Teresa de Jesus, Santo Tirso",
+"postalCode": "4780-439",
+"locality": "Santo Tirso"
+},
+{
+"host": "colegiosaojosedebairros",
+"name": "Colégio São José de Bairros",
+"postalCode": "4620-219",
+"locality": "Lodares"
+},
+{
+"host": "colegioteresianobraga",
+"name": "Colégio Teresiano, Braga",
+"postalCode": "4710-448",
+"locality": "Braga"
+},
+{
+"host": "colegiovascodagama",
+"name": "Colégio Vasco da Gama",
+"postalCode": "2605-045",
+"locality": "Belas"
+},
+{
+"host": "conservatoriodemusica",
+"name": "Conservatório de Música Terras de Santa Maria",
+"postalCode": "4520-312",
+"locality": "Fornos Vfr"
+},
+{
+"host": "euterpealhandrense",
+"name": "Conservatório Regional Silva Marques",
+"postalCode": "2600-517",
+"locality": "Alhandra"
+},
+{
+"host": "cruzacademy",
+"name": "Cruz Academy",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "dancespot",
+"name": "Dance Spot",
+"postalCode": "1750-108",
+"locality": "Lisboa"
+},
+{
+"host": "conservatoriodebraga",
+"name": "Escola Artística do Conservatório de Música Calouste Gulbenkian",
+"postalCode": "4710-394",
+"locality": "Braga"
+},
+{
+"host": "cmacg",
+"name": "Escola Artística do Conservatório de Música Calouste Gulbenkian, Aveiro",
+"postalCode": "3810-096",
+"locality": "Aveiro"
+},
+{
+"host": "conservatoriomcoimbra",
+"name": "Escola Artística do Conservatório de Música de Coimbra",
+"postalCode": "3030-199",
+"locality": "Coimbra"
+},
+{
+"host": "escoladaponte",
+"name": "Escola Básica da Ponte, Vila das Aves, Santo Tirso",
+"postalCode": "4795-638",
+"locality": "São Tomé Negrelos"
+},
+{
+"host": "aedfl",
+"name": "Escola Básica e Secundária D. Filipa de Lencastre",
+"postalCode": "1000-197",
+"locality": "Lisboa"
+},
+{
+"host": "ebsqf",
+"name": "Escola Básica e Secundária Quinta das Flores",
+"postalCode": "3030-199",
+"locality": "Coimbra"
+},
+{
+"host": "ebia",
+"name": "Escola Básica Integrada de Arrifes",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "eccb-angola",
+"name": "Escola Camilo Castelo Branco, Angola",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "escolademusicacolegiomoderno",
+"name": "Escola de Música do Colégio Moderno",
+"postalCode": "1600-060",
+"locality": "Lisboa"
+},
+{
+"host": "epd-celp",
+"name": "Escola Portuguesa de Díli",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "epstp",
+"name": "Escola Portuguesa de São Tomé e Príncipe",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "epalternancia",
+"name": "Escola Profissional Alternância",
+"postalCode": "4465-196",
+"locality": "São Mamede de Infesta"
+},
+{
+"host": "epatv",
+"name": "Escola Profissional Amar Terra Verde",
+"postalCode": "4730-731",
+"locality": "Vila Verde"
+},
+{
+"host": "epatlantico",
+"name": "Escola Profissional Atlântico",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "escolagomesdeavelar",
+"name": "Escola Profissional D. Francisco Gomes de Avelar",
+"postalCode": "8000-369",
+"locality": "Faro"
+},
+{
+"host": "epadtf",
+"name": "Escola Profissional da Cruz Vermelha Portuguesa",
+"postalCode": "1300-125",
+"locality": "Lisboa"
+},
+{
+"host": "epalvito",
+"name": "Escola Profissional de Alvito",
+"postalCode": "7920-068",
+"locality": "Alvito"
+},
+{
+"host": "esproarte",
+"name": "Escola Profissional de Arte de Mirandela",
+"postalCode": "5370-202",
+"locality": "Mirandela"
+},
+{
+"host": "chapito",
+"name": "Escola Profissional de Artes e Ofícios do Espectáculo",
+"postalCode": "1149-079",
+"locality": "Lisboa"
+},
+{
+"host": "epcg",
+"name": "Escola Profissional de Ciências Geográficas, Lisboa",
+"postalCode": "1099-052",
+"locality": "Lisboa"
+},
+{
+"host": "epcuba",
+"name": "Escola Profissional de Cuba",
+"postalCode": "7940-103",
+"locality": "Cuba"
+},
+{
+"host": "eped",
+"name": "Escola Profissional de Educação para o Desenvolvimento - EPED",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "educhiado",
+"name": "Escola Profissional de Hotelaria e Turismo do Chiado",
+"postalCode": "1250-038",
+"locality": "Lisboa"
+},
+{
+"host": "epps",
+"name": "Escola Profissional de Pedagogia Social",
+"postalCode": "1250-048",
+"locality": "Lisboa"
+},
+{
+"host": "escoladopatrimonio",
+"name": "Escola Profissional de Recuperação do Património de Sintra",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "eps",
+"name": "Escola Profissional de Setúbal",
+"postalCode": "2910-001",
+"locality": "Setúbal"
+},
+{
+"host": "epralima",
+"name": "Escola Profissional do Alto Lima",
+"postalCode": "4970-457",
+"locality": "Arcos de Valdevez"
+},
+{
+"host": "eprami",
+"name": "Escola Profissional do Alto Minho Interior",
+"postalCode": "4940-520",
+"locality": "Paredes de Coura"
+},
+{
+"host": "epfundao",
+"name": "Escola Profissional do Fundão",
+"postalCode": "6230-370",
+"locality": "Fundão"
+},
+{
+"host": "epinfante",
+"name": "Escola Profissional do Infante",
+"postalCode": "4430-054",
+"locality": "Vila Nova de Gaia"
+},
+{
+"host": "esap",
+"name": "Escola Secundária Adolfo Portela",
+"postalCode": "3750-154",
+"locality": "Águeda"
+},
+{
+"host": "esalv",
+"name": "Escola Secundária Afonso Lopes Vieira",
+"postalCode": "2419-004",
+"locality": "Leiria"
+},
+{
+"host": "esars",
+"name": "Escola Secundária Alfredo dos Reis Silveira",
+"postalCode": "2840-721",
+"locality": "Seixal"
+},
+{
+"host": "esam",
+"name": "Escola Secundária Alves Martins",
+"postalCode": "3514-507",
+"locality": "Viseu"
+},
+{
+"host": "esaof",
+"name": "Escola Secundária Arquitecto Oliveira Ferreira",
+"postalCode": "4410-440",
+"locality": "Arcozelo Vng"
+},
+{
+"host": "escamposmelo",
+"name": "Escola Secundária Campos Melo",
+"postalCode": "6201-016",
+"locality": "Covilhã"
+},
+{
+"host": "escamoes",
+"name": "Escola Secundária Camões, Lisboa",
+"postalCode": "1050-129",
+"locality": "Lisboa"
+},
+{
+"host": "esdomdinis",
+"name": "Escola Secundária D. Dinis, Coimbra",
+"postalCode": "3020-430",
+"locality": "Coimbra"
+},
+{
+"host": "esbn",
+"name": "Escola Secundária da Boa Nova",
+"postalCode": "4450-615",
+"locality": "Leça da Palmeira"
+},
+{
+"host": "esramada",
+"name": "Escola Secundária da Ramada",
+"postalCode": "2620-439",
+"locality": "Ramada"
+},
+{
+"host": "esamarante",
+"name": "Escola Secundária de Amarante",
+"postalCode": "4600-018",
+"locality": "Amarante"
+},
+{
+"host": "esec-amora",
+"name": "Escola Secundária de Amora",
+"postalCode": "2845-122",
+"locality": "Amora"
+},
+{
+"host": "brotero",
+"name": "Escola Secundária de Avelar Brotero",
+"postalCode": "3030-320",
+"locality": "Coimbra"
+},
+{
+"host": "escacilhastejo",
+"name": "Escola Secundária de Cacilhas-Tejo",
+"postalCode": "2804-506",
+"locality": "Almada"
+},
+{
+"host": "esct",
+"name": "Escola Secundária de Caldas das Taipas, Guimarães",
+"postalCode": "4805-128",
+"locality": "Caldas das Taipas"
+},
+{
+"host": "escamarate",
+"name": "Escola Secundária de Camarate",
+"postalCode": "2680-048",
+"locality": "Camarate"
+},
+{
+"host": "esenviseu",
+"name": "Escola Secundária de Emídio Navarro",
+"postalCode": "3500-213",
+"locality": "Viseu"
+},
+{
+"host": "esgc",
+"name": "Escola Secundária de Gago Coutinho",
+"postalCode": "2615-205",
+"locality": "Alverca do Ribatejo"
+},
+{
+"host": "espalmela",
+"name": "Escola Secundária de Palmela",
+"postalCode": "2950-288",
+"locality": "Palmela"
+},
+{
+"host": "esp",
+"name": "Escola Secundária de Penafiel",
+"postalCode": "4560-491",
+"locality": "Penafiel"
+},
+{
+"host": "espeniche",
+"name": "Escola Secundária de Peniche",
+"postalCode": "2520-202",
+"locality": "Peniche"
+},
+{
+"host": "espinhalnovo",
+"name": "Escola Secundária de Pinhal Novo",
+"postalCode": "2955-090",
+"locality": "Pinhal Novo"
+},
+{
+"host": "esspc",
+"name": "Escola Secundária de São Pedro da Cova, Gondomar",
+"postalCode": "4510-259",
+"locality": "São Pedro da Cova"
+},
+{
+"host": "esvv",
+"name": "Escola Secundária de Vila Verde",
+"postalCode": "4730-781",
+"locality": "Vila Verde"
+},
+{
+"host": "esdacsf",
+"name": "Escola Secundária Dr. Augusto César da Silva Ferreira",
+"postalCode": "2040-227",
+"locality": "Rio Maior"
+},
+{
+"host": "esjoseafonso",
+"name": "Escola Secundária Dr. José Afonso, Arrentela, Seixal",
+"postalCode": "2840-736",
+"locality": "Seixal"
+},
+{
+"host": "eseq",
+"name": "Escola Secundária Eça de Queirós, Póvoa de Varzim",
+"postalCode": "4490-621",
+"locality": "Póvoa de Varzim"
+},
+{
+"host": "esfmp",
+"name": "Escola Secundária Fernão Mendes Pinto",
+"postalCode": "2804-527",
+"locality": "Almada"
+},
+{
+"host": "esidm",
+"name": "Escola Secundária Infanta D. Maria, Coimbra",
+"postalCode": "3030-330",
+"locality": "Coimbra"
+},
+{
+"host": "esjf",
+"name": "Escola Secundária José Falcão, Coimbra",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "esc-joseregio",
+"name": "Escola Secundária José Régio",
+"postalCode": "4480-794",
+"locality": "Vila do Conde"
+},
+{
+"host": "zarco",
+"name": "Escola Secundária João Gonçalves Zarco, Matosinhos",
+"postalCode": "4454-504",
+"locality": "Matosinhos"
+},
+{
+"host": "esmcargaleiro",
+"name": "Escola Secundária Manuel Cargaleiro",
+"postalCode": "2845-154",
+"locality": "Amora"
+},
+{
+"host": "esmp",
+"name": "Escola Secundária Marquês de Pombal",
+"postalCode": "1349-003",
+"locality": "Lisboa"
+},
+{
+"host": "esmsarmento",
+"name": "Escola Secundária Martins Sarmento",
+"postalCode": "4810-247",
+"locality": "Guimarães"
+},
+{
+"host": "esqm",
+"name": "Escola Secundária Quinta do Marquês",
+"postalCode": "2780-102",
+"locality": "Oeiras"
+},
+{
+"host": "esrda",
+"name": "Escola Secundária Rainha Dona Amélia",
+"postalCode": "1349-002",
+"locality": "Lisboa"
+},
+{
+"host": "esrsi",
+"name": "Escola Secundária Rainha Santa Isabel, Estremoz",
+"postalCode": "7100-129",
+"locality": "Estremoz"
+},
+{
+"host": "esviriato",
+"name": "Escola Secundária Viriato",
+"postalCode": "3510-204",
+"locality": "Viseu"
+},
+{
+"host": "eseccinfaes",
+"name": "Escola Secundária/3 Prof. Dr. Flávio F. Pinto Resende",
+"postalCode": "4690-039",
+"locality": "Cinfães"
+},
+{
+"host": "epmoita",
+"name": "Escola Técnica Profissional da Moita",
+"postalCode": "2860-402",
+"locality": "Moita"
+},
+{
+"host": "espacodialogo",
+"name": "Espaço Diálogo",
+"postalCode": "9000-721",
+"locality": "Funchal"
+},
+{
+"host": "esprodouro",
+"name": "ESPRODOURO - Escola Profissional do Alto Douro",
+"postalCode": "5130-338",
+"locality": "São João da Pesqueira"
+},
+{
+"host": "externatoacademico",
+"name": "Externato Académico",
+"postalCode": "4050-173",
+"locality": "Porto"
+},
+{
+"host": "antonionobre",
+"name": "Externato António Nobre",
+"postalCode": "4450-034",
+"locality": "Matosinhos"
+},
+{
+"host": "externatodaluz",
+"name": "Externato da Luz",
+"postalCode": "1600-498",
+"locality": "Lisboa"
+},
+{
+"host": "colegioescravas",
+"name": "Externato das Escravas do Sagrado Coração de Jesus",
+"postalCode": "4200-154",
+"locality": "Porto"
+},
+{
+"host": "externatosantamargarida",
+"name": "Externato de Santa Margarida",
+"postalCode": "4420-195",
+"locality": "Gondomar"
+},
+{
+"host": "externatovilamea",
+"name": "Externato de Vila Meã",
+"postalCode": "4605-032",
+"locality": "Vila Meã"
+},
+{
+"host": "externatodoparque",
+"name": "Externato do Parque",
+"postalCode": "1070-012",
+"locality": "Lisboa"
+},
+{
+"host": "e-flordocampo",
+"name": "Externato Flor do Campo",
+"postalCode": "2620-206",
+"locality": "Ramada"
+},
+{
+"host": "externatogileanes",
+"name": "Externato Gil Eanes",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "ext-luiscamoes",
+"name": "Externato Luís de Camões, Ovar",
+"postalCode": "3880-113",
+"locality": "Ovar"
+},
+{
+"host": "enspaz",
+"name": "Externato Nossa Senhora da Paz",
+"postalCode": "2650-117",
+"locality": "Amadora"
+},
+{
+"host": "externatoseneca",
+"name": "Externato Séneca",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "iedp",
+"name": "IEDP - Instituto de Educação para o Desenvolvimento Profissional",
+"postalCode": "1700-094",
+"locality": "Lisboa"
+},
+{
+"host": "iedp-costadacaparica",
+"name": "Instituto de Educação e Desenvolvimento Profissional - Pólo de Almada",
+"postalCode": "2825-450",
+"locality": "Costa de Caparica"
+},
+{
+"host": "iejuncal",
+"name": "Instituto Educativo do Juncal",
+"postalCode": "2480-364",
+"locality": "Juncal"
+},
+{
+"host": "imultimedia",
+"name": "Instituto Multimédia",
+"postalCode": "4050-597",
+"locality": "Porto"
+},
+{
+"host": "iphispano",
+"name": "Instituto Pedro Hispano",
+"postalCode": "3130-080",
+"locality": "Granja do Ulmeiro"
+},
+{
+"host": "ipb",
+"name": "IPB - Instituto Profissional da Bairrada",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "ipocetct",
+"name": "IPOCET - Ciências e Tecnologias",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "ipocetsaude",
+"name": "IPOCET - Saúde",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "iptl",
+"name": "Iptl",
+"postalCode": "9000-721",
+"locality": "Funchal"
+},
+{
+"host": "jardimflori",
+"name": "Jardim Flori-Externato",
+"postalCode": "4150-651",
+"locality": "Porto"
+},
+{
+"host": "abeiquintabacelos",
+"name": "Jardim Infantil da Quinta dos Bacelos",
+"postalCode": "2600-056",
+"locality": "Vila Franca de Xira"
+},
+{
+"host": "jardiminfantilpestalozzi",
+"name": "Jardim Infantil Pestalozzi",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "learningschool",
+"name": "Learning School",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "lemeangola",
+"name": "O Leme - Angola",
+"postalCode": null,
+"locality": null
+},
+{
+"host": "osmope",
+"name": "Osmope",
+"postalCode": "4200-208",
+"locality": "Porto"
+},
+{
+"host": "eramosum",
+"name": "Éramos Um - Cooperativa de Ensino",
+"postalCode": "2775-145",
+"locality": "Parede"
+}
+]

@@ -86,7 +86,7 @@ class SigaConnector(
         val children: List<Child>,
     )
 
-    private class Child(val id: String, val encryptedId: String, val name: String)
+    private class Child(val id: String, val encryptedId: String, val name: String, val school: String? = null, val photo: String? = null)
 
     @Volatile private var session: Session? = null
     @Volatile private var credentials: Credentials? = null
@@ -170,11 +170,15 @@ class SigaConnector(
         val token = info.str("AuthToken") ?: unexpected("AutoLogin: sem AuthToken")
         val ids = info["IdUserChilds"].strings()
         val enc = info["IdUserChildsEncrypted"].strings()
-        val named = (info["UserChilds"] ?: info["Childs"] ?: info["Children"]).arr()
-            ?.mapNotNull { it.obj() }.orEmpty()
+        val named = fetchChildUsers(node, token, info)
         val children = ids.mapIndexed { i, id ->
-            val n = named.firstOrNull { it.str("IdUser") == id }?.let { it.str("Name") ?: it.str("UserName") }
-            Child(id, enc.getOrNull(i) ?: id, n ?: "Educando ${i + 1}")
+            val d = named[id]
+            Child(
+                id, enc.getOrNull(i) ?: id,
+                d?.name ?: "Educando ${i + 1}",
+                school = d?.school,
+                photo = d?.photoRef?.let { loadPhoto(node, token, it) },
+            )
         }
         val nodeLabel = redirect.host.substringBefore('.')
         val s = Session(
@@ -193,6 +197,65 @@ class SigaConnector(
         return s
     }
 
+    private class ChildData(val name: String?, val school: String?, val photoRef: String?)
+
+    /**
+     * `GET_UserData` com o `IdUserEncrypted` do encarregado: `ResponseObject.ChildUsers[]` (estrutura inferida do
+     * frontend). Qualquer falha devolve vazio: o login não depende disto (ficam os nomes provisórios).
+     */
+    private suspend fun fetchChildUsers(node: HttpUrl, token: String, info: JsonObject): Map<String, ChildData> = try {
+        val parentEnc = info.str("IdUserEncrypted") ?: info["UserExtra"].obj()?.str("IdUserEncrypted")
+        if (parentEnc == null) emptyMap() else {
+            val req = Request.Builder()
+                .url(node.newBuilder().addPathSegments(WS_PATH + "GET_UserData").build())
+                .post(wsBody(token, buildJsonObject { put("IdUserEncrypted", parentEnc) }).toRequestBody(JSON))
+                .build()
+            val (code, text, _) = execute(req)
+            if (code !in 200..299) emptyMap() else {
+                val obj = unwrapWs(text).obj()
+                obj?.get("ChildUsers").arr().orEmpty().mapNotNull { it.obj() }.mapNotNull { o ->
+                    val id = o.str("IdUser") ?: return@mapNotNull null
+                    id to ChildData(
+                        name = listOf(o.str("Name"), o.str("ShortName")).firstNotNullOfOrNull { it?.trim()?.ifEmpty { null } },
+                        school = o.str("School")?.trim()?.ifEmpty { null },
+                        photoRef = o.str("Photo")?.trim()?.ifEmpty { null },
+                    )
+                }.toMap()
+            }
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        emptyMap()
+    }
+
+    /** Fotografia em base64 (JPEG/PNG): aceita data-URI, base64 simples, ou URL http(s) do mesmo host SIGA. */
+    private suspend fun loadPhoto(node: HttpUrl, token: String, ref: String): String? = try {
+        when {
+            ref.startsWith("data:") -> ref.substringAfter("base64,", "").ifEmpty { null }
+            ref.startsWith("http://") || ref.startsWith("https://") -> {
+                val url = ref.toHttpUrlOrNull()
+                if (url == null || url.host != node.host) null else {
+                    withContext(Dispatchers.IO) {
+                        http.newCall(Request.Builder().url(url).header("Authorization", "Basic $token").get().build())
+                            .execute().use { r ->
+                                val bytes = if (r.isSuccessful) r.body?.bytes() else null
+                                if (bytes == null || bytes.isEmpty() || bytes.size > MAX_PHOTO_BYTES) null
+                                else java.util.Base64.getEncoder().encodeToString(bytes)
+                            }
+                    }
+                }
+            }
+            ref.length > MAX_PHOTO_BYTES * 2 -> null
+            Regex("^[A-Za-z0-9+/=\\s]+$").matches(ref) -> ref.filterNot { it.isWhitespace() }
+            else -> null
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
     override suspend fun students(): ConnectorResult<List<PlatformStudent>> = connectorCatching {
         val s = session ?: throw ConnectorException(ConnectorError.SessionExpired("Sem sessão SIGA"))
         s.children.map { c ->
@@ -201,6 +264,8 @@ class SigaConnector(
                 accountKey = s.accountKey,
                 externalId = c.id,
                 fullName = c.name,
+                schoolName = c.school,
+                photoBase64 = c.photo,
                 schoolYear = s.schoolYearLabel,
                 attributes = mapOf(
                     PlatformStudent.Keys.SIGA_ENCRYPTED_ID to c.encryptedId,
@@ -604,6 +669,7 @@ class SigaConnector(
     }
 
     companion object {
+        private const val MAX_PHOTO_BYTES = 1_000_000
         private const val RETRY_MILLIS = 60_000L
 
         const val DEFAULT_CENTRAL_URL = "https://siga.edubox.pt/"

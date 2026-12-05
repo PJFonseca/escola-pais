@@ -10,6 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -138,8 +141,12 @@ fun AppNavHost(startDestination: String, nav: NavHostController = rememberNavCon
             composable(Routes.LOGIN, arguments = listOf(navArgument("source") { type = NavType.StringType })) { entry ->
                 val source = entry.arguments?.getString("source")?.let { runCatching { Source.valueOf(it) }.getOrNull() } ?: Source.SIGA
                 LaunchedEffect(Unit) { accountsVm.clearPhase() }
+                val agrupamentos by produceState(emptyList<pt.escolapais.app.ui.onboarding.Agrupamento>()) {
+                    value = withContext(Dispatchers.IO) { pt.escolapais.app.ui.onboarding.Agrupamentos.load(context) }
+                }
                 LoginScreen(
                     source = source, phase = accounts.phase, onBack = { nav.popBackStack() },
+                    agrupamentos = agrupamentos, onVerifyPortal = { accountsVm.verifyPortal(it) },
                     onSubmit = { portal, user, pass ->
                         if (source == Source.SIGA) accountsVm.loginSiga(user, pass) else accountsVm.loginInovar(portal, user, pass)
                     },

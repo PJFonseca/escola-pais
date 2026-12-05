@@ -58,6 +58,9 @@ class AccountsViewModel(
         login(Source.INOVAR, portal.trim(), username, password) { connectors.newInovar(portal) }
     }
 
+    /** Confirma um agrupamento escrito à mão: devolve o nome da escola ou o erro. */
+    suspend fun verifyPortal(portal: String): ConnectorResult<String> = connectors.inovarSchoolName(portal.trim())
+
     fun clearPhase() = _state.update { it.copy(phase = LoginPhase.Idle) }
 
     /** Volta a ler as contas do repositório (p.ex. depois de "apagar tudo"). */

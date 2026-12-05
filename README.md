@@ -165,6 +165,9 @@ Este projeto só funciona bem se cobrir muitos concelhos e agrupamentos. Podes a
 
 - **Testando no teu concelho/agrupamento** e abrindo uma issue a dizer se funciona
   (usa o template *"O meu concelho / agrupamento"*).
+- **Indicando escolas em falta**: o agrupamento Inovar não aparece na lista da app? Abre uma issue com o nome e o
+  endereço (`xxx.inovarmais.com`). A lista fica em `app/src/main/assets/inovar-agrupamentos.json` e pode ser
+  atualizada com `tools/update_agrupamentos.py`.
 - **Documentando** endpoints novos ou diferenças entre concelhos (sem dados pessoais!).
 - **Programando**: Kotlin/Android, design, testes.
 - **Divulgando** junto da associação de pais da tua escola.

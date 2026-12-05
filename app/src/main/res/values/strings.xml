@@ -287,6 +287,17 @@
     <string name="login_inovar_text">Indique o agrupamento e use os mesmos dados que usa no portal da escola.</string>
     <string name="login_portal_label">Agrupamento</string>
     <string name="login_portal_hint">Por exemplo: agr-exemplo ou agr-exemplo.inovarmais.com</string>
+    <string name="agr_field_placeholder">Escolher o agrupamento</string>
+    <string name="agr_picker_title">Escolha o agrupamento</string>
+    <string name="agr_search_label">Procurar por nome ou localidade</string>
+    <string name="agr_no_results">Nenhum agrupamento encontrado. Experimente outra palavra ou use a opção em baixo.</string>
+    <string name="agr_not_found">Não encontro a minha escola</string>
+    <string name="agr_manual_text">Escreva o endereço do portal da escola, por exemplo agr-exemplo ou agr-exemplo.inovarmais.com.</string>
+    <string name="agr_manual_verify">Verificar</string>
+    <string name="agr_manual_checking">A verificar o endereço…</string>
+    <string name="agr_manual_found">Encontrado: %1$s</string>
+    <string name="agr_manual_error">Não foi possível confirmar este endereço. Confirme se está certo e se tem ligação à Internet.</string>
+    <string name="agr_manual_back_to_list">Escolher da lista</string>
     <string name="login_username">Utilizador</string>
     <string name="login_password">Palavra-passe</string>
     <string name="login_show_password">Mostrar palavra-passe</string>

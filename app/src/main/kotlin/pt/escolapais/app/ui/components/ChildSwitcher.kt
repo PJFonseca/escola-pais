@@ -78,7 +78,7 @@ fun ChildSwitcher(
                 Icon(Icons.Outlined.Groups, null, Modifier.padding(8.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
             }
         } else if (current != null) {
-            StudentAvatar(current.fullName(), selection.colorIndex(current))
+            StudentAvatar(current.fullName(), selection.colorIndex(current), photoBase64 = current.photoBase64)
         }
         Text(label, style = MaterialTheme.typography.titleMedium)
         if (interactive) Icon(Icons.Outlined.ArrowDropDown, contentDescription = null)
@@ -115,7 +115,7 @@ fun ChildSwitcher(
                         onClick = { choose(s.id) },
                         label = s.displayName,
                         detail = s.links.firstOrNull()?.let { l -> listOfNotNull(l.gradeLabel, l.schoolName).joinToString(" · ") }?.ifBlank { null },
-                        avatar = { StudentAvatar(s.fullName(), selection.colorIndex(s)) },
+                        avatar = { StudentAvatar(s.fullName(), selection.colorIndex(s), photoBase64 = s.photoBase64) },
                     )
                 }
             }

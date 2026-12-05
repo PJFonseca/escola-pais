@@ -40,6 +40,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import pt.escolapais.core.result.ConnectorResult
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -228,18 +231,27 @@ fun LoginScreen(
     source: Source,
     phase: LoginPhase,
     onBack: () -> Unit,
+    agrupamentos: List<Agrupamento> = emptyList(),
+    onVerifyPortal: suspend (String) -> ConnectorResult<String> = { ConnectorResult.failure(ConnectorError.Unexpected("")) },
     onSubmit: (portal: String, username: String, password: String) -> Unit,
     onDone: () -> Unit,
     onCaptcha: (url: String?) -> Unit,
 ) {
     var portal by rememberSaveable { mutableStateOf("") }
+    var portalName by rememberSaveable { mutableStateOf<String?>(null) }
+    var manual by rememberSaveable { mutableStateOf(false) }
+    var manualText by rememberSaveable { mutableStateOf("") }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var verifying by remember { mutableStateOf(false) }
+    var verifyError by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var showPassword by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val working = phase is LoginPhase.Working
     val problem = (phase as? LoginPhase.Failed)?.problem
-    val canSubmit = !working && username.isNotBlank() && password.isNotEmpty() && (source == Source.SIGA || portal.isNotBlank())
+    val canSubmit = !working && username.isNotBlank() && password.isNotEmpty() && (source == Source.SIGA || (portal.isNotBlank() && portalName != null))
 
     LaunchedEffect(phase) { if (phase is LoginPhase.Done) onDone() }
 
@@ -261,14 +273,59 @@ fun LoginScreen(
             style = MaterialTheme.typography.bodyLarge,
         )
         if (source == Source.INOVAR) {
-            OutlinedTextField(
-                value = portal, onValueChange = { portal = it }, singleLine = true, enabled = !working,
-                label = { Text(stringResource(R.string.login_portal_label)) },
-                supportingText = { Text(stringResource(R.string.login_portal_hint)) },
-                isError = problem == LoginProblem.InvalidPortal,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            if (!manual) {
+                AgrupamentoField(
+                    selectedName = portalName, enabled = !working,
+                    isError = problem == LoginProblem.InvalidPortal, onClick = { picking = true },
+                )
+            } else {
+                Text(stringResource(R.string.agr_manual_text), style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(
+                    value = manualText,
+                    onValueChange = { manualText = it; portal = ""; portalName = null; verifyError = false },
+                    singleLine = true, enabled = !working,
+                    label = { Text(stringResource(R.string.login_portal_label)) },
+                    supportingText = { Text(stringResource(R.string.login_portal_hint)) },
+                    isError = problem == LoginProblem.InvalidPortal || verifyError,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedButton(
+                    onClick = {
+                        verifying = true; verifyError = false
+                        scope.launch {
+                            val r = onVerifyPortal(manualText.trim())
+                            verifying = false
+                            val name = r.getOrNull()
+                            if (name != null) { portal = manualText.trim(); portalName = name } else verifyError = true
+                        }
+                    },
+                    enabled = !working && !verifying && manualText.isNotBlank(),
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.agr_manual_verify)) }
+                Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+                    when {
+                        verifying -> Text(stringResource(R.string.agr_manual_checking), style = MaterialTheme.typography.bodyMedium)
+                        portalName != null -> Text(
+                            stringResource(R.string.agr_manual_found, portalName.orEmpty()),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        verifyError -> ErrorText(stringResource(R.string.agr_manual_error))
+                    }
+                }
+                TextButton(
+                    onClick = { manual = false; portal = ""; portalName = null; verifyError = false },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.agr_manual_back_to_list)) }
+            }
+            if (picking) {
+                AgrupamentoPickerDialog(
+                    agrupamentos = agrupamentos,
+                    onPick = { portal = it.host; portalName = it.name; picking = false },
+                    onManual = { picking = false; manual = true; portal = ""; portalName = null },
+                    onDismiss = { picking = false },
+                )
+            }
         }
         OutlinedTextField(
             value = username, onValueChange = { username = it }, singleLine = true, enabled = !working,
@@ -371,7 +428,7 @@ fun LinkingScreen(
                     Modifier.fillMaxWidth().semantics(mergeDescendants = true) { },
                     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    StudentAvatar(s.fullName(), colorIndex(s.id))
+                    StudentAvatar(s.fullName(), colorIndex(s.id), photoBase64 = s.photoBase64)
                     Column(Modifier.weight(1f)) {
                         Text(s.displayName, style = MaterialTheme.typography.titleMedium)
                         Row { s.sources.forEach { SourceChip(it) } }
@@ -400,7 +457,7 @@ private fun PendingLinkCard(
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                StudentAvatar(c.fullName, 0)
+                StudentAvatar(c.fullName, 0, photoBase64 = c.photoBase64)
                 Column(Modifier.weight(1f)) {
                     Text(c.fullName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                     if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

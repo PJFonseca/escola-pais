@@ -10,6 +10,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import pt.escolapais.core.result.ConnectorError
+import pt.escolapais.core.result.ConnectorResult
 import pt.escolapais.app.data.CachingSchoolRepository
 import pt.escolapais.app.data.DataStoreSettingsStore
 import pt.escolapais.app.data.FileDataCache
@@ -70,6 +72,10 @@ class AppContainer(context: Context) : AppDependencies {
     override val connectors: ConnectorFactory = object : ConnectorFactory {
         override fun newSiga(): SchoolConnector = newSigaConnector()
         override fun newInovar(agrupamento: String): SchoolConnector? = newInovarConnector(agrupamento)
+        override suspend fun inovarSchoolName(agrupamento: String): ConnectorResult<String> =
+            InovarConnector.baseUrlFor(agrupamento)
+                ?.let { pt.escolapais.connectors.inovar.InovarDirectory.schoolName(environment, httpClient, it) }
+                ?: ConnectorResult.failure(ConnectorError.Unexpected("Endereço inválido"))
     }
 
     override val settings: SettingsStore by lazy { DataStoreSettingsStore(app) }

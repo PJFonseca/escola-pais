@@ -258,7 +258,7 @@ fun StudentsSettingsScreen(onBack: () -> Unit, onLinkPending: () -> Unit) {
             val colorIndex = state.settings.studentColors[s.id] ?: StudentPalette.defaultIndex(s.id)
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StudentAvatar(s.fullName(), colorIndex)
+                    StudentAvatar(s.fullName(), colorIndex, photoBase64 = s.photoBase64)
                     Text(s.displayName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     IconButton(onClick = { renaming = s }) { Icon(Icons.Outlined.Edit, stringResource(R.string.students_rename_description, s.displayName)) }
                 }

@@ -66,7 +66,23 @@ class StudentMatcherTest {
         assertTrue(suggestions.isEmpty())
     }
 
-    @Test fun defaultDisplayNameIsFirstName() {
-        assertEquals("Ana", StudentMatcher.defaultDisplayName("ANA MARIA EXEMPLO"))
+    @Test fun defaultDisplayNameIsFirstAndLast() {
+        assertEquals("Ana Exemplo", StudentMatcher.defaultDisplayName("ANA MARIA EXEMPLO"))
+        assertEquals("Educando 2", StudentMatcher.defaultDisplayName("Educando 2"))
+    }
+
+    @Test fun reconcileReplacesPlaceholderButKeepsCustomName() {
+        val placeholder = Student("s1", "Educando 1", listOf(siga("Educando 1")))
+        val custom = Student("s2", "Aninha", listOf(siga("Educando 2", id = "1000002")))
+        val fetched = listOf(siga("ANA MARIA EXEMPLO"), siga("RUI TESTE", id = "1000002"))
+        val r = StudentMatcher.reconcile(listOf(placeholder, custom), fetched)
+        assertEquals("Ana Exemplo", r.students[0].displayName)
+        assertEquals("Aninha", r.students[1].displayName)
+    }
+
+    @Test fun linkingRealNameReplacesPlaceholderDisplay() {
+        val st = Student("s1", "Educando 1", listOf(siga("Educando 1")))
+        val linked = StudentMatcher.link(st, inovar("Ana Maria Exemplo"))
+        assertEquals("Ana Exemplo", linked.displayName)
     }
 }

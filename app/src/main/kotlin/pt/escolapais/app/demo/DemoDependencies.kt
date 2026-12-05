@@ -31,5 +31,7 @@ class DemoDependencies(
         override fun newSiga(): SchoolConnector = DemoConnector(Source.SIGA)
         override fun newInovar(agrupamento: String): SchoolConnector? =
             if (agrupamento.isBlank()) null else DemoConnector(Source.INOVAR)
+        override suspend fun inovarSchoolName(agrupamento: String): pt.escolapais.core.result.ConnectorResult<String> =
+            pt.escolapais.core.result.ConnectorResult.success("Agrupamento de demonstração")
     }
 }

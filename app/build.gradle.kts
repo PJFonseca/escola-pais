@@ -25,7 +25,7 @@ android {
         applicationId = "pt.escolapais.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
+        versionCode = 2
         versionName = appVersion
     }
 

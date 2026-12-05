@@ -95,6 +95,13 @@ Serviços: `requisitions`, `common`, `communications`, `candidaturas`, `payshopc
 
 Notação: `child` = `IdUserChilds[i]`, `childE` = `IdUserChildsEncrypted[i]`, `ut` = `UserExtra.UserToken`.
 
+### Dados do utilizador (nomes e fotografias dos educandos)
+`GET_UserData` — `{"IdUserEncrypted": <IdUserEncrypted do encarregado, vindo do AutoLogin>}` (estilo `{Token, Parameters}`, com o `AuthToken`)
+→ `ResponseObject.ChildUsers[]`: `IdUser`, `Name`, `ShortName`, `IdSchool`, `School`, `UserName`, `Photo`
+(base64, com ou sem prefixo `data:image/...;base64,`, ou URL). A app usa `Name` (senão `ShortName`) como nome do educando
+e `Photo`/`School` quando existem. **Estrutura inferida do frontend, por confirmar com conta real.** O AutoLogin
+não traz os nomes dos educandos (só `IdUserChilds`); se o `GET_UserData` falhar, a app usa "Educando N".
+
 ### Serviços/unidades do educando
 `GET_UserUnits` — `{"IdUserEncrypted": childE, "UserToken": ut}`
 → `Units[].SubUnits[]` (ex.: unidade "refeições", subunidade "almoço" `IdSubUnit=2`), escalão, permissões,

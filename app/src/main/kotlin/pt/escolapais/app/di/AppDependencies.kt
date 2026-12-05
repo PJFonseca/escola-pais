@@ -5,6 +5,8 @@ import pt.escolapais.app.data.SettingsStore
 import pt.escolapais.core.connector.SchoolConnector
 import pt.escolapais.core.model.SCHOOL_ZONE
 import pt.escolapais.core.repository.SchoolRepository
+import pt.escolapais.core.result.ConnectorError
+import pt.escolapais.core.result.ConnectorResult
 import java.time.Clock
 
 /** Cria conectores novos (um por conta). Implementado pelo `AppContainer`; a UI nunca constrói conectores. */
@@ -13,6 +15,10 @@ interface ConnectorFactory {
 
     /** [agrupamento] como o utilizador o escreveu; `null` se for inválido. */
     fun newInovar(agrupamento: String): SchoolConnector?
+
+    /** Nome da escola do agrupamento (endpoint público, sem login); falha se o endereço não for um Inovar. */
+    suspend fun inovarSchoolName(agrupamento: String): ConnectorResult<String> =
+        ConnectorResult.failure(ConnectorError.Unexpected("Indisponível"))
 }
 
 /** Tudo o que os ViewModels precisam. `AppContainer` implementa; `DemoDependencies` serve para demo e previews. */

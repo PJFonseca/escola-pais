@@ -60,6 +60,7 @@ class SigaConnectorTest {
                     path.endsWith("/webapp/initialize") -> MockResponse().setResponseCode(200).setBody("<html/>")
                     path.endsWith("/AutoLogin") -> json(fixture("autologin.json"))
                     path.endsWith("/SIGA2020_Logout") -> json(fixture("nodata.json"))
+                    path.endsWith("/GET_UserData") -> json(fixture("userdata.json"))
                     path.endsWith("/CalendarGeneric") -> json(fixture("calendar.json"))
                     path.endsWith("/GET_ProjectAndUserPlates") -> json(fixture("plates.json"))
                     path.endsWith("/GET_Year_UserFirmsMenus") -> json(fixture("menus.json"))
@@ -96,8 +97,10 @@ class SigaConnectorTest {
         assertTrue(c.isLoggedIn)
         val students = (c.students() as ConnectorResult.Success).value
         assertEquals(2, students.size)
-        assertEquals("Ana Exemplo", students[0].fullName)
-        assertEquals("Educando 2", students[1].fullName)
+        assertEquals("Ana Maria Exemplo", students[0].fullName)
+        assertEquals("EB Exemplo", students[0].schoolName)
+        assertTrue(students[0].photoBase64!!.startsWith("iVBOR"))
+        assertEquals("Rui Teste", students[1].fullName)
         assertEquals("encA", students[0].attributes[PlatformStudent.Keys.SIGA_ENCRYPTED_ID])
         assertEquals("2026/2027", students[0].schoolYear)
 
@@ -108,6 +111,13 @@ class SigaConnectorTest {
         val auto = generateSequence { server.takeRequest(100, java.util.concurrent.TimeUnit.MILLISECONDS) }
             .first { it.path!!.endsWith("/AutoLogin") }
         assertTrue(auto.body.readUtf8().contains("GUID-1"))
+    }
+
+    @Test fun userDataFailureKeepsPlaceholderNames() = runTest {
+        serve(overrides = mapOf("/GET_UserData" to { json("", 500) }))
+        val (_, students) = loggedIn()
+        assertEquals("Educando 1", students[0].fullName)
+        assertEquals("Educando 2", students[1].fullName)
     }
 
     @Test fun captchaIsReportedNotBypassed() = runTest {

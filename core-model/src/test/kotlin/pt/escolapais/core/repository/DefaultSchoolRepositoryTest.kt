@@ -71,7 +71,7 @@ class DefaultSchoolRepositoryTest {
         assertTrue(repo.addAccount(FakeSiga(sigaKid), creds).isSuccess)
         assertEquals(1, repo.pendingLinks.value.size)
         val created = assertNotNull(repo.createStudent(sigaKid.key))
-        assertEquals("Ana", created.displayName)
+        assertEquals("Ana Silva", created.displayName)
         assertTrue(repo.pendingLinks.value.isEmpty())
 
         repo.addAccount(FakeInovar(inovarKid), creds)

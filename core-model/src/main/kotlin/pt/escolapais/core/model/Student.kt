@@ -62,6 +62,11 @@ data class Student(
     val displayName: String,
     val links: List<PlatformStudent>,
 ) {
+    /** Fotografia a mostrar: a do Inovar, senão a do SIGA (base64). */
+    val photoBase64: String?
+        get() = links(Source.INOVAR).firstNotNullOfOrNull { it.photoBase64?.takeIf(String::isNotBlank) }
+            ?: links.firstNotNullOfOrNull { it.photoBase64?.takeIf(String::isNotBlank) }
+
     fun link(source: Source): PlatformStudent? = links.firstOrNull { it.source == source }
     fun links(source: Source): List<PlatformStudent> = links.filter { it.source == source }
     val sources: Set<Source> get() = links.mapTo(linkedSetOf()) { it.source }

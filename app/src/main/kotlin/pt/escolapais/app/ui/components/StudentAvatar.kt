@@ -1,5 +1,12 @@
 package pt.escolapais.app.ui.components
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -27,8 +34,14 @@ fun initialsOf(name: String): String {
 
 /** Avatar circular com as iniciais na cor do educando. Decorativo: o nome aparece sempre junto. */
 @Composable
-fun StudentAvatar(name: String, colorIndex: Int, modifier: Modifier = Modifier, size: Dp = 40.dp) {
+fun StudentAvatar(
+    name: String, colorIndex: Int, modifier: Modifier = Modifier, size: Dp = 40.dp, photoBase64: String? = null,
+) {
     val dark = LocalDarkTheme.current
+    val px = with(LocalDensity.current) { size.roundToPx() }
+    val photo by produceState<ImageBitmap?>(AvatarPhotos.cached(photoBase64, px), photoBase64, px) {
+        value = AvatarPhotos.load(photoBase64, px)
+    }
     Box(
         modifier
             .size(size)
@@ -37,6 +50,11 @@ fun StudentAvatar(name: String, colorIndex: Int, modifier: Modifier = Modifier, 
             .clearAndSetSemantics { },
         contentAlignment = Alignment.Center,
     ) {
-        Text(initialsOf(name), style = MaterialTheme.typography.labelLarge, color = StudentPalette.onColor(dark))
+        val bmp = photo
+        if (bmp != null) {
+            Image(bmp, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        } else {
+            Text(initialsOf(name), style = MaterialTheme.typography.labelLarge, color = StudentPalette.onColor(dark))
+        }
     }
 }

@@ -126,7 +126,7 @@ object StudentMatcher {
     fun reconcile(students: List<Student>, fetched: List<PlatformStudent>): ReconcileResult {
         val byKey = fetched.associateBy { it.key }
         val updated = students.map { st ->
-            st.copy(links = st.links.map { byKey[it.key] ?: it })
+            upgradePlaceholder(st.copy(links = st.links.map { byKey[it.key] ?: it }))
         }
         val known = updated.flatMapTo(hashSetOf()) { st -> st.links.map { it.key } }
         val pending = fetched.filter { it.key !in known }.map { PendingLink(it, suggest(updated, it)) }
@@ -134,7 +134,7 @@ object StudentMatcher {
     }
 
     /** O utilizador confirmou: [candidate] é o mesmo educando que [student]. */
-    fun link(student: Student, candidate: PlatformStudent): Student = student.withLink(candidate)
+    fun link(student: Student, candidate: PlatformStudent): Student = upgradePlaceholder(student.withLink(candidate))
 
     /** O utilizador disse que é um educando novo. */
     fun createStudent(
@@ -142,9 +142,24 @@ object StudentMatcher {
         id: String = UUID.randomUUID().toString(),
     ): Student = Student(id = id, displayName = defaultDisplayName(candidate.fullName), links = listOf(candidate))
 
-    /** Primeiro nome, com a capitalização original ("ANA EXEMPLO" → "Ana"). */
+    private val PLACEHOLDER = Regex("^Educando( \\d+)?$")
+
+    /** "Educando", "Educando 2": nome provisório usado quando a plataforma não dá o nome real. */
+    fun isPlaceholderName(name: String): Boolean = PLACEHOLDER.matches(name.trim())
+
+    /** Primeiro + último nome, com a capitalização normalizada ("ANA MARIA EXEMPLO" → "Ana Exemplo"). */
     fun defaultDisplayName(fullName: String): String {
-        val first = fullName.trim().split(Regex("\\s+")).firstOrNull().orEmpty()
-        return first.lowercase().replaceFirstChar { it.titlecase() }.ifEmpty { fullName }
+        val parts = fullName.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (parts.isEmpty()) return fullName
+        if (isPlaceholderName(fullName)) return fullName.trim()
+        val picked = if (parts.size > 1) listOf(parts.first(), parts.last()) else parts
+        return picked.joinToString(" ") { w -> w.lowercase().replaceFirstChar { it.titlecase() } }
+    }
+
+    /** Se o nome mostrado é provisório e há um nome real numa ligação, usa-o (nunca mexe em nomes personalizados). */
+    private fun upgradePlaceholder(st: Student): Student {
+        if (!isPlaceholderName(st.displayName)) return st
+        val real = st.links.firstOrNull { !isPlaceholderName(it.fullName) && it.fullName.isNotBlank() } ?: return st
+        return st.copy(displayName = defaultDisplayName(real.fullName))
     }
 }
