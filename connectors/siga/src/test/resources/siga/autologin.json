@@ -1,0 +1,1 @@
+{"ResponseCode":1,"ResponseMessage":"SUCCESS","ResponseObject":{"AuthToken":"tok-1","IdUser":9001,"IdUserChilds":[9101,9102],"IdUserChildsEncrypted":["encA","encB"],"IdProject":999,"IdSchool":55,"IdSchoolYear":2026,"SchoolYearDescription":"2026/2027","UserExtra":{"UserToken":"utok"},"UserChilds":[{"IdUser":9101,"Name":"Ana Exemplo"}]}}

@@ -1,0 +1,7 @@
+{"ResponseCode":1,"ResponseMessage":"SUCCESS","ResponseObject":{"UserPickerDaysCollection":[{"UserPickDays":[
+{"Date":"2026-12-01T00:00:00","Requisition":4,"IsRequisitionLocked":true,"IdPlate":655,"Plate":"Normal","FamilyValue":1.46,"Attendance":true,"IsAttendanceLocked":true},
+{"Date":"2026-12-02T00:00:00","Requisition":-1,"IsRequisitionLocked":false,"IdPlate":655,"Plate":"Normal","FamilyValue":1.46,"FineValue":0.5},
+{"Date":"2026-12-03T00:00:00","Requisition":4,"IsRequisitionLocked":true,"IsRequisitionLockedByInvoice":true,"IdPlate":655,"Plate":"Vegetariano","FamilyValue":1.46},
+{"Date":"2026-12-05T00:00:00","Requisition":-1,"IdPlate":0,"Plate":""},
+{"Date":"2026-12-07T00:00:00","Requisition":-1,"IdPlate":0,"Plate":""},
+{"Date":"2027-01-01T00:00:00","Requisition":4,"Plate":"Normal"}]}]}}

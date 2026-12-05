@@ -1,0 +1,3 @@
+{"ResponseCode":1,"ResponseObject":{"Documento":[
+{"Codigo":"FT 2026/100","DataEmissao":"2026-11-05T00:00:00","DataLimitePagamento":"2026-11-25T00:00:00","DataPagamento":"2026-11-20T00:00:00","PeriodoFaturacaoInit":"2026-10-01T00:00:00","PeriodoFaturacaoEnd":"2026-10-31T00:00:00","ValorTotal":29.2,"ValorAPagar":0,"Estado":"Pago","TipoNumerario":"Referências Multibanco","Detalhes":{"Unidade":[{"Descricao":"Refeições outubro"}]}},
+{"Codigo":"FT 2026/120","DataEmissao":"2026-12-02T00:00:00","DataLimitePagamento":"2026-12-20T00:00:00","PeriodoFaturacaoInit":"2026-11-01T00:00:00","PeriodoFaturacaoEnd":"2026-11-30T00:00:00","ValorTotal":"27,74","ValorAPagar":27.74,"Estado":"Por pagar","TipoNumerario":"Referências Multibanco"}]}}

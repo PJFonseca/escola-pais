@@ -1,0 +1,3 @@
+{"ResponseCode":1,"ResponseObject":{"MenuList":[
+{"StartDate":"2026-11-02T00:00:00","EndDate":"2026-11-30T00:00:00","FileUrl":"https://node9.siga.edubox.pt/Ementas_Public/999/1/a.pdf","Firm":"Empresa Exemplo","School":"Escola Exemplo","SubUnit":"Almoço","IsActual":false},
+{"StartDate":"2026-12-01T00:00:00","EndDate":"2026-12-31T00:00:00","FileUrl":"https://node9.siga.edubox.pt/Ementas_Public/999/1/b.pdf","Firm":"Empresa Exemplo","School":"Escola Exemplo","SubUnit":"Almoço","IsActual":true}]}}
