@@ -1,0 +1,32 @@
+package pt.escolapais.app.di
+
+import androidx.compose.runtime.staticCompositionLocalOf
+import pt.escolapais.app.data.SettingsStore
+import pt.escolapais.core.connector.SchoolConnector
+import pt.escolapais.core.model.SCHOOL_ZONE
+import pt.escolapais.core.repository.SchoolRepository
+import java.time.Clock
+
+/** Cria conectores novos (um por conta). Implementado pelo `AppContainer`; a UI nunca constrói conectores. */
+interface ConnectorFactory {
+    fun newSiga(): SchoolConnector
+
+    /** [agrupamento] como o utilizador o escreveu; `null` se for inválido. */
+    fun newInovar(agrupamento: String): SchoolConnector?
+}
+
+/** Tudo o que os ViewModels precisam. `AppContainer` implementa; `DemoDependencies` serve para demo e previews. */
+interface AppDependencies {
+    val repository: SchoolRepository
+    val settings: SettingsStore
+    val connectors: ConnectorFactory
+    val credentialVault: CredentialVault get() = CredentialVault.None
+    val clock: Clock get() = Clock.system(SCHOOL_ZONE)
+
+    /** Chamado depois de "apagar tudo": limpa cache, avisos vistos, widget e lembretes. */
+    suspend fun onDataDeleted() = Unit
+}
+
+val LocalAppDependencies = staticCompositionLocalOf<AppDependencies> {
+    error("AppDependencies não fornecido")
+}

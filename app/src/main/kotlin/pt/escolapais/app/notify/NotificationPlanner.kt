@@ -1,0 +1,195 @@
+package pt.escolapais.app.notify
+
+import pt.escolapais.app.data.NotificationPrefs
+import pt.escolapais.app.session.AccountProblem
+import pt.escolapais.core.model.AgendaEvent
+import pt.escolapais.core.model.Invoice
+import pt.escolapais.core.model.InvoiceStatus
+import pt.escolapais.core.model.Meal
+import pt.escolapais.core.model.Message
+import pt.escolapais.core.model.Source
+import pt.escolapais.core.model.Student
+import pt.escolapais.core.result.ConnectorError
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.temporal.ChronoUnit
+
+enum class NotifChannel(val id: String) {
+    LUNCH("lunch"), TESTS("tests"), ABSENCES("absences"), PAYMENTS("payments"), NOTICES("notices"), ACCOUNT("account"),
+}
+
+enum class NotifKind {
+    LUNCH_REMINDER, TEST_TOMORROW, NEW_ABSENCE, NEW_INVOICE, INVOICE_DUE, NEW_MESSAGES,
+    ACCOUNT_AUTH, ACCOUNT_CAPTCHA, ACCOUNT_ACTION,
+}
+
+/**
+ * Aviso a emitir. Sem texto: a formatação (pt-PT, plurais) é feita com recursos em [Notifier].
+ * @property detail LUNCH_REMINDER = hora-limite "HH:mm"; TEST_TOMORROW = disciplinas; INVOICE_DUE = data limite ISO.
+ * @property date LUNCH_REMINDER = dia da refeição.
+ */
+data class NotifDraft(
+    val channel: NotifChannel,
+    val kind: NotifKind,
+    val groupKey: String,
+    val studentName: String? = null,
+    val count: Int = 1,
+    val detail: String? = null,
+    val date: LocalDate? = null,
+    val source: Source? = null,
+)
+
+/** Dados de um educando para decidir avisos. `null` numa lista = secção indisponível ou falhou (não avaliar). */
+data class StudentData(
+    val student: Student,
+    val meals: List<Meal>? = null,
+    val agenda: List<AgendaEvent>? = null,
+    val messages: List<Message>? = null,
+    val invoices: List<Invoice>? = null,
+)
+
+data class Plan(val drafts: List<NotifDraft>, val seen: Set<String>)
+
+/**
+ * Decide, de forma pura e testável, que avisos emitir. Princípios: poucos, sem duplicados (cada facto avisa uma só vez,
+ * guardado em `seen`), sem avisar do histórico na primeira leitura (linha de base), e em silêncio entre as
+ * [QUIET_START] e [QUIET_END] (exceto lembrete do almoço e estado da conta). Avisos adiados por silêncio
+ * não ficam em `seen`: saem na primeira sincronização depois.
+ */
+object NotificationPlanner {
+    val QUIET_START: LocalTime = LocalTime.of(21, 0)
+    val QUIET_END: LocalTime = LocalTime.of(7, 30)
+
+    fun isQuiet(time: LocalTime): Boolean = time >= QUIET_START || time < QUIET_END
+
+    fun plan(data: List<StudentData>, prefs: NotificationPrefs, now: LocalDateTime, seen: Set<String>): Plan {
+        val out = LinkedHashSet(seen)
+        val drafts = mutableListOf<NotifDraft>()
+        val quiet = isQuiet(now.toLocalTime())
+        val today = now.toLocalDate()
+        for (d in data) {
+            val sid = d.student.id
+            val name = d.student.displayName
+
+            if (prefs.lunch && d.meals != null) lunch(d, prefs.lunchLeadMinutes, now, out)?.let { drafts += it }
+
+            if (d.agenda != null) {
+                if (prefs.tests) {
+                    val tests = d.agenda.filter { it.isTest && it.date == today.plusDays(1) }
+                        .filter { "test|$sid|${it.externalId ?: it.start}" !in out }
+                    if (tests.isNotEmpty() && !quiet) {
+                        tests.forEach { out += "test|$sid|${it.externalId ?: it.start}" }
+                        drafts += NotifDraft(
+                            NotifChannel.TESTS, NotifKind.TEST_TOMORROW, "tests|$sid", name, tests.size,
+                            tests.mapNotNull { it.subject ?: it.title }.distinct().joinToString(", ").ifBlank { null },
+                        )
+                    }
+                }
+                if (prefs.absences) {
+                    val keys = d.agenda.filter { it.hasAbsence }.associateBy { "abs|$sid|${it.externalId ?: it.start}" }
+                    newItems(keys.keys, "abs", sid, out, quiet)?.let { fresh ->
+                        drafts += NotifDraft(NotifChannel.ABSENCES, NotifKind.NEW_ABSENCE, "abs|$sid", name, fresh.size)
+                    }
+                }
+            }
+
+            if (prefs.payments && d.invoices != null) {
+                val open = d.invoices.filter { it.status == InvoiceStatus.PENDING || it.status == InvoiceStatus.OVERDUE }
+                newItems(open.map { "inv|$sid|${it.source}|${it.externalId}" }, "inv", sid, out, quiet)?.let { fresh ->
+                    drafts += NotifDraft(NotifChannel.PAYMENTS, NotifKind.NEW_INVOICE, "inv|$sid", name, fresh.size)
+                }
+                if (!quiet) {
+                    open.forEach { inv ->
+                        val due = inv.dueDate ?: return@forEach
+                        val days = ChronoUnit.DAYS.between(today, due)
+                        val key = "due|$sid|${inv.source}|${inv.externalId}|" + if (days < 0) "late" else "soon"
+                        if (days <= 3 && key !in out) {
+                            out += key
+                            drafts += NotifDraft(
+                                NotifChannel.PAYMENTS, NotifKind.INVOICE_DUE, "due|$sid|${inv.externalId}", name,
+                                detail = due.toString(), date = due,
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (prefs.messages && d.messages != null) {
+                val unread = d.messages.filter { !it.read }.map { "msg|$sid|${it.source}|${it.kind}|${it.externalId}" }
+                newItems(unread, "msg", sid, out, quiet)?.let { fresh ->
+                    drafts += NotifDraft(NotifChannel.NOTICES, NotifKind.NEW_MESSAGES, "msg|$sid", name, fresh.size)
+                }
+            }
+        }
+        return Plan(drafts, trimmed(out))
+    }
+
+    /** Contas que precisam de o encarregado (palavra-passe, captcha, passo no site). Um aviso por problema. */
+    fun planAccounts(problems: Collection<AccountProblem>, seen: Set<String>): Plan {
+        val out = LinkedHashSet(seen)
+        val drafts = mutableListOf<NotifDraft>()
+        for (p in problems) {
+            val kind = when (p.error) {
+                is ConnectorError.AuthFailed -> NotifKind.ACCOUNT_AUTH
+                is ConnectorError.CaptchaRequired -> NotifKind.ACCOUNT_CAPTCHA
+                is ConnectorError.ActionRequiredOnWebsite -> NotifKind.ACCOUNT_ACTION
+                else -> continue
+            }
+            val key = "acct|${p.accountKey}|$kind"
+            if (out.add(key)) drafts += NotifDraft(NotifChannel.ACCOUNT, kind, key, source = p.source)
+        }
+        return Plan(drafts, out)
+    }
+
+    /**
+     * Instante do próximo lembrete de almoço (hora-limite menos antecedência) posterior a [now], para agendar.
+     * `null` se não houver almoços marcados que ainda se possam desmarcar.
+     */
+    fun nextLunchReminder(meals: List<Meal>, leadMinutes: Int, now: LocalDateTime): LocalDateTime? =
+        meals.filter { it.booked && it.canChange(now) }
+            .mapNotNull { it.bookingDeadline?.minusMinutes(leadMinutes.toLong()) }
+            .filter { it.isAfter(now) }
+            .minOrNull()
+
+    /**
+     * Lembrete: almoço marcado que ainda se pode desmarcar e cuja hora-limite está a menos de [lead] minutos.
+     * Sai um aviso por educando (o dia mais próximo); todos os dias nessa janela ficam registados como avisados.
+     */
+    private fun lunch(d: StudentData, lead: Int, now: LocalDateTime, seen: MutableSet<String>): NotifDraft? {
+        val due = d.meals.orEmpty()
+            .filter { it.booked && it.canChange(now) && it.bookingDeadline != null }
+            .filter { !now.isBefore(it.bookingDeadline!!.minusMinutes(lead.toLong())) }
+            .sortedBy { it.date }
+        val fresh = due.filter { "lunch|${d.student.id}|${it.date}|${it.bookingDeadline}" !in seen }
+        if (fresh.isEmpty()) return null
+        due.forEach { seen += "lunch|${d.student.id}|${it.date}|${it.bookingDeadline}" }
+        val first = fresh.first()
+        return NotifDraft(
+            NotifChannel.LUNCH, NotifKind.LUNCH_REMINDER, "lunch|${d.student.id}", d.student.displayName,
+            detail = first.bookingDeadline!!.toLocalTime().toString(), date = first.date,
+        )
+    }
+
+    /** Chaves novas (ainda não vistas). Na primeira leitura de uma categoria só se regista (linha de base). */
+    private fun newItems(keys: Collection<String>, category: String, sid: String, seen: MutableSet<String>, quiet: Boolean): List<String>? {
+        val marker = "base|$category|$sid"
+        if (seen.add(marker)) {
+            seen += keys
+            return null
+        }
+        val fresh = keys.filter { it !in seen }
+        if (fresh.isEmpty() || quiet) return null
+        seen += fresh
+        return fresh
+    }
+
+    private const val MAX_SEEN = 3000
+
+    /** Limita o histórico (apaga os mais antigos), mas nunca as linhas de base. */
+    private fun trimmed(seen: LinkedHashSet<String>): Set<String> {
+        if (seen.size <= MAX_SEEN) return seen
+        val (base, rest) = seen.partition { it.startsWith("base|") }
+        return (base + rest.takeLast(MAX_SEEN - base.size)).toCollection(LinkedHashSet())
+    }
+}
