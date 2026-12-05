@@ -22,6 +22,10 @@ datastore = "1.1.1"
 securityCrypto = "1.1.0-alpha06"
 webkit = "1.12.1"
 androidxTestExt = "1.2.1"
+# Partilha por QR (v0.3.0): Tink já vinha com security-crypto; ZXing só para ler/gerar QR (Apache-2.0, sem ML Kit).
+tink = "1.8.0"
+zxingEmbedded = "4.3.0"
+zxingCore = "3.4.1"
 
 [libraries]
 # --- Kotlin / JVM (core-model, conectores, app) ---
@@ -59,6 +63,9 @@ androidx-glance-material3 = { group = "androidx.glance", name = "glance-material
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
 androidx-security-crypto = { group = "androidx.security", name = "security-crypto", version.ref = "securityCrypto" }
 androidx-webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
+tink-android = { group = "com.google.crypto.tink", name = "tink-android", version.ref = "tink" }
+zxing-android-embedded = { group = "com.journeyapps", name = "zxing-android-embedded", version.ref = "zxingEmbedded" }
+zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxingCore" }
 androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxTestExt" }
 
 [plugins]

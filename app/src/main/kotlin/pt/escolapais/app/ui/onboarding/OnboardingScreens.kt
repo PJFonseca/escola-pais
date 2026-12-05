@@ -89,12 +89,15 @@ private const val SIGA_URL = "https://siga.edubox.pt/"
 // ---------- 1. Boas-vindas ----------
 
 @Composable
-fun WelcomeScreen(onStart: () -> Unit, onTryDemo: (() -> Unit)? = null) {
+fun WelcomeScreen(onStart: () -> Unit, onTryDemo: (() -> Unit)? = null, onReceive: (() -> Unit)? = null) {
     var help by rememberSaveable { mutableStateOf(false) }
     OnboardingScaffold(
         title = stringResource(R.string.welcome_title), onBack = null,
         actions = {
             Button(onClick = onStart, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.welcome_start)) }
+            if (onReceive != null) {
+                OutlinedButton(onClick = onReceive, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.welcome_receive)) }
+            }
             TextButton(onClick = { help = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.welcome_how)) }
             if (onTryDemo != null) TextButton(onClick = onTryDemo, Modifier.fillMaxWidth()) { Text(stringResource(R.string.welcome_try_demo)) }
         },

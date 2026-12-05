@@ -126,6 +126,8 @@ fun SettingsScreen(
     onCalendar: () -> Unit = {},
     onPrivacy: () -> Unit,
     onAbout: () -> Unit,
+    onShare: () -> Unit = {},
+    onReceive: () -> Unit = {},
 ) {
     val vm = appViewModel(activityScoped = true) { SettingsViewModel(it.repository, it.settings, it.credentialVault, it::onDataDeleted) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -147,6 +149,10 @@ fun SettingsScreen(
             }
         }
         NavRow(stringResource(R.string.settings_add_account), onClick = onAddAccount)
+        if (state.accounts.isNotEmpty()) {
+            NavRow(stringResource(R.string.settings_share), stringResource(R.string.settings_share_detail), onShare)
+        }
+        NavRow(stringResource(R.string.settings_receive), onClick = onReceive)
         HorizontalDivider(Modifier.padding(top = 8.dp))
 
         NavRow(

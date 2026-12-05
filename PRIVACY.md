@@ -53,9 +53,30 @@ publicidade, redes sociais ou ferramentas de estatística.
   calendário que escolher. A app lê os eventos desse calendário apenas para não criar duplicados e só
   altera ou apaga os eventos que ela própria criou.
 - **Instalar atualizações**: para instalar novas versões da app descarregadas do GitHub, sempre com a sua confirmação.
+- **Câmara** (opcional, só em «Partilhar com outro encarregado» / «Receber de outro encarregado»): para ler
+  o código QR do outro telemóvel. A permissão é pedida só quando abre o leitor; a imagem não é gravada nem
+  enviada. A partir do Android 13 a app devolve a permissão ao fechar.
 
-A app não pede acesso a contactos, localização, câmara, microfone nem ficheiros. As atualizações
+A app não pede acesso a contactos, localização, microfone nem ficheiros. As atualizações
 em segundo plano usam apenas as tarefas agendadas do próprio Android, sem permissões extra.
+
+### Partilhar com outro encarregado
+
+Em Definições > Contas > **Partilhar com outro encarregado** pode configurar o telemóvel do outro
+encarregado de educação sem escrever palavras-passe:
+
+- tudo passa por **dois códigos QR** mostrados no ecrã, de um telemóvel para o outro, **sem internet e sem
+  servidores**; o conteúdo vai **cifrado** (só o telemóvel que mostrou o primeiro código o consegue abrir);
+- antes de partilhar, o telemóvel pede o seu PIN, padrão ou impressão digital, e os dois telemóveis mostram
+  o mesmo **código de 4 algarismos**, que deve confirmar;
+- o código expira em 5 minutos, só pode ser usado uma vez e o ecrã não permite capturas;
+- vão as contas que escolher (utilizador e palavra-passe) e, se quiser, os educandos (nomes que lhes deu,
+  cores e associação entre plataformas). Nada fica guardado a não ser, no outro telemóvel, o mesmo que ficaria
+  se as contas fossem adicionadas à mão.
+
+**Atenção:** quem recebe fica com acesso total a essas contas, porque usa a mesma palavra-passe. Partilhe só
+com o outro encarregado de educação. Se a câmara ou a escola derem credenciais próprias a cada encarregado,
+é preferível cada um usar as suas.
 
 ## 6. Como apagar os dados
 

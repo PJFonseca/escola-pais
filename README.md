@@ -56,6 +56,7 @@ O encarregado não precisa de saber de onde vem cada informação — vê *a vid
 - **Referências Multibanco**: aviso quando surge uma referência nova (com a nota de que normalmente só se pode pagar a partir do dia seguinte), lembrete na manhã seguinte e dois dias antes do prazo.
 - **Calendário do telemóvel (opcional)**: botão "Adicionar ao calendário" em cada teste e sincronização opcional com um calendário à sua escolha; a app só mexe nos eventos que criou.
 - **Vários educandos** e **vários concelhos/agrupamentos** na mesma app.
+- **Partilhar com outro encarregado**: o outro telemóvel fica configurado lendo dois códigos QR (cifrados, sem internet nem servidores, sem reescrever palavras-passe).
 - **Funciona com o que houver**: só SIGA, só Inovar, ou ambos.
 
 ## 📲 Como instalar

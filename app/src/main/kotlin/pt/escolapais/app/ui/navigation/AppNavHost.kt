@@ -48,6 +48,8 @@ import pt.escolapais.app.ui.settings.SettingsScreen
 import pt.escolapais.app.ui.settings.SettingsViewModel
 import pt.escolapais.app.ui.settings.StudentsSettingsScreen
 import pt.escolapais.app.ui.shell.MainShell
+import pt.escolapais.app.share.ReceiveShareScreen
+import pt.escolapais.app.share.SendShareScreen
 import pt.escolapais.app.ui.theme.EscolaPaisTheme
 import pt.escolapais.app.ui.theme.StudentPalette
 import pt.escolapais.core.model.Source
@@ -55,7 +57,9 @@ import pt.escolapais.core.model.Source
 /** Rotas da app. Cada ecrã vive no seu pacote `ui/<ecra>/`. */
 object Routes {
     const val WELCOME = "welcome"
-    const val PRIVACY = "privacy"
+    const val PRIVACY = "privacy?next={next}"
+    fun privacy(next: String = PLATFORMS) = "privacy?next=$next"
+    const val SHARE_RECEIVE_ONBOARDING = "share/receive"
     const val PLATFORMS = "platforms"
     const val LOGIN = "login/{source}"
     const val CAPTCHA = "captcha?url={url}"
@@ -73,6 +77,8 @@ object Routes {
     const val SETTINGS_CALENDAR = "settings/calendar"
     const val SETTINGS_PRIVACY = "settings/privacy"
     const val SETTINGS_ABOUT = "settings/about"
+    const val SETTINGS_SHARE = "settings/share"
+    const val SETTINGS_RECEIVE = "settings/receive"
 
     fun login(source: Source) = "login/${source.name}"
     fun captcha(url: String?) = "captcha?url=${Uri.encode(url.orEmpty())}"
@@ -127,11 +133,29 @@ fun AppNavHost(startDestination: String, nav: NavHostController = rememberNavCon
         NavHost(nav, startDestination = startDestination) {
             // ----- Onboarding -----
             composable(Routes.WELCOME) { WelcomeScreen(
-                    onStart = { nav.navigate(Routes.PRIVACY) },
+                    onStart = { nav.navigate(Routes.privacy()) },
                     onTryDemo = { (context as? android.app.Activity)?.let { pt.escolapais.app.DemoMode.set(it, true) } },
+                    onReceive = { nav.navigate(Routes.privacy(Routes.SHARE_RECEIVE_ONBOARDING)) },
                 ) }
-            composable(Routes.PRIVACY) {
-                PrivacyScreen(onBack = { nav.popBackStack() }, onContinue = { nav.navigate(Routes.PLATFORMS) })
+            composable(
+                Routes.PRIVACY,
+                arguments = listOf(navArgument("next") { type = NavType.StringType; defaultValue = Routes.PLATFORMS }),
+            ) { entry ->
+                val next = entry.arguments?.getString("next")?.takeIf { it == Routes.SHARE_RECEIVE_ONBOARDING } ?: Routes.PLATFORMS
+                PrivacyScreen(onBack = { nav.popBackStack() }, onContinue = { nav.navigate(next) })
+            }
+            composable(Routes.SHARE_RECEIVE_ONBOARDING) {
+                ReceiveShareScreen(
+                    onBack = { nav.popBackStack() },
+                    onFinished = { imported ->
+                        accountsVm.refreshConnected()
+                        when {
+                            !imported -> nav.navigate(Routes.PLATFORMS) { popUpTo(Routes.WELCOME) }
+                            settings.pendingCount > 0 -> nav.navigate(Routes.LINKING) { popUpTo(Routes.WELCOME) }
+                            else -> nav.navigate(Routes.NOTIFICATIONS) { popUpTo(Routes.WELCOME) }
+                        }
+                    },
+                )
             }
             composable(Routes.PLATFORMS) {
                 LaunchedEffect(Unit) { accountsVm.refreshConnected() }
@@ -199,6 +223,24 @@ fun AppNavHost(startDestination: String, nav: NavHostController = rememberNavCon
                     onCalendar = { nav.navigate(Routes.SETTINGS_CALENDAR) },
                     onPrivacy = { nav.navigate(Routes.SETTINGS_PRIVACY) },
                     onAbout = { nav.navigate(Routes.SETTINGS_ABOUT) },
+                    onShare = { nav.navigate(Routes.SETTINGS_SHARE) },
+                    onReceive = { nav.navigate(Routes.SETTINGS_RECEIVE) },
+                )
+            }
+            composable(Routes.SETTINGS_SHARE) {
+                SendShareScreen(onBack = { nav.popBackStack() }, onDone = { nav.popBackStack() })
+            }
+            composable(Routes.SETTINGS_RECEIVE) {
+                ReceiveShareScreen(
+                    onBack = { nav.popBackStack() },
+                    onFinished = {
+                        accountsVm.refreshConnected()
+                        if (settings.pendingCount > 0) {
+                            nav.navigate(Routes.SETTINGS_LINKING) { popUpTo(Routes.SETTINGS) }
+                        } else {
+                            nav.popBackStack()
+                        }
+                    },
                 )
             }
             composable(Routes.SETTINGS_ADD) {

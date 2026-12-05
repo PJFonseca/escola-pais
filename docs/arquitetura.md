@@ -185,3 +185,24 @@ UI (ViewModels) -> CachingSchoolRepository -> DefaultSchoolRepository -> conecto
 - **Widget** (`widget/`, Glance 2x2): lê `filesDir/widget/snapshot.json`, nunca faz rede; mostra "Desatualizado" após 36 h.
 - **Modo demonstração**: Boas-vindas ou Definições; usa `FakeSchoolRepository` sem tocar nos dados reais (`DemoMode`).
 - Alteração ao `core-model`: `DefaultSchoolRepository.removeAccount` remove também contas não ligadas (sem sessão).
+
+## 9. Partilhar com outro encarregado (resumo do protocolo, v1)
+
+Resumo; a fonte de verdade é `app/.../share/ShareCrypto.kt` (testes em `ShareTest`). Sem rede, sem servidor, só ecrã + câmara.
+
+- **QR1 (recetor)**: `ep1:` + base64url(versão 1 | chave pública X25519 efémera 32 B | sessão 16 B aleatórios | expira, epoch s, 8 B).
+  O par de chaves vive só no `ReceiveShareViewModel` (`ReceiverSession`); prazo 5 min.
+- **Código de verificação**: 4 algarismos de SHA-256(rótulo | chave pública do recetor | sessão), mostrado nos dois telemóveis.
+  O emissor só cifra e mostra o QR2 depois de o encarregado confirmar que é igual.
+- **QR2 (emissor)**: `ep2:` + base64url(versão | chave pública efémera do emissor | IV 12 B | AES-256-GCM).
+  Chave = HKDF-SHA256(X25519(emissor, recetor), salt = sessão, info = `escola-pais share v1`);
+  AAD = `ep2:` | versão | ambas as chaves públicas | sessão. X25519/HKDF do Tink (`subtle`), AES-GCM do JCA.
+- **Conteúdo** (`SharePayload`, JSON com nomes curtos): sessão, data, contas `{fonte, agrupamento, utilizador, palavra-passe}`,
+  educandos `{nome, cor, ligações [{fonte, externalId}]}`. Cabe num QR versão ≤ 25 / ECC M (2 contas + 3 educandos ≈ 730 carateres).
+- **Recetor**: recusa QR alterado, para outra chave/sessão (sessão comparada em tempo constante), fora de prazo, ou repetido
+  (a sessão é consumida e a chave privada apagada no primeiro sucesso).
+- **Importação** (`ShareImporter`): pelo caminho normal — `repository.addAccount` (login real) + `vault.save` + reconciliação;
+  conta já existente (mesma fonte + utilizador [+ agrupamento]) é atualizada; depois aplica nomes, cores e junções/separações
+  casando por `source + externalId`.
+- **Segurança da UI**: `FLAG_SECURE` nos dois ecrãs; emissor pede autenticação do dispositivo (BiometricPrompt com credencial,
+  ou KeyguardManager < Android 11); nada em `rememberSaveable`, disco ou logs; câmara via ZXing (`zxing-android-embedded`), sem ML Kit.

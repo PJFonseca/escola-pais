@@ -107,6 +107,34 @@ juntá-los automaticamente; confirme se estiver certo.
 
 Se alguém aparecer por confirmar, veja **Definições > Educandos e associação**.
 
+### 4.4 Configurar o telemóvel do outro encarregado
+
+Se a mãe e o pai (ou outro encarregado) quiserem os dois a app, não é preciso escrever as
+palavras-passe outra vez. Com os dois telemóveis lado a lado:
+
+1. No **telemóvel novo**, instale a app e, nas boas-vindas, toque em **Receber de outro encarregado**
+   (se a app já estiver configurada: **Definições > Receber de outro encarregado**). Aparece um código QR
+   e um **código de 4 algarismos**.
+2. No **telemóvel que já tem a app**, vá a **Definições > Partilhar com outro encarregado** e confirme
+   com o PIN, padrão ou impressão digital.
+3. Escolha o que partilhar (por omissão, todas as contas e os educandos, com os nomes e cores que deu).
+4. Toque em **Ler o código do outro telemóvel** e aponte para o QR do telemóvel novo (a app pede
+   acesso à câmara só para isto).
+5. Confirme que os **4 algarismos** são iguais nos dois telemóveis e toque em **É igual**. Se forem
+   diferentes, toque em **É diferente** e recomece: nada foi partilhado.
+6. Aparece um segundo código QR. No telemóvel novo, toque em **Ler o código do outro telemóvel**,
+   aponte para ele, confira o resumo e toque em **Configurar este telemóvel**.
+
+O telemóvel novo entra em cada conta para confirmar que funciona. Se alguma falhar (por exemplo, o
+portal pedir uma verificação), adicione-a à mão em **Definições > Adicionar outra conta**.
+
+Bom saber:
+
+- Tudo passa só pelos códigos no ecrã, cifrado, sem internet nem servidores.
+- Os códigos valem 5 minutos e só uma vez; os ecrãs de partilha não deixam tirar capturas.
+- Quem recebe fica com **acesso total** às contas (é a mesma palavra-passe). Partilhe só com o outro
+  encarregado. Se a câmara ou a escola derem credenciais próprias a cada um, é preferível usá-las.
+
 ---
 
 ## 5. Usar a app
