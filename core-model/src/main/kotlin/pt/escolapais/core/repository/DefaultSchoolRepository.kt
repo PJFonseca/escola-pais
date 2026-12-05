@@ -10,6 +10,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import pt.escolapais.core.connector.AbsencesProvider
 import pt.escolapais.core.connector.AgendaProvider
+import pt.escolapais.core.connector.SchoolAccessProvider
+import pt.escolapais.core.connector.CardBalanceProvider
+import pt.escolapais.core.model.SchoolAccessEvent
+import pt.escolapais.core.model.CardAccount
 import pt.escolapais.core.connector.Capability
 import pt.escolapais.core.connector.MealBookingProvider
 import pt.escolapais.core.connector.Credentials
@@ -302,6 +306,13 @@ class DefaultSchoolRepository(
 
     override suspend fun balance(studentId: String) =
         gather<FinanceProvider, Balance>(studentId, Feature.BALANCE) { c, s -> c.balance(s).asList() }
+
+    override suspend fun schoolAccess(studentId: String) =
+        gather<SchoolAccessProvider, SchoolAccessEvent>(studentId, Feature.SCHOOL_ACCESS) { c, s -> c.schoolAccess(s) }
+            .sortedByDescending { it.at }
+
+    override suspend fun cardAccounts(studentId: String) =
+        gather<CardBalanceProvider, CardAccount>(studentId, Feature.CARD_BALANCE) { c, s -> c.cardAccounts(s) }
 
     override suspend fun invoices(studentId: String) =
         gather<FinanceProvider, Invoice>(studentId, Feature.INVOICES) { c, s -> c.invoices(s) }

@@ -17,6 +17,10 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.Grade
+import androidx.compose.material.icons.filled.MeetingRoom
+import androidx.compose.material.icons.outlined.MeetingRoom
+import androidx.compose.material.icons.outlined.Login
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.EventBusy
@@ -125,6 +129,10 @@ fun SchoolScreen(
     LaunchedEffect(wantEvaluations, studentId) {
         if (wantEvaluations) { vm.selectTab(SchoolTab.EVALUATIONS); pt.escolapais.app.DeepLinks.consumeEvaluations() }
     }
+    val wantAccess by pt.escolapais.app.DeepLinks.openAccess.collectAsStateWithLifecycle()
+    LaunchedEffect(wantAccess, studentId) {
+        if (wantAccess) { vm.selectTab(SchoolTab.ACCESS); pt.escolapais.app.DeepLinks.consumeAccess() }
+    }
     LaunchedEffect(refreshTick) { if (refreshTick > 0) vm.refresh() }
     SchoolContent(
         state, vm::selectTab, vm::refresh, onAddAccount, onLink, modifier,
@@ -138,6 +146,7 @@ private fun tabIcon(tab: SchoolTab, selected: Boolean): androidx.compose.ui.grap
     SchoolTab.EVALUATIONS -> if (selected) Icons.Filled.Grade else Icons.Outlined.Grade
     SchoolTab.BEHAVIOR -> if (selected) Icons.Filled.Psychology else Icons.Outlined.Psychology
     SchoolTab.EVENTS -> if (selected) Icons.AutoMirrored.Filled.EventNote else Icons.AutoMirrored.Outlined.EventNote
+    SchoolTab.ACCESS -> if (selected) Icons.Filled.MeetingRoom else Icons.Outlined.MeetingRoom
 }
 
 @Composable
@@ -148,6 +157,7 @@ private fun tabTitle(tab: SchoolTab) = stringResource(
         SchoolTab.EVALUATIONS -> R.string.tab_evaluations
         SchoolTab.BEHAVIOR -> R.string.tab_behavior
         SchoolTab.EVENTS -> R.string.tab_events
+        SchoolTab.ACCESS -> R.string.tab_access
     },
 )
 
@@ -240,7 +250,7 @@ fun SchoolContent(
             LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item("stale") {
                     StaleBanner(
-                        listOf(state.agenda, state.absenceSummary, state.evaluations, state.periodAssessments, state.behavior, state.dates),
+                        listOf(state.agenda, state.absenceSummary, state.evaluations, state.periodAssessments, state.behavior, state.dates, state.access),
                         state.loadedAt, onRefresh,
                     )
                 }
@@ -250,6 +260,7 @@ fun SchoolContent(
                     SchoolTab.EVALUATIONS -> evaluationsTab(state, onRefresh)
                     SchoolTab.BEHAVIOR -> behaviorTab(state, onRefresh)
                     SchoolTab.EVENTS -> eventsTab(state, onRefresh, onOpenDay)
+                    SchoolTab.ACCESS -> accessTab(state, onRefresh)
                 }
             }
             if (showAgenda && awayFromToday) {
@@ -622,6 +633,55 @@ private fun LazyListScope.behaviorTab(state: SchoolUiState, onRefresh: () -> Uni
                         Text(b.description, style = MaterialTheme.typography.bodyLarge)
                         val who = listOfNotNull(b.subject, b.teacher).joinToString(" · ")
                         if (who.isNotBlank()) Text(who, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------- Acessos ----------
+
+private fun LazyListScope.accessTab(state: SchoolUiState, onRefresh: () -> Unit) {
+    if (state.cardAccounts.isNotEmpty()) item("card") {
+        val total = pt.escolapais.core.model.Money(state.cardAccounts.sumOf { it.balanceCents }).format()
+        val text = stringResource(R.string.access_card_balance, total)
+        TodayCard(text, sources = listOf(Source.INOVAR), description = text) {
+            if (state.cardAccounts.size > 1) {
+                state.cardAccounts.forEach {
+                    Text("${it.name}: ${pt.escolapais.core.model.Money(it.balanceCents).format()}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+    item("access") {
+        SectionBody(
+            state.access, "access", onRefresh, unavailableSource = Source.INOVAR,
+            empty = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.access_empty), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.access_empty_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+        ) { events ->
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                events.groupBy { it.at.atZone(pt.escolapais.core.model.SCHOOL_ZONE).toLocalDate() }.toSortedMap(compareByDescending { it }).forEach { (day, list) ->
+                    val lines = list.sortedBy { it.at }
+                    val title = "${day.weekdayLong()}, ${day.formatShort()}"
+                    val lineTexts = lines.map { e ->
+                        stringResource(if (e.kind == pt.escolapais.core.model.AccessKind.IN) R.string.access_in_at else R.string.access_out_at, e.at.localTime().formatTime())
+                    }
+                    TodayCard(title, sources = listOf(Source.INOVAR), description = title + ". " + lineTexts.joinToString(". ")) {
+                        lines.forEachIndexed { i, e ->
+                            val isIn = e.kind == pt.escolapais.core.model.AccessKind.IN
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                androidx.compose.material3.Icon(
+                                    if (isIn) Icons.Outlined.Login else Icons.AutoMirrored.Outlined.Logout, null,
+                                    tint = if (isIn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
+                                )
+                                Text(lineTexts[i] + (e.place?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodyLarge)
+                            }
+                        }
                     }
                 }
             }

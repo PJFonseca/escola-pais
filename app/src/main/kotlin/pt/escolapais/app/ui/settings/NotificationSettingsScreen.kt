@@ -116,6 +116,20 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
         SwitchRow(R.string.notif_pref_payments, null, prefs.payments) { on -> vm.setNotifications { it.copy(payments = on) } }
         SwitchRow(R.string.notif_pref_grades, null, prefs.grades) { on -> vm.setNotifications { it.copy(grades = on) } }
         SwitchRow(R.string.notif_pref_messages, null, prefs.messages) { on -> vm.setNotifications { it.copy(messages = on) } }
+        Text(
+            stringResource(R.string.notif_pref_access_header), style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
+        )
+        Text(
+            stringResource(R.string.notif_pref_access_desc), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        state.students.forEach { st ->
+            SwitchRowText(stringResource(R.string.notif_pref_access_child, st.displayName), null, st.id in prefs.accessStudents) { on ->
+                vm.setNotifications { it.copy(accessStudents = if (on) it.accessStudents + st.id else it.accessStudents - st.id) }
+            }
+        }
+        SwitchRow(R.string.notif_pref_low_balance, R.string.notif_pref_low_balance_desc, prefs.lowBalance) { on -> vm.setNotifications { it.copy(lowBalance = on) } }
     }
 }
 
@@ -127,7 +141,11 @@ private fun leadLabel(minutes: Int): String = when {
 }
 
 @Composable
-private fun SwitchRow(title: Int, detail: Int?, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun SwitchRow(title: Int, detail: Int?, checked: Boolean, onChange: (Boolean) -> Unit) =
+    SwitchRowText(stringResource(title), detail?.let { stringResource(it) }, checked, onChange)
+
+@Composable
+private fun SwitchRowText(title: String, detail: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
@@ -135,8 +153,8 @@ private fun SwitchRow(title: Int, detail: Int?, checked: Boolean, onChange: (Boo
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
-            if (detail != null) Text(stringResource(detail), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = checked, onCheckedChange = null)
     }

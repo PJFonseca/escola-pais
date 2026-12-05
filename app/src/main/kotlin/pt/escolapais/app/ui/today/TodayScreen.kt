@@ -151,6 +151,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.singleStudent(s: Toda
         item("school") { SchoolTodayCard(s, nav, onRefresh) }
         item("tests") { TestsCard(s, nav) }
     }
+    s.lastAccess?.let { a -> item("access") { LastAccessCard(a) } }
     if (s.newGrades.isNotEmpty()) item("grades") { NewGradesCard(s, nav) }
     if (s.has(Capability.ABSENCES)) item("absences") { AbsencesCard(s, nav, onRefresh) }
     if (s.has(Capability.MESSAGES)) item("notices") { NoticesCard(s, nav) }
@@ -430,6 +431,19 @@ private fun AbsencesCard(s: TodaySummary, nav: TodayNav, onRefresh: () -> Unit) 
                 }
             }
         }
+    }
+}
+
+// ---------- Último acesso ----------
+
+@Composable
+private fun LastAccessCard(a: pt.escolapais.core.model.SchoolAccessEvent) {
+    val text = stringResource(
+        if (a.kind == pt.escolapais.core.model.AccessKind.IN) R.string.today_access_in else R.string.today_access_out,
+        a.at.localTime().formatTime(),
+    )
+    TodayCard(stringResource(R.string.tab_access), sources = listOf(Source.INOVAR), description = stringResource(R.string.tab_access) + ". " + text) {
+        Text(text, style = MaterialTheme.typography.bodyLarge)
     }
 }
 

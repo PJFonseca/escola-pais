@@ -69,6 +69,8 @@ data class TodaySummary(
     val invoices: Section<Invoice> = Section.Loading,
     /** Períodos cujas notas saíram nos últimos 7 dias (cartão "Novas avaliações"). */
     val newGrades: List<PeriodAssessment> = emptyList(),
+    /** Último acesso de hoje à escola (SIGE), se houver. */
+    val lastAccess: pt.escolapais.core.model.SchoolAccessEvent? = null,
 ) {
     fun has(c: Capability) = c in capabilities
 
@@ -211,6 +213,11 @@ class TodayViewModel(
                     .filter { it.hasGrades && "${it.kind}|${it.periodId}" in recent }
                 update(id) { it.copy(newGrades = items) }
             }
+        }
+        if (Capability.SCHOOL_ACCESS in caps) launch {
+            val last = repository.schoolAccess(id).items
+                .filter { it.at.atZone(SCHOOL_ZONE).toLocalDate() == today }.maxByOrNull { it.at }
+            update(id) { it.copy(lastAccess = last) }
         }
         if (Capability.FINANCE in caps) launch {
             val r = repository.invoices(id).toSection()

@@ -10,6 +10,8 @@ import pt.escolapais.core.model.AbsenceRecord
 import pt.escolapais.core.model.AbsenceSummary
 import pt.escolapais.core.model.AgendaEvent
 import pt.escolapais.core.model.Balance
+import pt.escolapais.core.model.CardAccount
+import pt.escolapais.core.model.SchoolAccessEvent
 import pt.escolapais.core.model.BehaviorRecord
 import pt.escolapais.core.model.Evaluation
 import pt.escolapais.core.model.PeriodAssessment
@@ -119,6 +121,14 @@ interface SchoolRepository {
     suspend fun messages(studentId: String, since: LocalDate? = null): Aggregate<Message>
     suspend fun balance(studentId: String): Aggregate<Balance>
     suspend fun invoices(studentId: String): Aggregate<Invoice>
+
+    /** Entradas e saídas da escola, mais recentes primeiro. */
+    suspend fun schoolAccess(studentId: String): Aggregate<SchoolAccessEvent> =
+        Aggregate(emptyList(), emptyMap())
+
+    /** Contas do cartão escolar (saldo). */
+    suspend fun cardAccounts(studentId: String): Aggregate<CardAccount> =
+        Aggregate(emptyList(), emptyMap())
 
     // --- Escrita (só por ação explícita do encarregado; nunca em segundo plano) ---
 

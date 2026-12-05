@@ -30,7 +30,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.TemporalAdjusters
 
-enum class SchoolTab { SCHEDULE, EVENTS, ABSENCES, EVALUATIONS, BEHAVIOR }
+enum class SchoolTab { SCHEDULE, EVENTS, ABSENCES, EVALUATIONS, BEHAVIOR, ACCESS }
 
 /** Horário em agenda contínua por dias ou em mês (com marcas nos dias de testes). */
 enum class ScheduleView { AGENDA, MONTH }
@@ -56,6 +56,10 @@ data class SchoolUiState(
     val periodAssessments: Section<PeriodAssessment> = Section.Loading,
     val behavior: Section<BehaviorRecord> = Section.Loading,
     val dates: Section<ImportantDate> = Section.Loading,
+    /** Entradas e saídas da escola (SIGE), mais recentes primeiro. */
+    val access: Section<pt.escolapais.core.model.SchoolAccessEvent> = Section.Loading,
+    /** Contas do cartão (saldo); vazio se indisponível. */
+    val cardAccounts: List<pt.escolapais.core.model.CardAccount> = emptyList(),
     val isRefreshing: Boolean = false,
     val loadedAt: Instant? = null,
 ) {
@@ -124,6 +128,7 @@ class SchoolViewModel(
             SchoolTab.EVALUATIONS -> s.evaluations !is Section.Loading
             SchoolTab.BEHAVIOR -> s.behavior !is Section.Loading
             SchoolTab.EVENTS -> s.dates !is Section.Loading && s.agenda !is Section.Loading
+            SchoolTab.ACCESS -> s.access !is Section.Loading
         }
         if (loaded && !force) return
         viewModelScope.launch {
@@ -146,6 +151,11 @@ class SchoolViewModel(
                 SchoolTab.BEHAVIOR -> {
                     val r = repository.behavior(id).toSection()
                     _state.update { it.copy(behavior = it.behavior.refreshedWith(r)) }
+                }
+                SchoolTab.ACCESS -> {
+                    val r = repository.schoolAccess(id).toSection()
+                    val card = repository.cardAccounts(id).items
+                    _state.update { it.copy(access = it.access.refreshedWith(r), cardAccounts = card) }
                 }
                 SchoolTab.EVENTS -> {
                     val a = repository.agendaYear(id).toSection()

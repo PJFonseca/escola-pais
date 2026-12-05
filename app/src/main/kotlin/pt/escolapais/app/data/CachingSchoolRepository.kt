@@ -19,6 +19,8 @@ import pt.escolapais.core.model.AbsenceRecord
 import pt.escolapais.core.model.AbsenceSummary
 import pt.escolapais.core.model.AgendaEvent
 import pt.escolapais.core.model.Balance
+import pt.escolapais.core.model.CardAccount
+import pt.escolapais.core.model.SchoolAccessEvent
 import pt.escolapais.core.model.BehaviorRecord
 import pt.escolapais.core.model.Evaluation
 import pt.escolapais.core.model.PeriodAssessment
@@ -195,6 +197,14 @@ class CachingSchoolRepository(
     override suspend fun balance(studentId: String) =
         cached("balance", studentId, "", Balance.serializer(), { it.source }) { delegate.balance(studentId) }
 
+    override suspend fun schoolAccess(studentId: String) =
+        cached("access", studentId, "", SchoolAccessEvent.serializer(), { it.source }, { l -> l.sortedByDescending { it.at } }, ttl = ACCESS_TTL_MILLIS) {
+            delegate.schoolAccess(studentId)
+        }
+
+    override suspend fun cardAccounts(studentId: String) =
+        cached("cardAcc", studentId, "", CardAccount.serializer(), { it.source }, ttl = ACCESS_TTL_MILLIS) { delegate.cardAccounts(studentId) }
+
     override suspend fun invoices(studentId: String) =
         cached("invoices", studentId, "", Invoice.serializer(), { it.source }, { l -> l.sortedByDescending { it.issueDate } }) {
             delegate.invoices(studentId)
@@ -295,6 +305,8 @@ class CachingSchoolRepository(
 
     private companion object {
         /** Prazo da cache da agenda anual (grande): poucas atualizações por dia. */
+        /** Acessos e saldo do cartão: prazo curto (as entradas/saídas mudam várias vezes ao dia). */
+        const val ACCESS_TTL_MILLIS = 5 * 60_000L
         const val YEAR_TTL_MILLIS = 6 * 3_600_000L
     }
 }

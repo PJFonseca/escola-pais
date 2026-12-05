@@ -302,4 +302,34 @@ class GradesNotificationTest {
         assertTrue(NotificationPlanner.recentGrades(out.seen, "s1", day.plusDays(7)).isEmpty())
         assertTrue(NotificationPlanner.recentGrades(out.seen, "s2", day).isEmpty())
     }
+
+    private fun access(h: Int, m: Int, kind: pt.escolapais.core.model.AccessKind) = pt.escolapais.core.model.SchoolAccessEvent(
+        Source.INOVAR, day.atTime(h, m).atZone(SCHOOL_ZONE).toInstant(), kind,
+    )
+
+    @Test fun `access notifies only new events after silent baseline and only when enabled`() {
+        val on = prefs.copy(accessStudents = setOf("s1"))
+        val IN = pt.escolapais.core.model.AccessKind.IN
+        val OUT = pt.escolapais.core.model.AccessKind.OUT
+        val base = NotificationPlanner.plan(listOf(StudentData(ana, access = listOf(access(8, 12, IN)))), on, day.atTime(9, 0), emptySet())
+        assertTrue(base.drafts.isEmpty())
+        val next = NotificationPlanner.plan(
+            listOf(StudentData(ana, access = listOf(access(8, 12, IN), access(13, 20, OUT)))), on, day.atTime(14, 0), base.seen,
+        )
+        val d = next.drafts.single()
+        assertEquals(NotifKind.ACCESS_OUT, d.kind)
+        assertEquals("13:20", d.detail)
+        val off = NotificationPlanner.plan(listOf(StudentData(ana, access = listOf(access(13, 20, OUT)))), prefs, day.atTime(14, 0), base.seen)
+        assertTrue(off.drafts.isEmpty())
+    }
+
+    @Test fun `low balance notifies once and re-arms`() {
+        val on = prefs.copy(lowBalance = true)
+        fun acc(c: Long) = listOf(pt.escolapais.core.model.CardAccount(Source.INOVAR, "Normal", c))
+        val low = NotificationPlanner.plan(listOf(StudentData(ana, cardAccounts = acc(250))), on, day.atTime(9, 0), emptySet())
+        assertEquals(NotifKind.LOW_BALANCE, low.drafts.single().kind)
+        assertTrue(NotificationPlanner.plan(listOf(StudentData(ana, cardAccounts = acc(200))), on, day.atTime(9, 0), low.seen).drafts.isEmpty())
+        val ok = NotificationPlanner.plan(listOf(StudentData(ana, cardAccounts = acc(900))), on, day.atTime(9, 0), low.seen)
+        assertEquals(1, NotificationPlanner.plan(listOf(StudentData(ana, cardAccounts = acc(100))), on, day.atTime(9, 0), ok.seen).drafts.size)
+    }
 }

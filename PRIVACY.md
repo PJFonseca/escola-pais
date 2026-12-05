@@ -18,6 +18,7 @@ qualquer pessoa ligada a ele. Tudo fica no seu telemóvel.
 - **Dados escolares e de refeições** que as plataformas mostram: horário, faltas, sumários,
   avaliações, avisos, refeições, ementas, saldo e faturas. Ficam numa cache no telemóvel,
   para a app funcionar sem ligação e abrir mais depressa.
+- **Entradas e saídas da escola e saldo do cartão**: a app lê do backend do Inovar/SIGE (com o mesmo login do Inovar, sem número de cartão nem PIN) as horas a que o educando entrou e saiu da escola e o saldo do cartão de refeições. Ficam só no telemóvel (cache e registo de avisos vistos), nunca em servidores do projeto.
 - **Lista de educandos** e a sua associação entre plataformas.
 - **Preferências** de avisos e de aspeto, e o registo dos avisos já vistos, para não repetir notificações.
 
@@ -26,7 +27,8 @@ qualquer pessoa ligada a ele. Tudo fica no seu telemóvel.
 A app liga-se **diretamente** do seu telemóvel aos portais que escolheu:
 
 - o portal SIGA da sua câmara municipal;
-- o portal Inovar Consulta do seu agrupamento.
+- o portal Inovar Consulta do seu agrupamento;
+- o serviço «schoolapp» do Inovar e o servidor SIGE da escola (entradas/saídas e saldo do cartão), com o mesmo login do Inovar.
 
 Os pedidos são os mesmos que faria no navegador, com as suas credenciais. A app identifica-se
 com um cabeçalho `User-Agent` próprio (`escola-pais/<versão> (+https://github.com/PJFonseca/escola-pais)`).

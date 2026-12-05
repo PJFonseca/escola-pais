@@ -157,7 +157,8 @@ fun MainShell(
         val target = link.studentId?.takeIf { id -> selection.students.any { it.id == id } }
         if (target != null && selection.selected?.id != target) selectionVm.select(target)
         if (link.tab == pt.escolapais.app.DeepLinks.TAB_EVALUATIONS) pt.escolapais.app.DeepLinks.requestEvaluations()
-        val route = if (link.tab == pt.escolapais.app.DeepLinks.TAB_EVALUATIONS) MainTab.SCHOOL.route else link.tab
+        if (link.tab == pt.escolapais.app.DeepLinks.TAB_ACCESS) pt.escolapais.app.DeepLinks.requestAccess()
+        val route = if (link.tab == pt.escolapais.app.DeepLinks.TAB_EVALUATIONS || link.tab == pt.escolapais.app.DeepLinks.TAB_ACCESS) MainTab.SCHOOL.route else link.tab
         MainTab.entries.firstOrNull { it.route == route }?.let { runCatching { go(it) } }
         pt.escolapais.app.DeepLinks.consumeTab()
     }

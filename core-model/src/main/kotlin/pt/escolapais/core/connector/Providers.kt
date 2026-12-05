@@ -1,6 +1,8 @@
 package pt.escolapais.core.connector
 
 import pt.escolapais.core.model.AbsenceRecord
+import pt.escolapais.core.model.CardAccount
+import pt.escolapais.core.model.SchoolAccessEvent
 import pt.escolapais.core.model.AbsenceSummary
 import pt.escolapais.core.model.AgendaEvent
 import pt.escolapais.core.model.Balance
@@ -125,4 +127,15 @@ interface FinanceProvider : SchoolConnector {
 
     /** Faturas do ano letivo atual, mais recentes primeiro (com referências de pagamento em aberto quando houver). */
     suspend fun invoices(student: PlatformStudent): ConnectorResult<List<Invoice>>
+}
+
+/** Entradas e saídas da escola (Inovar -> SIGE `magic/Acessos/ByUtilizadorID`). */
+interface SchoolAccessProvider : SchoolConnector {
+    /** Acessos recentes (mais recentes primeiro). `NotAvailableAtSchool(SCHOOL_ACCESS)` se a escola não tiver o SIGE. */
+    suspend fun schoolAccess(student: PlatformStudent): ConnectorResult<List<SchoolAccessEvent>>
+}
+
+/** Saldo do cartão de refeições (SIGE `magic/Utilizador/GetContasByUtilizadorID`). */
+interface CardBalanceProvider : SchoolConnector {
+    suspend fun cardAccounts(student: PlatformStudent): ConnectorResult<List<CardAccount>>
 }

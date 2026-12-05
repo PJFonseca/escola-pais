@@ -54,6 +54,12 @@ enum class Capability {
 
     /** Marcar/desmarcar refeições (escrita no sistema da câmara; ver [MealBookingProvider]). */
     MEAL_BOOKING,
+
+    /** Entradas e saídas da escola ([SchoolAccessProvider]). */
+    SCHOOL_ACCESS,
+
+    /** Saldo do cartão escolar ([CardBalanceProvider]). */
+    CARD_BALANCE,
 }
 
 /** Capacidades implementadas por este conector (derivadas das interfaces). */
@@ -69,4 +75,6 @@ val SchoolConnector.capabilities: Set<Capability>
         if (this@capabilities is SchoolInfoProvider) add(Capability.SCHOOL_INFO)
         if (this@capabilities is MessagesProvider) add(Capability.MESSAGES)
         if (this@capabilities is FinanceProvider) add(Capability.FINANCE)
+        if (this@capabilities is SchoolAccessProvider) add(Capability.SCHOOL_ACCESS)
+        if (this@capabilities is CardBalanceProvider) add(Capability.CARD_BALANCE)
     }

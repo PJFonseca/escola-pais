@@ -18,6 +18,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import pt.escolapais.core.connector.AbsencesProvider
+import pt.escolapais.core.connector.CardBalanceProvider
+import pt.escolapais.core.connector.SchoolAccessProvider
+import pt.escolapais.core.model.CardAccount
+import pt.escolapais.core.model.SchoolAccessEvent
 import pt.escolapais.core.connector.AgendaProvider
 import pt.escolapais.core.connector.ConnectorEnvironment
 import pt.escolapais.core.connector.Credentials
@@ -66,7 +70,24 @@ class InovarConnector(
     private val env: ConnectorEnvironment,
     private val baseUrl: HttpUrl,
     private val client: OkHttpClient = OkHttpClient(),
-) : AgendaProvider, AbsencesProvider, EvaluationsProvider, PeriodAssessmentsProvider, SchoolInfoProvider, MessagesProvider {
+    /** Backends do schoolapp/SIGE (entradas/saídas e saldo). Testes: URLs do MockWebServer. */
+    identityUrl: HttpUrl = SigeSchoolAppClient.DEFAULT_IDENTITY_URL.toHttpUrl(),
+    fallbackSchoolAppUrl: HttpUrl = SigeSchoolAppClient.DEFAULT_SCHOOLAPP_URL.toHttpUrl(),
+) : AgendaProvider, AbsencesProvider, EvaluationsProvider, PeriodAssessmentsProvider, SchoolInfoProvider, MessagesProvider,
+    SchoolAccessProvider, CardBalanceProvider {
+
+    private val sige = SigeSchoolAppClient(env, client, identityUrl, fallbackSchoolAppUrl, baseUrl.host.substringBefore('.'))
+
+    /** Entradas/saídas via SIGE (login Inovar -> schoolapp). Sem SIGE nesta escola = `NotAvailableAtSchool(SCHOOL_ACCESS)`. */
+    override suspend fun schoolAccess(student: PlatformStudent): ConnectorResult<List<SchoolAccessEvent>> = io {
+        requireOwn(student)
+        sige.access(student, credentials ?: throw ConnectorException(ConnectorError.SessionExpired()))
+    }
+
+    override suspend fun cardAccounts(student: PlatformStudent): ConnectorResult<List<CardAccount>> = io {
+        requireOwn(student)
+        sige.accounts(student, credentials ?: throw ConnectorException(ConnectorError.SessionExpired()))
+    }
 
     override val source: Source = Source.INOVAR
 

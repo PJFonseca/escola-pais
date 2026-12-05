@@ -160,7 +160,7 @@ class FakeSchoolRepository(
             when (src) {
                 Source.SIGA -> listOf(Capability.MEALS, Capability.MEAL_BOOKING, Capability.MENUS, Capability.MESSAGES, Capability.FINANCE)
                 Source.INOVAR -> listOf(
-                    Capability.AGENDA, Capability.ABSENCES, Capability.EVALUATIONS, Capability.PERIOD_ASSESSMENTS, Capability.SCHOOL_INFO, Capability.MESSAGES,
+                    Capability.AGENDA, Capability.ABSENCES, Capability.EVALUATIONS, Capability.PERIOD_ASSESSMENTS, Capability.SCHOOL_INFO, Capability.MESSAGES, Capability.SCHOOL_ACCESS, Capability.CARD_BALANCE,
                 )
             }
         }
@@ -305,6 +305,22 @@ class FakeSchoolRepository(
     override suspend fun balance(studentId: String): Aggregate<Balance> =
         aggregate(studentId, Feature.BALANCE, Source.SIGA) {
             listOf(Balance(Source.SIGA, Money.ofEuros("12.40"), available = Money.ofEuros("12.40"), hasWallet = true))
+        }
+
+    override suspend fun schoolAccess(studentId: String): Aggregate<pt.escolapais.core.model.SchoolAccessEvent> =
+        aggregate(studentId, Feature.SCHOOL_ACCESS, Source.INOVAR) {
+            val d = today
+            fun at(day: LocalDate, h: Int, m: Int) = day.atTime(h, m).atZone(pt.escolapais.core.model.SCHOOL_ZONE).toInstant()
+            listOf(
+                pt.escolapais.core.model.SchoolAccessEvent(Source.INOVAR, at(d, 8, 12), pt.escolapais.core.model.AccessKind.IN),
+                pt.escolapais.core.model.SchoolAccessEvent(Source.INOVAR, at(d.minusDays(1), 8, 5), pt.escolapais.core.model.AccessKind.IN),
+                pt.escolapais.core.model.SchoolAccessEvent(Source.INOVAR, at(d.minusDays(1), 13, 20), pt.escolapais.core.model.AccessKind.OUT),
+            )
+        }
+
+    override suspend fun cardAccounts(studentId: String): Aggregate<pt.escolapais.core.model.CardAccount> =
+        aggregate(studentId, Feature.CARD_BALANCE, Source.INOVAR) {
+            listOf(pt.escolapais.core.model.CardAccount(Source.INOVAR, "Normal", 437))
         }
 
     override suspend fun invoices(studentId: String): Aggregate<Invoice> =

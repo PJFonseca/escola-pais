@@ -46,6 +46,15 @@ object DeepLinks {
     /** Tab de [tabIntent] que abre Escola > Avaliações. */
     const val TAB_EVALUATIONS = "school/evaluations"
 
+    /** Tab de [tabIntent] que abre Escola > Acessos. */
+    const val TAB_ACCESS = "school/access"
+
+    private val _access = MutableStateFlow(false)
+    /** Pedido para o ecrã Escola abrir o separador Acessos. */
+    val openAccess: StateFlow<Boolean> = _access.asStateFlow()
+    fun requestAccess() { _access.value = true }
+    fun consumeAccess() { _access.value = false }
+
     private val _evaluations = MutableStateFlow(false)
     /** Pedido para o ecrã Escola abrir o separador Avaliações. */
     val openEvaluations: StateFlow<Boolean> = _evaluations.asStateFlow()
