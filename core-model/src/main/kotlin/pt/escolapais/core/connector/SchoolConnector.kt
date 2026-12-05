@@ -50,7 +50,7 @@ interface SchoolConnector {
 
 /** Capacidades possíveis de um conector (para menus/UI). */
 enum class Capability {
-    MEALS, MENUS, AGENDA, ABSENCES, EVALUATIONS, SCHOOL_INFO, MESSAGES, FINANCE,
+    MEALS, MENUS, AGENDA, ABSENCES, EVALUATIONS, PERIOD_ASSESSMENTS, SCHOOL_INFO, MESSAGES, FINANCE,
 
     /** Marcar/desmarcar refeições (escrita no sistema da câmara; ver [MealBookingProvider]). */
     MEAL_BOOKING,
@@ -65,6 +65,7 @@ val SchoolConnector.capabilities: Set<Capability>
         if (this@capabilities is AgendaProvider) add(Capability.AGENDA)
         if (this@capabilities is AbsencesProvider) add(Capability.ABSENCES)
         if (this@capabilities is EvaluationsProvider) add(Capability.EVALUATIONS)
+        if (this@capabilities is PeriodAssessmentsProvider) add(Capability.PERIOD_ASSESSMENTS)
         if (this@capabilities is SchoolInfoProvider) add(Capability.SCHOOL_INFO)
         if (this@capabilities is MessagesProvider) add(Capability.MESSAGES)
         if (this@capabilities is FinanceProvider) add(Capability.FINANCE)

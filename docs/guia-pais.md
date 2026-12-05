@@ -145,7 +145,7 @@ A parte de baixo do ecrã tem cinco separadores:
 |---|---|
 | **Hoje** | Resumo de cada educando: horário do dia, almoço marcado, ementa, faltas, sumários e avisos. |
 | **Refeições** | Calendário do mês, com os dias de almoço marcados, preços e prazos. |
-| **Escola** | Horário do ano letivo (semana ou mês; ao fim de semana abre na semana seguinte), faltas, sumários, avaliações, comportamento e datas. |
+| **Escola** | Horário do ano letivo (semana ou mês; ao fim de semana abre na semana seguinte), faltas, sumários, avaliações (intercalares e de fim de período, por período, mais recentes primeiro; o resumo do ano fica por baixo), comportamento e datas. Os separadores têm só ícones: prima longamente um ícone para ver o nome. |
 | **Finanças** | Saldo, faturas e formas de pagamento (referência Multibanco). |
 | **Mensagens** | Avisos da escola e notificações da câmara, numa só lista. |
 
@@ -185,6 +185,7 @@ A app pode avisá-lo de:
 - almoço marcado (com lembrete antes da hora-limite para desmarcar);
 - testes do dia seguinte;
 - novas faltas;
+- avaliações intercalares ou de fim de período que acabam de sair (ao tocar abre Escola > Avaliações; também aparece um cartão "Novas avaliações" no Hoje durante cerca de 7 dias);
 - faturas a vencer ou em atraso;
 - novas mensagens da escola e da câmara (ao tocar abre a mensagem; na primeira vez que a app lê, as antigas não geram avisos);
 - novas referências Multibanco. Se a referência foi emitida hoje, o aviso lembra que normalmente só é possível pagar a partir de amanhã; na manhã seguinte a app avisa que já pode pagar (se ainda estiver por pagar) e volta a lembrar dois dias antes do prazo.

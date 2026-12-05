@@ -257,3 +257,49 @@ class QuietHoursBoundaryTest {
         kotlin.test.assertFalse(q(java.time.LocalTime.of(7, 30)))
     }
 }
+
+class GradesNotificationTest {
+    private val ana = Student("s1", "Maria", listOf(PlatformStudent(Source.INOVAR, "inovar:x", "1", "Maria Exemplo")))
+    private val day = LocalDate.of(2026, 12, 8)
+    private val now = day.atTime(9, 0)
+    private val prefs = NotificationPrefs()
+
+    private fun period(id: String, graded: Boolean, kind: pt.escolapais.core.model.AssessmentKind = pt.escolapais.core.model.AssessmentKind.INTERCALAR) =
+        pt.escolapais.core.model.PeriodAssessment(
+            Source.INOVAR, id, "1.ª Intercalar (1.º Semestre)", kind, 1,
+            listOf(pt.escolapais.core.model.SubjectGrade("Português", if (graded) "B" else null, if (graded) "Bom" else null)),
+        )
+
+    private fun plan(periods: List<pt.escolapais.core.model.PeriodAssessment>, seen: Set<String>, p: NotificationPrefs = prefs) =
+        NotificationPlanner.plan(listOf(StudentData(ana, periods = periods)), p, now, seen)
+
+    @Test
+    fun `primeira leitura e silenciosa, depois avisa quando um periodo passa a ter notas`() {
+        val first = plan(listOf(period("379", true)), emptySet())
+        assertTrue(first.drafts.isEmpty())
+        assertTrue(plan(listOf(period("379", true)), first.seen).drafts.isEmpty())
+
+        val base = plan(listOf(period("379", false)), emptySet())
+        val out = plan(listOf(period("379", true)), base.seen)
+        assertEquals(1, out.drafts.size)
+        assertEquals(NotifKind.NEW_GRADES_INTERCALAR, out.drafts[0].kind)
+        assertEquals("1.ª Intercalar (1.º Semestre)", out.drafts[0].detail)
+        assertEquals("s1", out.drafts[0].studentId)
+        // não repete
+        assertTrue(plan(listOf(period("379", true)), out.seen).drafts.isEmpty())
+        // período novo já com notas
+        val finalOut = plan(listOf(period("379", true), period("391", true, pt.escolapais.core.model.AssessmentKind.FINAL)), out.seen)
+        assertEquals(listOf(NotifKind.NEW_GRADES_FINAL), finalOut.drafts.map { it.kind })
+    }
+
+    @Test
+    fun `registo para o cartao do Hoje dura 7 dias e funciona com avisos desligados`() {
+        val base = plan(listOf(period("379", false)), emptySet(), prefs.copy(grades = false))
+        val out = plan(listOf(period("379", true)), base.seen, prefs.copy(grades = false))
+        assertTrue(out.drafts.isEmpty())
+        assertEquals(setOf("INTERCALAR|379"), NotificationPlanner.recentGrades(out.seen, "s1", day))
+        assertEquals(setOf("INTERCALAR|379"), NotificationPlanner.recentGrades(out.seen, "s1", day.plusDays(6)))
+        assertTrue(NotificationPlanner.recentGrades(out.seen, "s1", day.plusDays(7)).isEmpty())
+        assertTrue(NotificationPlanner.recentGrades(out.seen, "s2", day).isEmpty())
+    }
+}

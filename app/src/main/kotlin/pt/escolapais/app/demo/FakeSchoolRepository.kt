@@ -160,7 +160,7 @@ class FakeSchoolRepository(
             when (src) {
                 Source.SIGA -> listOf(Capability.MEALS, Capability.MEAL_BOOKING, Capability.MENUS, Capability.MESSAGES, Capability.FINANCE)
                 Source.INOVAR -> listOf(
-                    Capability.AGENDA, Capability.ABSENCES, Capability.EVALUATIONS, Capability.SCHOOL_INFO, Capability.MESSAGES,
+                    Capability.AGENDA, Capability.ABSENCES, Capability.EVALUATIONS, Capability.PERIOD_ASSESSMENTS, Capability.SCHOOL_INFO, Capability.MESSAGES,
                 )
             }
         }
@@ -231,6 +231,25 @@ class FakeSchoolRepository(
                 Evaluation(Source.INOVAR, "Português", listOf(Grade("P1", "4"), Grade("P2", "4"))),
                 Evaluation(Source.INOVAR, "Matemática", listOf(Grade("P1", "3"), Grade("P2", "4"))),
                 Evaluation(Source.INOVAR, "Ciências Naturais", listOf(Grade("P1", "5"))),
+            )
+        }
+
+    override suspend fun periodAssessments(studentId: String): Aggregate<pt.escolapais.core.model.PeriodAssessment> =
+        aggregate(studentId, Feature.PERIOD_ASSESSMENTS, Source.INOVAR) {
+            listOf(
+                pt.escolapais.core.model.PeriodAssessment(
+                    Source.INOVAR, "379", "1.ª Intercalar (1.º Semestre)", pt.escolapais.core.model.AssessmentKind.INTERCALAR, 1,
+                    grades = listOf(
+                        pt.escolapais.core.model.SubjectGrade("Português", "B", "Bom", "Participa com interesse nas aulas."),
+                        pt.escolapais.core.model.SubjectGrade("Matemática", "S", "Suficiente"),
+                        pt.escolapais.core.model.SubjectGrade("Ciências Naturais", "MB", "Muito Bom"),
+                        pt.escolapais.core.model.SubjectGrade("Inglês", "I", "Insuficiente", "Precisa de estudar o vocabulário."),
+                    ),
+                ),
+                pt.escolapais.core.model.PeriodAssessment(
+                    Source.INOVAR, "391", "1.º Semestre", pt.escolapais.core.model.AssessmentKind.FINAL, 1,
+                    grades = listOf(pt.escolapais.core.model.SubjectGrade("Português")),
+                ),
             )
         }
 

@@ -28,6 +28,7 @@ class Notifier(private val context: Context) {
                 channel(NotifChannel.TESTS, R.string.channel_tests, R.string.channel_tests_desc, NotificationManager.IMPORTANCE_DEFAULT),
                 channel(NotifChannel.ABSENCES, R.string.channel_absences, R.string.channel_absences_desc, NotificationManager.IMPORTANCE_DEFAULT),
                 channel(NotifChannel.PAYMENTS, R.string.channel_payments, R.string.channel_payments_desc, NotificationManager.IMPORTANCE_DEFAULT),
+                channel(NotifChannel.GRADES, R.string.channel_grades, R.string.channel_grades_desc, NotificationManager.IMPORTANCE_DEFAULT),
                 channel(NotifChannel.NOTICES, R.string.channel_notices, R.string.channel_notices_desc, NotificationManager.IMPORTANCE_LOW),
                 channel(NotifChannel.ACCOUNT, R.string.channel_account, R.string.channel_account_desc, NotificationManager.IMPORTANCE_DEFAULT),
                 channel(NotifChannel.UPDATES, R.string.channel_updates, R.string.channel_updates_desc, NotificationManager.IMPORTANCE_LOW),
@@ -48,6 +49,8 @@ class Notifier(private val context: Context) {
             draft.kind == NotifKind.NEW_MESSAGES -> pt.escolapais.app.DeepLinks.messageIntent(app, draft.messageKey)
             draft.kind == NotifKind.NEW_REFERENCE || draft.kind == NotifKind.REFERENCE_READY || draft.kind == NotifKind.NEW_INVOICE ||
                 draft.kind == NotifKind.INVOICE_DUE -> pt.escolapais.app.DeepLinks.tabIntent(app, "finance", draft.studentId)
+            draft.kind == NotifKind.NEW_GRADES_INTERCALAR || draft.kind == NotifKind.NEW_GRADES_FINAL ->
+                pt.escolapais.app.DeepLinks.tabIntent(app, pt.escolapais.app.DeepLinks.TAB_EVALUATIONS, draft.studentId)
             else -> Intent(app, MainActivity::class.java)
         }
         val open = PendingIntent.getActivity(
@@ -131,6 +134,11 @@ class Notifier(private val context: Context) {
                     app.getString(R.string.notif_due_text, name, d.date?.formatShort().orEmpty())
             }
             NotifKind.NEW_MESSAGES -> r.getQuantityString(R.plurals.notif_messages_title, d.count, d.count) to name
+            NotifKind.NEW_GRADES_INTERCALAR, NotifKind.NEW_GRADES_FINAL -> {
+                val period = d.detail.orEmpty().substringAfter('(', d.detail.orEmpty()).substringBefore(')')
+                app.getString(if (d.kind == NotifKind.NEW_GRADES_FINAL) R.string.notif_grades_final_title else R.string.notif_grades_intercalar_title, name, period) to
+                    d.detail.orEmpty()
+            }
             NotifKind.ACCOUNT_AUTH -> app.getString(R.string.notif_account_auth_title, source()) to app.getString(R.string.notif_account_auth_text)
             NotifKind.ACCOUNT_CAPTCHA -> app.getString(R.string.notif_account_captcha_title) to app.getString(R.string.notif_account_captcha_text, source())
             NotifKind.ACCOUNT_ACTION -> app.getString(R.string.notif_account_action_title, source()) to app.getString(R.string.notif_account_action_text)

@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.Grade
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Payments
@@ -75,6 +76,7 @@ import pt.escolapais.core.model.Source
 data class TodayNav(
     val onOpenMeals: () -> Unit = {},
     val onOpenSchool: () -> Unit = {},
+    val onOpenEvaluations: () -> Unit = {},
     val onOpenFinance: () -> Unit = {},
     val onOpenMessages: () -> Unit = {},
     val onSelectStudent: (String) -> Unit = {},
@@ -91,7 +93,7 @@ fun TodayScreen(
     nav: TodayNav,
     modifier: Modifier = Modifier,
 ) {
-    val vm = appViewModel { TodayViewModel(it.repository, it.clock) }
+    val vm = appViewModel { TodayViewModel(it.repository, it.clock, it::seenKeys) }
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(targets) { vm.load(targets) }
     LaunchedEffect(refreshTick) { if (refreshTick > 0) vm.refresh() }
@@ -149,6 +151,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.singleStudent(s: Toda
         item("school") { SchoolTodayCard(s, nav, onRefresh) }
         item("tests") { TestsCard(s, nav) }
     }
+    if (s.newGrades.isNotEmpty()) item("grades") { NewGradesCard(s, nav) }
     if (s.has(Capability.ABSENCES)) item("absences") { AbsencesCard(s, nav, onRefresh) }
     if (s.has(Capability.MESSAGES)) item("notices") { NoticesCard(s, nav) }
     gapInvite(s, nav, Source.SIGA, Capability.MEALS, R.string.invite_siga_today, R.string.not_linked_siga_today)
@@ -329,7 +332,7 @@ fun ScheduleRow(l: ScheduleLine, showEnd: Boolean = false, modifier: Modifier = 
         Text(
             l.start.localTime().formatTime(),
             style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.widthIn(min = 48.dp),
+            modifier = Modifier.widthIn(min = 48.dp), maxLines = 1, softWrap = false,
         )
         Column(Modifier.weight(1f)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -367,6 +370,27 @@ private fun TestsCard(s: TodaySummary, nav: TodayNav) {
                     ToneIcon(Icons.Outlined.Quiz, Tone.Info)
                     Text("$day · $subject", style = MaterialTheme.typography.bodyLarge)
                 }
+            }
+        }
+    }
+}
+
+// ---------- Novas avaliações ----------
+
+@Composable
+private fun NewGradesCard(s: TodaySummary, nav: TodayNav) {
+    val title = stringResource(R.string.today_new_grades)
+    val lines = s.newGrades.map { p ->
+        stringResource(if (p.kind == pt.escolapais.core.model.AssessmentKind.FINAL) R.string.today_new_grades_final else R.string.today_new_grades_intercalar, p.periodName)
+    }
+    TodayCard(
+        title, tone = Tone.Info, sources = listOf(Source.INOVAR),
+        description = title + ". " + lines.joinToString(". "), onClick = nav.onOpenEvaluations,
+    ) {
+        lines.forEach { l ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                ToneIcon(Icons.Outlined.Grade, Tone.Info)
+                Text(l, style = MaterialTheme.typography.bodyLarge)
             }
         }
     }

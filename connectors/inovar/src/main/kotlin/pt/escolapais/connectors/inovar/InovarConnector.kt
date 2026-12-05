@@ -22,6 +22,9 @@ import pt.escolapais.core.connector.AgendaProvider
 import pt.escolapais.core.connector.ConnectorEnvironment
 import pt.escolapais.core.connector.Credentials
 import pt.escolapais.core.connector.EvaluationsProvider
+import pt.escolapais.core.connector.PeriodAssessmentsProvider
+import pt.escolapais.core.model.AssessmentKind
+import pt.escolapais.core.model.PeriodAssessment
 import pt.escolapais.core.connector.LoginInfo
 import pt.escolapais.core.connector.MessagesProvider
 import pt.escolapais.core.connector.SchoolInfoProvider
@@ -63,7 +66,7 @@ class InovarConnector(
     private val env: ConnectorEnvironment,
     private val baseUrl: HttpUrl,
     private val client: OkHttpClient = OkHttpClient(),
-) : AgendaProvider, AbsencesProvider, EvaluationsProvider, SchoolInfoProvider, MessagesProvider {
+) : AgendaProvider, AbsencesProvider, EvaluationsProvider, PeriodAssessmentsProvider, SchoolInfoProvider, MessagesProvider {
 
     override val source: Source = Source.INOVAR
 
@@ -230,6 +233,37 @@ class InovarConnector(
 
     override suspend fun evaluations(student: PlatformStudent): ConnectorResult<List<Evaluation>> =
         io { mapEvaluations(forEnrollment(student, Feature.EVALUATIONS) { m, t -> "avaliacao/global/$m/$t" }) }
+
+    /**
+     * Avaliações intercalares e de fim de período: lista os períodos de cada tipo (`turmas/config/periodosPrincipais`) e lê
+     * a síntese de cada um. Se a escola desativar um dos tipos, devolve só o outro; se desativar ambos,
+     * `NotAvailableAtSchool(PERIOD_ASSESSMENTS)`. Sem turma conhecida devolve lista vazia.
+     */
+    override suspend fun periodAssessments(student: PlatformStudent): ConnectorResult<List<PeriodAssessment>> = io {
+        requireOwn(student)
+        val m = student.attributes[PlatformStudent.Keys.INOVAR_ENROLLMENT_ID]
+        val t = student.attributes[PlatformStudent.Keys.INOVAR_TEACHING_TYPE]
+        val turma = student.attributes[PlatformStudent.Keys.INOVAR_CLASS_ID]
+        if (m == null || t == null) throw ConnectorException(ConnectorError.Unexpected("Inovar: educando sem matrícula"))
+        if (turma == null) return@io emptyList()
+        val feature = Feature.PERIOD_ASSESSMENTS
+        var unavailable = 0
+        val out = mutableListOf<PeriodAssessment>()
+        for (kind in AssessmentKind.entries) {
+            val flag = kind == AssessmentKind.INTERCALAR
+            try {
+                val periods = mapPeriods(authedGet("turmas/config/periodosPrincipais/$turma/$flag/$t", feature))
+                for (p in periods) {
+                    val body = authedGet("sintese/$m/$turma/$t/${p.id}/$flag", feature)
+                    out += mapPeriodAssessment(body, p, kind)
+                }
+            } catch (e: ConnectorException) {
+                if (e.error is ConnectorError.NotAvailableAtSchool) unavailable++ else throw e
+            }
+        }
+        if (unavailable == AssessmentKind.entries.size) throw ConnectorException(ConnectorError.NotAvailableAtSchool(feature))
+        out
+    }
 
     override suspend fun behavior(student: PlatformStudent): ConnectorResult<List<BehaviorRecord>> =
         io { mapBehavior(forEnrollment(student, Feature.BEHAVIOR) { m, t -> "comportamento/$m/$t" }) }

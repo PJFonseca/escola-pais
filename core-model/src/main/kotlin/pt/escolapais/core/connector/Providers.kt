@@ -10,6 +10,7 @@ import pt.escolapais.core.model.ImportantDate
 import pt.escolapais.core.model.Invoice
 import pt.escolapais.core.model.Meal
 import pt.escolapais.core.model.MenuDocument
+import pt.escolapais.core.model.PeriodAssessment
 import pt.escolapais.core.model.Message
 import pt.escolapais.core.model.PlatformStudent
 import pt.escolapais.core.result.ConnectorResult
@@ -94,6 +95,12 @@ interface AbsencesProvider : SchoolConnector {
 interface EvaluationsProvider : SchoolConnector {
     suspend fun evaluations(student: PlatformStudent): ConnectorResult<List<Evaluation>>
     suspend fun behavior(student: PlatformStudent): ConnectorResult<List<BehaviorRecord>>
+}
+
+/** Avaliações intercalares e de fim de período (Inovar `turmas/config/periodosPrincipais`, `sintese`). */
+interface PeriodAssessmentsProvider : SchoolConnector {
+    /** Todos os períodos (intercalares e finais), com as notas já publicadas; períodos sem notas vêm com lista vazia. */
+    suspend fun periodAssessments(student: PlatformStudent): ConnectorResult<List<PeriodAssessment>>
 }
 
 /** Informação da escola: datas importantes e avisos (Inovar `infos/datas`, `infos/avisos`). */

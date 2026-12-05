@@ -43,6 +43,15 @@ object DeepLinks {
     fun tabIntent(context: Context, tab: String, studentId: String?): Intent =
         Intent(context, MainActivity::class.java).putExtra(EXTRA_OPEN, OPEN_TAB).putExtra(EXTRA_TAB, tab).putExtra(EXTRA_STUDENT, studentId)
 
+    /** Tab de [tabIntent] que abre Escola > Avaliações. */
+    const val TAB_EVALUATIONS = "school/evaluations"
+
+    private val _evaluations = MutableStateFlow(false)
+    /** Pedido para o ecrã Escola abrir o separador Avaliações. */
+    val openEvaluations: StateFlow<Boolean> = _evaluations.asStateFlow()
+    fun requestEvaluations() { _evaluations.value = true }
+    fun consumeEvaluations() { _evaluations.value = false }
+
     fun consumeMessage() { _message.value = null }
     fun consumeTab() { _tab.value = null }
 

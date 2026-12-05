@@ -226,6 +226,18 @@
     <string name="booking_failed_generic">Não foi possível alterar o almoço. Veja o calendário antes de tentar de novo.</string>
 
     <!-- Escola -->
+    <string name="period_appreciation">Apreciação</string>
+    <string name="period_measures">Medidas</string>
+    <string name="period_note_show">Toque para ler a observação do professor</string>
+    <string name="evaluations_year_summary">Resumo do ano</string>
+    <string name="channel_grades">Avaliações</string>
+    <string name="channel_grades_desc">Quando saem novas avaliações intercalares ou de fim de período.</string>
+    <string name="notif_grades_intercalar_title">Saíram as avaliações intercalares da %1$s (%2$s)</string>
+    <string name="notif_grades_final_title">Saíram as avaliações de fim de período da %1$s (%2$s)</string>
+    <string name="notif_pref_grades">Novas avaliações</string>
+    <string name="today_new_grades">Novas avaliações</string>
+    <string name="today_new_grades_intercalar">Avaliações intercalares: %1$s</string>
+    <string name="today_new_grades_final">Avaliações de fim de período: %1$s</string>
     <string name="tab_schedule">Horário</string>
     <string name="tab_absences">Faltas</string>
     <string name="tab_evaluations">Avaliações</string>

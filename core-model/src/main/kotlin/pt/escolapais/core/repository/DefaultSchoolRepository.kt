@@ -14,6 +14,8 @@ import pt.escolapais.core.connector.Capability
 import pt.escolapais.core.connector.MealBookingProvider
 import pt.escolapais.core.connector.Credentials
 import pt.escolapais.core.connector.EvaluationsProvider
+import pt.escolapais.core.connector.PeriodAssessmentsProvider
+import pt.escolapais.core.model.PeriodAssessment
 import pt.escolapais.core.connector.FinanceProvider
 import pt.escolapais.core.connector.LoginInfo
 import pt.escolapais.core.connector.MealsProvider
@@ -268,6 +270,10 @@ class DefaultSchoolRepository(
 
     override suspend fun evaluations(studentId: String) =
         gather<EvaluationsProvider, Evaluation>(studentId, Feature.EVALUATIONS) { c, s -> c.evaluations(s) }
+
+    override suspend fun periodAssessments(studentId: String) =
+        gather<PeriodAssessmentsProvider, PeriodAssessment>(studentId, Feature.PERIOD_ASSESSMENTS) { c, s -> c.periodAssessments(s) }
+            .sortedByDescending { it.sortKey }
 
     override suspend fun behavior(studentId: String) =
         gather<EvaluationsProvider, BehaviorRecord>(studentId, Feature.BEHAVIOR) { c, s -> c.behavior(s) }

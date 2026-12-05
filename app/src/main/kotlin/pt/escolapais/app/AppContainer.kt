@@ -110,6 +110,7 @@ class AppContainer(context: Context) : AppDependencies {
     private val cachingRepository = CachingSchoolRepository(coreRepository, cache, sessions, clock)
 
     override val repository: SchoolRepository get() = cachingRepository
+    override fun seenKeys(): Set<String> = seenStore.load()
 
     private val widgetStore = WidgetStore(app)
     private val seenStore = PrefsSeenStore(app)

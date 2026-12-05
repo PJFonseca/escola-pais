@@ -12,6 +12,9 @@ import pt.escolapais.core.model.Grade
 import pt.escolapais.core.model.ImportantDate
 import pt.escolapais.core.model.LessonAbsence
 import pt.escolapais.core.model.Message
+import pt.escolapais.core.model.AssessmentKind
+import pt.escolapais.core.model.PeriodAssessment
+import pt.escolapais.core.model.SubjectGrade
 import pt.escolapais.core.model.MessageKind
 import pt.escolapais.core.model.Source
 
@@ -131,3 +134,27 @@ internal fun mapMessages(json: JsonElement, kind: MessageKind): List<Message> = 
         read = o.bool("Lida", "Lido", "Vista") ?: (kind == MessageKind.NOTICE),
     )
 }.sortedByDescending { it.sentAt }
+
+internal data class PeriodRef(val id: String, val name: String, val order: Int)
+
+/** `[{Id:"379", numPeriodo:"1", Designacao:"1.ª Intercalar (1.º Semestre)"}]` (valores como texto). */
+internal fun mapPeriods(json: JsonElement): List<PeriodRef> = json.list("Periodos", "periodos").objects().mapNotNull { o ->
+    val id = o.str("Id", "id") ?: return@mapNotNull null
+    PeriodRef(id, o.str("Designacao", "designacao") ?: "Período $id", o.int("numPeriodo", "NumPeriodo") ?: 0)
+}
+
+/** `{Disciplinas:[{Nome, Nota, DescricaoNota, Sintese, ...}], Apreciacao, Medidas}`; disciplinas sem nota ficam com `grade = null`. */
+internal fun mapPeriodAssessment(json: JsonElement, period: PeriodRef, kind: AssessmentKind): PeriodAssessment {
+    val obj = json as? JsonObject
+    return PeriodAssessment(
+        source = Source.INOVAR, periodId = period.id, periodName = period.name, kind = kind, order = period.order,
+        grades = json.list("Disciplinas").objects().map { o ->
+            SubjectGrade(
+                subject = o.str("Nome", "NomeDisciplina", "Disciplina") ?: "—",
+                grade = o.str("Nota"), gradeDescription = o.str("DescricaoNota"),
+                teacherNote = htmlToText(o.str("Sintese")),
+            )
+        },
+        appreciation = htmlToText(obj?.str("Apreciacao")), measures = htmlToText(obj?.str("Medidas")),
+    )
+}

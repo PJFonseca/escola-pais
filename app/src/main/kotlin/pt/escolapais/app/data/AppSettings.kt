@@ -17,6 +17,7 @@ data class NotificationPrefs(
     val absences: Boolean = true,
     val payments: Boolean = true,
     val messages: Boolean = true,
+    val grades: Boolean = true,
 ) {
     companion object {
         val LEAD_OPTIONS = listOf(30, 60, 120, 180)

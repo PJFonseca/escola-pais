@@ -50,6 +50,7 @@ class DataStoreSettingsStore(context: Context) : SettingsStore {
             absences = this[N_ABSENCES] ?: true,
             payments = this[N_PAYMENTS] ?: true,
             messages = this[N_MESSAGES] ?: true,
+            grades = this[N_GRADES] ?: true,
         ),
         mealBooking = this[MEAL_BOOKING] ?: true,
         mealBookingIntroSeen = this[MEAL_BOOKING_INTRO] ?: false,
@@ -68,6 +69,7 @@ class DataStoreSettingsStore(context: Context) : SettingsStore {
         this[N_ABSENCES] = s.notifications.absences
         this[N_PAYMENTS] = s.notifications.payments
         this[N_MESSAGES] = s.notifications.messages
+        this[N_GRADES] = s.notifications.grades
         this[MEAL_BOOKING] = s.mealBooking
         this[MEAL_BOOKING_INTRO] = s.mealBookingIntroSeen
     }
@@ -81,6 +83,7 @@ class DataStoreSettingsStore(context: Context) : SettingsStore {
         val READ = stringSetPreferencesKey("read_messages")
         val N_LUNCH = booleanPreferencesKey("notif_lunch")
         val N_LEAD = intPreferencesKey("notif_lunch_lead")
+        val N_GRADES = booleanPreferencesKey("notif_grades")
         val N_TESTS = booleanPreferencesKey("notif_tests")
         val N_ABSENCES = booleanPreferencesKey("notif_absences")
         val N_PAYMENTS = booleanPreferencesKey("notif_payments")

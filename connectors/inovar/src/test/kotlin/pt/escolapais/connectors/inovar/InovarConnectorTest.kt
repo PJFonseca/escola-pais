@@ -54,6 +54,11 @@ class InovarConnectorTest {
                     "agenda/semana/5002/1" -> json(fixture("agenda_semana.json"))
                     "assiduidade/5002/1" -> json(fixture("assiduidade.json"))
                     "avaliacao/global/5002/1" -> json(fixture("avaliacao_global.json"))
+                    "turmas/config/periodosPrincipais/72/true/1" -> json(fixture("periodos_intercalares.json"))
+                    "turmas/config/periodosPrincipais/72/false/1" -> json(fixture("periodos_finais.json"))
+                    "sintese/5002/72/1/379/true" -> json(fixture("sintese_intercalar.json"))
+                    "sintese/5002/72/1/380/true" -> json(fixture("sintese_vazia.json"))
+                    "sintese/5002/72/1/391/false" -> json(fixture("sintese_vazia.json"))
                     "Mensagens/" -> json(fixture("mensagens.json"))
                     "MensagensPorLer/" -> json("1")
                     "infos/datas/5002/1" -> json("""[{"Data":"2026-12-18T00:00:00","Descricao":"Fim do 1.º período","GroupId":1}]""")
@@ -193,6 +198,41 @@ class InovarConnectorTest {
         assertEquals(ConnectorError.NotAvailableAtSchool(Feature.NOTICES), errorOf(c.notices(ana)))
         assertEquals(ConnectorError.NotAvailableAtSchool(Feature.EVALUATIONS), errorOf(c.evaluations(ana)))
         assertEquals(before, loginCount) // não é sessão expirada: sem re-login
+    }
+
+    @Test fun periodAssessmentsMapsIntercalarAndFinal() = runTest {
+        val c = connector()
+        val ana = loggedStudents(c)[0]
+        val list = (c.periodAssessments(ana) as ConnectorResult.Success).value
+        assertEquals(3, list.size)
+        val first = list.first { it.periodId == "379" }
+        assertEquals(pt.escolapais.core.model.AssessmentKind.INTERCALAR, first.kind)
+        assertEquals("1.ª Intercalar (1.º Semestre)", first.periodName)
+        assertEquals(1, first.order)
+        assertTrue(first.hasGrades)
+        assertNull(first.appreciation)
+        assertNull(first.measures)
+        assertEquals(listOf("Português", "Matemática", "Educação Física"), first.grades.map { it.subject })
+        assertEquals("B", first.grades[0].grade)
+        assertEquals("Bom", first.grades[0].gradeDescription)
+        assertEquals("Participa com interesse.", first.grades[0].teacherNote)
+        assertNull(first.grades[1].teacherNote)
+        assertNull(first.grades[2].grade)
+        val empty = list.first { it.periodId == "380" }
+        assertTrue(!empty.hasGrades)
+        assertNull(empty.appreciation) // "" -> null
+        assertEquals(pt.escolapais.core.model.AssessmentKind.FINAL, list.first { it.periodId == "391" }.kind)
+        assertTrue(recorded.any { it.path == "/consulta/api/sintese/5002/72/1/391/false" })
+    }
+
+    @Test fun periodAssessmentsUnavailableWhenSchoolDisablesBoth() = runTest {
+        val c = connector()
+        val ana = loggedStudents(c)[0]
+        overrides["turmas/config/periodosPrincipais/72/true/1"] = MockResponse().setResponseCode(401).setBody("Unauthorized by configuration")
+        // Só um tipo desativado: devolve o outro.
+        assertEquals(1, (c.periodAssessments(ana) as ConnectorResult.Success).value.size)
+        overrides["turmas/config/periodosPrincipais/72/false/1"] = MockResponse().setResponseCode(403)
+        assertEquals(ConnectorError.NotAvailableAtSchool(Feature.PERIOD_ASSESSMENTS), errorOf(c.periodAssessments(ana)))
     }
 
     @Test fun expiredTokenTriggersSingleReLogin() = runTest {

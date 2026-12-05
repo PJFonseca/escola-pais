@@ -46,3 +46,10 @@ fun agendaItems(days: List<AgendaDay>): List<AgendaItem> = buildList {
         d.lines.forEachIndexed { i, l -> add(AgendaItem.Lesson(d.date, i, l)) }
     }
 }
+
+/**
+ * Índice, na lista de [agendaItems], do CABEÇALHO do dia [day] (não da etiqueta da semana: essa pertence à secção do dia
+ * anterior e, com cabeçalhos fixos, mostraria o cabeçalho da sexta-feira anterior no topo).
+ */
+fun agendaHeaderIndex(items: List<AgendaItem>, day: LocalDate?): Int? =
+    day?.let { d -> items.indexOfFirst { it is AgendaItem.Header && it.date == d }.takeIf { it >= 0 } }

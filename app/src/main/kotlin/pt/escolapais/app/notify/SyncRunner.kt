@@ -90,7 +90,8 @@ class SyncRunner(
         val agenda = async { if (Capability.AGENDA in caps) repo.agendaYear(id).usable() else null }
         val messages = async { if (Capability.MESSAGES in caps) repo.messages(id, today.minusDays(30)).usable() else null }
         val invoices = async { if (Capability.FINANCE in caps) repo.invoices(id).usable() else null }
-        StudentData(student, meals.await(), agenda.await(), messages.await(), invoices.await())
+        val periods = async { if (Capability.PERIOD_ASSESSMENTS in caps) repo.periodAssessments(id).usable() else null }
+        StudentData(student, meals.await(), agenda.await(), messages.await(), invoices.await(), periods.await())
     }
 
     private suspend fun writeWidget(data: List<StudentData>, now: LocalDateTime) = withContext(Dispatchers.IO) {

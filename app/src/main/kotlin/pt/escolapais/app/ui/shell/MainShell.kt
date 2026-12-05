@@ -6,6 +6,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.People
@@ -62,18 +67,19 @@ import pt.escolapais.app.ui.finance.FinanceScreen
 import pt.escolapais.app.ui.common.Section
 import pt.escolapais.app.ui.inbox.InboxScreen
 import pt.escolapais.app.ui.inbox.InboxViewModel
+import pt.escolapais.app.ui.components.LabelTooltip
 import pt.escolapais.app.ui.meals.MealsScreen
 import pt.escolapais.app.ui.school.SchoolScreen
 import pt.escolapais.app.ui.today.TodayNav
 import pt.escolapais.app.ui.today.TodayScreen
 
 /** Destinos da barra inferior (docs/design.md §2.2). Ordem fixa. */
-enum class MainTab(val route: String, val icon: ImageVector, val labelRes: Int) {
-    TODAY("today", Icons.Outlined.Today, R.string.nav_today),
-    MEALS("meals", Icons.Outlined.Restaurant, R.string.nav_meals),
-    SCHOOL("school", Icons.Outlined.School, R.string.nav_school),
-    FINANCE("finance", Icons.Outlined.Payments, R.string.nav_finance),
-    MESSAGES("messages", Icons.Outlined.Campaign, R.string.nav_messages),
+enum class MainTab(val route: String, val icon: ImageVector, val selectedIcon: ImageVector, val labelRes: Int) {
+    TODAY("today", Icons.Outlined.Today, Icons.Filled.Today, R.string.nav_today),
+    MEALS("meals", Icons.Outlined.Restaurant, Icons.Filled.Restaurant, R.string.nav_meals),
+    SCHOOL("school", Icons.Outlined.School, Icons.Filled.School, R.string.nav_school),
+    FINANCE("finance", Icons.Outlined.Payments, Icons.Filled.Payments, R.string.nav_finance),
+    MESSAGES("messages", Icons.Outlined.Campaign, Icons.Filled.Campaign, R.string.nav_messages),
 }
 
 /**
@@ -150,7 +156,9 @@ fun MainShell(
         if (!selection.loaded || selection.selected == null) return@LaunchedEffect
         val target = link.studentId?.takeIf { id -> selection.students.any { it.id == id } }
         if (target != null && selection.selected?.id != target) selectionVm.select(target)
-        MainTab.entries.firstOrNull { it.route == link.tab }?.let { runCatching { go(it) } }
+        if (link.tab == pt.escolapais.app.DeepLinks.TAB_EVALUATIONS) pt.escolapais.app.DeepLinks.requestEvaluations()
+        val route = if (link.tab == pt.escolapais.app.DeepLinks.TAB_EVALUATIONS) MainTab.SCHOOL.route else link.tab
+        MainTab.entries.firstOrNull { it.route == route }?.let { runCatching { go(it) } }
         pt.escolapais.app.DeepLinks.consumeTab()
     }
 
@@ -158,15 +166,19 @@ fun MainShell(
     fun tabLabel(tab: MainTab) = stringResource(tab.labelRes)
 
     @Composable
-    fun tabIcon(tab: MainTab) {
-        if (tab == MainTab.MESSAGES && unread > 0) {
-            val description = pluralStringResource(R.plurals.nav_messages_unread, unread, unread)
-            BadgedBox(
-                badge = { Badge { Text(if (unread > 9) "9+" else unread.toString()) } },
-                modifier = Modifier.semantics { contentDescription = description },
-            ) { Icon(tab.icon, null) }
-        } else {
-            Icon(tab.icon, null)
+    fun tabIcon(tab: MainTab, selected: Boolean) {
+        val vector = if (selected) tab.selectedIcon else tab.icon
+        val label = tabLabel(tab)
+        LabelTooltip(label) {
+            if (tab == MainTab.MESSAGES && unread > 0) {
+                val description = label + ", " + pluralStringResource(R.plurals.nav_messages_unread, unread, unread)
+                BadgedBox(
+                    badge = { Badge { Text(if (unread > 9) "9+" else unread.toString()) } },
+                    modifier = Modifier.semantics { contentDescription = description },
+                ) { Icon(vector, null) }
+            } else {
+                Icon(vector, label)
+            }
         }
     }
 
@@ -189,7 +201,7 @@ fun MainShell(
                         MainTab.entries.forEach { tab ->
                             NavigationBarItem(
                                 selected = route == tab.route, onClick = { go(tab) },
-                                icon = { tabIcon(tab) }, label = { Text(tabLabel(tab)) }, alwaysShowLabel = true,
+                                icon = { tabIcon(tab, route == tab.route) }, label = null, alwaysShowLabel = false,
                             )
                         }
                     }
@@ -203,7 +215,7 @@ fun MainShell(
                         MainTab.entries.forEach { tab ->
                             NavigationRailItem(
                                 selected = route == tab.route, onClick = { go(tab) },
-                                icon = { tabIcon(tab) }, label = { Text(tabLabel(tab)) }, alwaysShowLabel = true,
+                                icon = { tabIcon(tab, route == tab.route) }, label = null, alwaysShowLabel = false,
                             )
                         }
                     }
@@ -219,6 +231,7 @@ fun MainShell(
                                     selection.targets(true), selection, refreshTick,
                                     TodayNav(
                                         onOpenMeals = { go(MainTab.MEALS) }, onOpenSchool = { go(MainTab.SCHOOL) },
+                                        onOpenEvaluations = { pt.escolapais.app.DeepLinks.requestEvaluations(); go(MainTab.SCHOOL) },
                                         onOpenFinance = { go(MainTab.FINANCE) }, onOpenMessages = { go(MainTab.MESSAGES) },
                                         onSelectStudent = selectionVm::select, onAddAccount = onAddAccount,
                                         accounts = deps.repository.accounts(), onLinkProfile = onLinkProfile,

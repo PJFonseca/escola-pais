@@ -16,6 +16,7 @@ import pt.escolapais.core.model.AbsenceSummary
 import pt.escolapais.core.model.AgendaEvent
 import pt.escolapais.core.model.BehaviorRecord
 import pt.escolapais.core.model.Evaluation
+import pt.escolapais.core.model.PeriodAssessment
 import pt.escolapais.core.model.ImportantDate
 import pt.escolapais.app.data.invalidateCache
 import pt.escolapais.core.repository.SchoolRepository
@@ -51,6 +52,8 @@ data class SchoolUiState(
     val absenceSummary: Section<AbsenceSummary> = Section.Loading,
     val absenceHistory: Section<AbsenceRecord> = Section.Loading,
     val evaluations: Section<Evaluation> = Section.Loading,
+    /** Avaliações intercalares e de fim de período (um item por período). */
+    val periodAssessments: Section<PeriodAssessment> = Section.Loading,
     val behavior: Section<BehaviorRecord> = Section.Loading,
     val dates: Section<ImportantDate> = Section.Loading,
     val isRefreshing: Boolean = false,
@@ -136,8 +139,9 @@ class SchoolViewModel(
                     _state.update { it.copy(absenceSummary = it.absenceSummary.refreshedWith(sum), absenceHistory = it.absenceHistory.refreshedWith(hist)) }
                 }
                 SchoolTab.EVALUATIONS -> {
+                    val p = repository.periodAssessments(id).toSection()
                     val r = repository.evaluations(id).toSection()
-                    _state.update { it.copy(evaluations = it.evaluations.refreshedWith(r)) }
+                    _state.update { it.copy(periodAssessments = it.periodAssessments.refreshedWith(p), evaluations = it.evaluations.refreshedWith(r)) }
                 }
                 SchoolTab.BEHAVIOR -> {
                     val r = repository.behavior(id).toSection()

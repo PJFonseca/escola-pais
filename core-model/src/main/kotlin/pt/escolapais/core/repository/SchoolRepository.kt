@@ -12,6 +12,7 @@ import pt.escolapais.core.model.AgendaEvent
 import pt.escolapais.core.model.Balance
 import pt.escolapais.core.model.BehaviorRecord
 import pt.escolapais.core.model.Evaluation
+import pt.escolapais.core.model.PeriodAssessment
 import pt.escolapais.core.model.ImportantDate
 import pt.escolapais.core.model.Invoice
 import pt.escolapais.core.model.Meal
@@ -109,6 +110,8 @@ interface SchoolRepository {
     suspend fun absenceSummary(studentId: String): Aggregate<AbsenceSummary>
     suspend fun absenceHistory(studentId: String): Aggregate<AbsenceRecord>
     suspend fun evaluations(studentId: String): Aggregate<Evaluation>
+    /** Avaliações intercalares e de fim de período (um item por período), do mais recente para o mais antigo. */
+    suspend fun periodAssessments(studentId: String): Aggregate<PeriodAssessment>
     suspend fun behavior(studentId: String): Aggregate<BehaviorRecord>
     suspend fun importantDates(studentId: String): Aggregate<ImportantDate>
 

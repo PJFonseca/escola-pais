@@ -65,7 +65,7 @@ sealed class ConnectorError {
 
 /** Funcionalidades que uma escola pode desativar (para [ConnectorError.NotAvailableAtSchool]). */
 enum class Feature {
-    MEALS, MENUS, AGENDA, ABSENCES, EVALUATIONS, BEHAVIOR, IMPORTANT_DATES, NOTICES, MESSAGES,
+    MEALS, MENUS, AGENDA, ABSENCES, EVALUATIONS, PERIOD_ASSESSMENTS, BEHAVIOR, IMPORTANT_DATES, NOTICES, MESSAGES,
     BALANCE, INVOICES, SUMMARIES, DOCUMENTS,
 }
 

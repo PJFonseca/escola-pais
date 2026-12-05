@@ -177,6 +177,24 @@ class ScreenViewModelsTest {
     }
 
     @Test
+    fun `indice de abertura da agenda aponta ao cabecalho do dia e nao a etiqueta da semana`() {
+        val fri = LocalDate.of(2026, 12, 4)
+        val mon = LocalDate.of(2026, 12, 7)
+        val events = listOf(lesson(fri.minusDays(1), 8), lesson(fri, 8), lesson(fri, 9), lesson(mon, 8), lesson(mon.plusDays(1), 8))
+        val days = pt.escolapais.app.ui.school.agendaDays(events)
+        val items = pt.escolapais.app.ui.school.agendaItems(days)
+        // sábado 5: abre na segunda 7
+        val target = pt.escolapais.app.ui.school.initialAgendaDay(days, LocalDate.of(2026, 12, 5))
+        assertEquals(mon, target)
+        val idx = pt.escolapais.app.ui.school.agendaHeaderIndex(items, target)!!
+        assertEquals(pt.escolapais.app.ui.school.AgendaItem.Header(mon), items[idx])
+        // a etiqueta da semana de segunda está imediatamente antes e não é o destino
+        assertTrue(items[idx - 1] is pt.escolapais.app.ui.school.AgendaItem.WeekLabel)
+        assertEquals(null, pt.escolapais.app.ui.school.agendaHeaderIndex(items, LocalDate.of(2026, 12, 5)))
+        assertEquals(null, pt.escolapais.app.ui.school.agendaHeaderIndex(items, null))
+    }
+
+    @Test
     fun `dia inicial da agenda`() {
         val mon = LocalDate.of(2026, 12, 7)
         val days = listOf(mon.minusDays(7), mon, mon.plusDays(1), mon.plusDays(3)).map { pt.escolapais.app.ui.school.AgendaDay(it, emptyList()) }

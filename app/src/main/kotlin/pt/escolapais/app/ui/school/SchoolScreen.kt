@@ -3,6 +3,19 @@ package pt.escolapais.app.ui.school
 import pt.escolapais.app.ui.common.GapEmptyState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.EventBusy
+import androidx.compose.material.icons.filled.Grade
+import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.EventBusy
+import androidx.compose.material.icons.outlined.Grade
+import androidx.compose.material.icons.outlined.Psychology
+import pt.escolapais.app.ui.components.LabelTooltip
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -41,7 +54,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -67,6 +80,7 @@ import pt.escolapais.app.R
 import pt.escolapais.app.di.appViewModel
 import pt.escolapais.app.ui.common.ScheduleLine
 import pt.escolapais.app.ui.common.Section
+import pt.escolapais.app.ui.components.SkeletonCard
 import pt.escolapais.app.ui.common.formatLong
 import pt.escolapais.app.ui.common.formatShort
 import pt.escolapais.app.calendar.startAddTest
@@ -98,11 +112,23 @@ fun SchoolScreen(
     val vm = appViewModel { SchoolViewModel(it.repository, it.clock) }
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(studentId) { vm.load(studentId) }
+    val wantEvaluations by pt.escolapais.app.DeepLinks.openEvaluations.collectAsStateWithLifecycle()
+    LaunchedEffect(wantEvaluations, studentId) {
+        if (wantEvaluations) { vm.selectTab(SchoolTab.EVALUATIONS); pt.escolapais.app.DeepLinks.consumeEvaluations() }
+    }
     LaunchedEffect(refreshTick) { if (refreshTick > 0) vm.refresh() }
     SchoolContent(
         state, vm::selectTab, vm::refresh, onAddAccount, onLink, modifier,
         onView = vm::setScheduleView, onMonth = vm::changeMonth, onOpenDay = vm::openDay,
     )
+}
+
+private fun tabIcon(tab: SchoolTab, selected: Boolean): androidx.compose.ui.graphics.vector.ImageVector = when (tab) {
+    SchoolTab.SCHEDULE -> if (selected) Icons.Filled.CalendarMonth else Icons.Outlined.CalendarMonth
+    SchoolTab.ABSENCES -> if (selected) Icons.Filled.EventBusy else Icons.Outlined.EventBusy
+    SchoolTab.EVALUATIONS -> if (selected) Icons.Filled.Grade else Icons.Outlined.Grade
+    SchoolTab.BEHAVIOR -> if (selected) Icons.Filled.Psychology else Icons.Outlined.Psychology
+    SchoolTab.DATES -> if (selected) Icons.Filled.Event else Icons.Outlined.Event
 }
 
 @Composable
@@ -143,12 +169,15 @@ fun SchoolContent(
         return
     }
     Column(modifier.fillMaxSize()) {
-        ScrollableTabRow(selectedTabIndex = state.tab.ordinal, edgePadding = 8.dp) {
+        // Só ícones (cabem sem deslizar); o nome fica na descrição para o TalkBack e num balão ao premir longamente.
+        TabRow(selectedTabIndex = state.tab.ordinal) {
             SchoolTab.entries.forEach { tab ->
+                val title = tabTitle(tab)
+                val selected = state.tab == tab
                 Tab(
-                    selected = state.tab == tab, onClick = { onTab(tab) },
+                    selected = selected, onClick = { onTab(tab) },
                     modifier = Modifier.heightIn(min = 48.dp),
-                    text = { Text(tabTitle(tab), style = MaterialTheme.typography.labelLarge) },
+                    icon = { LabelTooltip(title) { Icon(tabIcon(tab, selected), title) } },
                 )
             }
         }
@@ -157,12 +186,14 @@ fun SchoolContent(
         val showAgenda = state.tab == SchoolTab.SCHEDULE && state.scheduleView == ScheduleView.AGENDA
         val todayIndex = remember(agendaLayout, state.today) { agendaIndexOf(agendaLayout, initialAgendaDay(agendaDaysOf(agendaLayout), state.today)) }
         // Rola para o dia inicial (ou o pedido no mês) quando a agenda aparece ou o pedido muda.
-        LaunchedEffect(showAgenda, agendaLayout.isNotEmpty(), state.focusDay, state.studentId) {
-            if (showAgenda && agendaLayout.isNotEmpty()) {
-                val target = state.focusDay?.let { f -> agendaDayAtOrAfter(agendaDaysOf(agendaLayout), f) }
-                    ?: initialAgendaDay(agendaDaysOf(agendaLayout), state.today)
-                agendaIndexOf(agendaLayout, target)?.let { listState.scrollToItem(AGENDA_OFFSET + it) }
-            }
+        // A chave é o índice de destino: se os dados chegam depois (cache -> ano inteiro), volta a posicionar.
+        val targetIndex = remember(agendaLayout, state.focusDay, state.today) {
+            val days = agendaDaysOf(agendaLayout)
+            val target = state.focusDay?.let { f -> agendaDayAtOrAfter(days, f) } ?: initialAgendaDay(days, state.today)
+            agendaIndexOf(agendaLayout, target)
+        }
+        LaunchedEffect(showAgenda, targetIndex, state.focusDay, state.studentId) {
+            if (showAgenda && targetIndex != null) listState.scrollToItem(AGENDA_OFFSET + targetIndex)
         }
         val awayFromToday by remember(todayIndex) {
             derivedStateOf {
@@ -176,7 +207,7 @@ fun SchoolContent(
             LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item("stale") {
                     StaleBanner(
-                        listOf(state.agenda, state.absenceSummary, state.evaluations, state.behavior, state.dates),
+                        listOf(state.agenda, state.absenceSummary, state.evaluations, state.periodAssessments, state.behavior, state.dates),
                         state.loadedAt, onRefresh,
                     )
                 }
@@ -209,10 +240,7 @@ private const val AGENDA_OFFSET = 2
 private fun agendaDaysOf(items: List<AgendaItem>): List<AgendaDay> =
     items.filterIsInstance<AgendaItem.Header>().map { AgendaDay(it.date, emptyList()) }
 
-private fun agendaIndexOf(items: List<AgendaItem>, day: java.time.LocalDate?): Int? =
-    day?.let { d -> items.indexOfFirst { it is AgendaItem.Header && it.date == d }.takeIf { it >= 0 } }
-        // mostra a etiqueta da semana, se for o primeiro dia dela
-        ?.let { i -> if (i > 0 && items[i - 1] is AgendaItem.WeekLabel) i - 1 else i }
+private fun agendaIndexOf(items: List<AgendaItem>, day: java.time.LocalDate?): Int? = agendaHeaderIndex(items, day)
 
 @OptIn(ExperimentalFoundationApi::class)
 private fun LazyListScope.scheduleTab(
@@ -288,7 +316,7 @@ private fun DayHeader(date: java.time.LocalDate, today: java.time.LocalDate) {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun LessonRow(l: ScheduleLine, date: java.time.LocalDate, state: SchoolUiState) {
     var detail by remember { mutableStateOf(false) }
@@ -314,20 +342,32 @@ private fun LessonRow(l: ScheduleLine, date: java.time.LocalDate, state: SchoolU
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 .combinedClickable(role = Role.Button, onClick = { detail = true }, onLongClick = addTest)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                l.start.localTime().formatTime() + "\n" + l.end.localTime().formatTime(),
-                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.width(44.dp),
-            )
-            Column(Modifier.weight(1f)) {
-                Text(subject, style = MaterialTheme.typography.bodyLarge)
-                l.teacher?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            // Coluna das horas: largura = a do conteúdo, nunca parte as horas (letra grande).
+            Column(Modifier.width(IntrinsicSize.Max)) {
+                Text(
+                    l.start.localTime().formatTime(), style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1, softWrap = false,
+                )
+                Text(
+                    l.end.localTime().formatTime(), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false,
+                )
             }
-            if (l.hasTest) TestBadge()
-            l.absence?.let { AbsenceBadge(it.justified) }
+            Column(Modifier.weight(1f)) {
+                Text(subject, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                l.teacher?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (l.hasTest || l.absence != null) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (l.hasTest) TestBadge()
+                        l.absence?.let { AbsenceBadge(it.justified) }
+                    }
+                }
+            }
             if (addTest != null) {
                 IconButton(onClick = addTest, Modifier.clearAndSetSemantics { }) {
                     Icon(Icons.Outlined.EventAvailable, null)
@@ -491,7 +531,20 @@ private fun termLabel(term: String): String {
 }
 
 private fun LazyListScope.evaluationsTab(state: SchoolUiState, onRefresh: () -> Unit) {
+    val periods = (state.periodAssessments as? Section.Content)?.items?.let(::periodsWithGrades).orEmpty()
+    val periodsDone = state.periodAssessments !is Section.Loading
+    val summary = (state.evaluations as? Section.Content)?.items.orEmpty()
+    // Avaliações por período (intercalares e finais), mais recentes primeiro.
+    periods.forEach { p -> item("period-${p.kind}-${p.periodId}") { PeriodAssessmentCard(p) } }
+    if (state.periodAssessments is Section.Loading) item("periods-loading") { SkeletonCard() }
+    if (periods.isNotEmpty() && summary.isNotEmpty()) item("summary-title") {
+        Text(stringResource(R.string.evaluations_year_summary), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+    }
     item("evaluations") {
+        // Se há avaliações por período, o resumo do ano só aparece quando existe; senão mostra o estado vazio/indisponível.
+        if (periods.isNotEmpty() && state.evaluations !is Section.Content) return@item
+        if (periods.isNotEmpty() && summary.isEmpty()) return@item
+        if (!periodsDone) return@item
         SectionBody(
             state.evaluations, "evaluations", onRefresh, unavailableSource = Source.INOVAR,
             empty = { Text(stringResource(R.string.evaluations_empty), style = MaterialTheme.typography.bodyLarge) },

@@ -114,6 +114,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
         SwitchRow(R.string.notif_pref_tests, null, prefs.tests) { on -> vm.setNotifications { it.copy(tests = on) } }
         SwitchRow(R.string.notif_pref_absences, null, prefs.absences) { on -> vm.setNotifications { it.copy(absences = on) } }
         SwitchRow(R.string.notif_pref_payments, null, prefs.payments) { on -> vm.setNotifications { it.copy(payments = on) } }
+        SwitchRow(R.string.notif_pref_grades, null, prefs.grades) { on -> vm.setNotifications { it.copy(grades = on) } }
         SwitchRow(R.string.notif_pref_messages, null, prefs.messages) { on -> vm.setNotifications { it.copy(messages = on) } }
     }
 }

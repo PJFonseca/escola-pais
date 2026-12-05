@@ -26,6 +26,7 @@ import pt.escolapais.core.model.InvoiceStatus
 import pt.escolapais.core.model.Meal
 import pt.escolapais.core.model.MealStatus
 import pt.escolapais.core.model.Message
+import pt.escolapais.core.model.PeriodAssessment
 import pt.escolapais.core.model.SCHOOL_ZONE
 import pt.escolapais.core.model.Source
 import pt.escolapais.core.model.Student
@@ -66,6 +67,8 @@ data class TodaySummary(
     val absences: Section<AbsenceSummary> = Section.Loading,
     val messages: Section<Message> = Section.Loading,
     val invoices: Section<Invoice> = Section.Loading,
+    /** Períodos cujas notas saíram nos últimos 7 dias (cartão "Novas avaliações"). */
+    val newGrades: List<PeriodAssessment> = emptyList(),
 ) {
     fun has(c: Capability) = c in capabilities
 
@@ -129,6 +132,8 @@ data class TodayUiState(
 class TodayViewModel(
     private val repository: SchoolRepository,
     private val clock: Clock,
+    /** Avisos já registados ("gradesat|..."): dizem quando as notas foram detetadas pela primeira vez. */
+    private val seen: () -> Set<String> = { emptySet() },
 ) : ViewModel() {
     private val _state = MutableStateFlow(TodayUiState())
     val state: StateFlow<TodayUiState> = _state.asStateFlow()
@@ -198,6 +203,14 @@ class TodayViewModel(
         if (Capability.MESSAGES in caps) launch {
             val r = repository.messages(id, today.minusDays(30)).toSection()
             update(id) { it.copy(messages = it.messages.refreshedWith(r)) }
+        }
+        if (Capability.PERIOD_ASSESSMENTS in caps) {
+            val recent = pt.escolapais.app.notify.NotificationPlanner.recentGrades(seen(), id, today)
+            if (recent.isNotEmpty()) launch {
+                val items = repository.periodAssessments(id).items
+                    .filter { it.hasGrades && "${it.kind}|${it.periodId}" in recent }
+                update(id) { it.copy(newGrades = items) }
+            }
         }
         if (Capability.FINANCE in caps) launch {
             val r = repository.invoices(id).toSection()

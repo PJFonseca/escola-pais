@@ -29,6 +29,9 @@ interface AppDependencies {
     val credentialVault: CredentialVault get() = CredentialVault.None
     val clock: Clock get() = Clock.system(SCHOOL_ZONE)
 
+    /** Chaves de avisos já registados (para o cartão "Novas avaliações" do Hoje). */
+    fun seenKeys(): Set<String> = emptySet()
+
     /** Chamado depois de "apagar tudo": limpa cache, avisos vistos, widget e lembretes. */
     suspend fun onDataDeleted() = Unit
 

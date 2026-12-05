@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
@@ -115,6 +116,43 @@ private fun SchoolPreview() = Themed {
         )
     }
     SchoolContent(state, {}, {}, {})
+}
+
+@Preview(name = "Escola – horário (letra 150%)", showBackground = true, heightDp = 900, fontScale = 1.5f)
+@Composable
+private fun SchoolLargeFontPreview() = Themed {
+    val today = LocalDate.now(clock)
+    val id = ana.id
+    val state = runBlocking {
+        SchoolUiState(studentId = id, tab = SchoolTab.SCHEDULE, today = today, agenda = repo.agendaWeek(id, null).toSection())
+    }
+    SchoolContent(state, {}, {}, {})
+}
+
+@Preview(name = "Escola – avaliações", showBackground = true, heightDp = 900)
+@Composable
+private fun SchoolEvaluationsPreview() = Themed {
+    val id = ana.id
+    val state = runBlocking {
+        SchoolUiState(
+            studentId = id, tab = SchoolTab.EVALUATIONS, today = LocalDate.now(clock),
+            periodAssessments = repo.periodAssessments(id).toSection(), evaluations = repo.evaluations(id).toSection(),
+        )
+    }
+    SchoolContent(state, {}, {}, {})
+}
+
+@Preview(name = "Barra inferior (letra 150%)", showBackground = true, fontScale = 1.5f)
+@Composable
+private fun BottomBarLargeFontPreview() = Themed {
+    androidx.compose.material3.NavigationBar {
+        pt.escolapais.app.ui.shell.MainTab.entries.forEachIndexed { i, tab ->
+            NavigationBarItem(
+                selected = i == 2, onClick = {}, label = null, alwaysShowLabel = false,
+                icon = { androidx.compose.material3.Icon(if (i == 2) tab.selectedIcon else tab.icon, null) },
+            )
+        }
+    }
 }
 
 @Preview(name = "Finanças", showBackground = true, heightDp = 900)

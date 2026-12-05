@@ -21,6 +21,7 @@ import pt.escolapais.core.model.AgendaEvent
 import pt.escolapais.core.model.Balance
 import pt.escolapais.core.model.BehaviorRecord
 import pt.escolapais.core.model.Evaluation
+import pt.escolapais.core.model.PeriodAssessment
 import pt.escolapais.core.model.ImportantDate
 import pt.escolapais.core.model.Invoice
 import pt.escolapais.core.model.Meal
@@ -169,6 +170,11 @@ class CachingSchoolRepository(
 
     override suspend fun evaluations(studentId: String) =
         cached("evals", studentId, "", Evaluation.serializer(), { it.source }) { delegate.evaluations(studentId) }
+
+    override suspend fun periodAssessments(studentId: String) =
+        cached("periodAssess", studentId, "", PeriodAssessment.serializer(), { it.source }, { l -> l.sortedByDescending { it.sortKey } }) {
+            delegate.periodAssessments(studentId)
+        }
 
     override suspend fun behavior(studentId: String) =
         cached("behavior", studentId, "", BehaviorRecord.serializer(), { it.source }) { delegate.behavior(studentId) }

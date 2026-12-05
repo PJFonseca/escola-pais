@@ -9,6 +9,8 @@ import pt.escolapais.core.model.Meal
 import pt.escolapais.core.model.Message
 import pt.escolapais.core.model.MessageKind
 import pt.escolapais.core.model.Money
+import pt.escolapais.core.model.AssessmentKind
+import pt.escolapais.core.model.PeriodAssessment
 import pt.escolapais.app.ui.inbox.inboxKey
 import pt.escolapais.core.model.Source
 import pt.escolapais.core.model.Student
@@ -19,11 +21,11 @@ import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 
 enum class NotifChannel(val id: String) {
-    LUNCH("lunch"), TESTS("tests"), ABSENCES("absences"), PAYMENTS("payments"), NOTICES("notices"), ACCOUNT("account"), UPDATES("updates"),
+    LUNCH("lunch"), TESTS("tests"), ABSENCES("absences"), PAYMENTS("payments"), GRADES("grades"), NOTICES("notices"), ACCOUNT("account"), UPDATES("updates"),
 }
 
 enum class NotifKind {
-    LUNCH_REMINDER, TEST_TOMORROW, NEW_ABSENCE, NEW_INVOICE, NEW_REFERENCE, REFERENCE_READY, INVOICE_DUE, NEW_MESSAGES,
+    LUNCH_REMINDER, TEST_TOMORROW, NEW_ABSENCE, NEW_INVOICE, NEW_REFERENCE, REFERENCE_READY, INVOICE_DUE, NEW_MESSAGES, NEW_GRADES_INTERCALAR, NEW_GRADES_FINAL,
     ACCOUNT_AUTH, ACCOUNT_CAPTCHA, ACCOUNT_ACTION,
 }
 
@@ -58,6 +60,7 @@ data class StudentData(
     val agenda: List<AgendaEvent>? = null,
     val messages: List<Message>? = null,
     val invoices: List<Invoice>? = null,
+    val periods: List<PeriodAssessment>? = null,
 )
 
 data class Plan(val drafts: List<NotifDraft>, val seen: Set<String>)
@@ -156,6 +159,25 @@ object NotificationPlanner {
                 }
             }
 
+            if (d.periods != null) {
+                // Períodos que passam a ter notas (ou períodos novos já com notas). Regista sempre (o cartão do Hoje usa
+                // "gradesat"); só emite aviso se ativado.
+                val graded = d.periods.filter { it.hasGrades }.associateBy { "grades|$sid|${it.kind}|${it.periodId}" }
+                newItems(graded.keys, "grades", sid, out, quiet)?.let { fresh ->
+                    fresh.forEach { k ->
+                        out += "gradesat|$sid|${graded.getValue(k).let { "${it.kind}|${it.periodId}" }}|$today"
+                        if (prefs.grades) {
+                            val p = graded.getValue(k)
+                            drafts += NotifDraft(
+                                NotifChannel.GRADES,
+                                if (p.kind == AssessmentKind.FINAL) NotifKind.NEW_GRADES_FINAL else NotifKind.NEW_GRADES_INTERCALAR,
+                                k, name, detail = p.periodName, studentId = sid,
+                            )
+                        }
+                    }
+                }
+            }
+
             if (prefs.messages && d.messages != null) {
                 // Avisos da escola (Inovar) chegam marcados como lidos: contam sempre; o resto só se por ler.
                 val candidates = d.messages.filter { it.kind == MessageKind.NOTICE || !it.read }
@@ -170,6 +192,20 @@ object NotificationPlanner {
             }
         }
         return Plan(drafts, trimmed(out))
+    }
+
+    /**
+     * Períodos (`"KIND|periodId"`) cujas notas foram detetadas nos últimos [days] dias para o educando [sid]
+     * (cartão "Novas avaliações" do Hoje).
+     */
+    fun recentGrades(seen: Set<String>, sid: String, today: LocalDate, days: Long = 7): Set<String> {
+        val prefix = "gradesat|$sid|"
+        return seen.mapNotNull { k ->
+            if (!k.startsWith(prefix)) return@mapNotNull null
+            val rest = k.removePrefix(prefix)
+            val at = runCatching { LocalDate.parse(rest.substringAfterLast('|')) }.getOrNull() ?: return@mapNotNull null
+            if (at.isAfter(today) || ChronoUnit.DAYS.between(at, today) >= days) null else rest.substringBeforeLast('|')
+        }.toSet()
     }
 
     /** Contas que precisam de o encarregado (palavra-passe, captcha, passo no site). Um aviso por problema. */

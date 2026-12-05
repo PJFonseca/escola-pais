@@ -38,3 +38,42 @@ data class BehaviorRecord(
     val description: String,
     val teacher: String? = null,
 )
+
+/** Tipo de avaliação por período (Inovar "Avaliações intercalares" ou "de fim de período"). */
+@Serializable
+enum class AssessmentKind { INTERCALAR, FINAL }
+
+/**
+ * Classificação de uma disciplina num período.
+ * @property grade nota como texto ("B", "MB", "S", "I", "4", "15"); `null` se ainda não há nota.
+ * @property gradeDescription descrição da nota ("Bom", "Muito Bom").
+ * @property teacherNote síntese/observação escrita pelo professor.
+ */
+@Serializable
+data class SubjectGrade(
+    val subject: String,
+    val grade: String? = null,
+    val gradeDescription: String? = null,
+    val teacherNote: String? = null,
+)
+
+/** Avaliação de um período (Inovar `sintese/...`): intercalar ou de fim de período. */
+@Serializable
+data class PeriodAssessment(
+    val source: Source,
+    val periodId: String,
+    /** Designação como a escola a dá, ex.: "1.ª Intercalar (1.º Semestre)". */
+    val periodName: String,
+    val kind: AssessmentKind,
+    /** Número do período (`numPeriodo`), para ordenar; 0 se desconhecido. */
+    val order: Int = 0,
+    val grades: List<SubjectGrade> = emptyList(),
+    val appreciation: String? = null,
+    val measures: String? = null,
+) {
+    /** Pelo menos uma disciplina tem nota. */
+    val hasGrades: Boolean get() = grades.any { !it.grade.isNullOrBlank() }
+
+    /** Chave cronológica: maior = mais recente (a avaliação final vem depois da intercalar do mesmo período). */
+    val sortKey: Int get() = order * 2 + if (kind == AssessmentKind.FINAL) 1 else 0
+}
