@@ -39,6 +39,7 @@ class SyncRunner(
     private val widgetStore: WidgetStore,
     private val scheduler: SyncScheduler,
     private val clock: Clock,
+    private val calendarSync: pt.escolapais.app.calendar.CalendarSync? = null,
 ) {
     private val runLock = kotlinx.coroutines.sync.Mutex()
 
@@ -56,6 +57,10 @@ class SyncRunner(
         val data = repo.students.value.map { loadData(repo, it, now.toLocalDate()) }
 
         if (widget) writeWidget(data, now)
+        // Calendário do telemóvel (opcional): depois de atualizar os dados; nunca falha a sincronização.
+        if (refresh) calendarSync?.takeIf { it.active }?.let { cs ->
+            runCatching { withContext(Dispatchers.IO) { cs.sync(data, now.toLocalDate()) } }
+        }
 
         val plan = NotificationPlanner.plan(data, prefs.notifications, now, seenStore.load())
         val accountPlan = if (refresh) NotificationPlanner.planAccounts(sessions.problems.values, plan.seen) else null
@@ -82,7 +87,7 @@ class SyncRunner(
             val parts = months.map { repo.meals(id, it).usable() }
             if (parts.all { it == null }) null else parts.flatMap { it.orEmpty() }
         }
-        val agenda = async { if (Capability.AGENDA in caps) repo.agendaWeek(id, null).usable() else null }
+        val agenda = async { if (Capability.AGENDA in caps) repo.agendaYear(id).usable() else null }
         val messages = async { if (Capability.MESSAGES in caps) repo.messages(id, today.minusDays(30)).usable() else null }
         val invoices = async { if (Capability.FINANCE in caps) repo.invoices(id).usable() else null }
         StudentData(student, meals.await(), agenda.await(), messages.await(), invoices.await())

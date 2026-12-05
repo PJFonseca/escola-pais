@@ -103,6 +103,9 @@ interface SchoolRepository {
 
     /** Semana que contém [date] (`null` = semana corrente). */
     suspend fun agendaWeek(studentId: String, date: LocalDate? = null): Aggregate<AgendaEvent>
+
+    /** Agenda do ano letivo inteiro (quando a plataforma a dá); sem ela devolve só a semana corrente. */
+    suspend fun agendaYear(studentId: String): Aggregate<AgendaEvent>
     suspend fun absenceSummary(studentId: String): Aggregate<AbsenceSummary>
     suspend fun absenceHistory(studentId: String): Aggregate<AbsenceRecord>
     suspend fun evaluations(studentId: String): Aggregate<Evaluation>

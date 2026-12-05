@@ -153,6 +153,12 @@ class CachingSchoolRepository(
             delegate.agendaWeek(studentId, date)
         }
 
+    /** Agenda anual: é grande, por isso a cache dura várias horas (o recarregar manual invalida-a na mesma). */
+    override suspend fun agendaYear(studentId: String) =
+        cached("agendaYear", studentId, "", AgendaEvent.serializer(), { it.source }, { l -> l.sortedBy { it.start } }, ttl = YEAR_TTL_MILLIS) {
+            delegate.agendaYear(studentId)
+        }
+
     override suspend fun absenceSummary(studentId: String) =
         cached("absSummary", studentId, "", AbsenceSummary.serializer(), { it.source }) { delegate.absenceSummary(studentId) }
 
@@ -223,6 +229,7 @@ class CachingSchoolRepository(
         serializer: KSerializer<T>,
         sourceOf: (T) -> Source,
         order: (List<T>) -> List<T> = { it },
+        ttl: Long = ttlMillis,
         fetch: suspend () -> Aggregate<T>,
     ): Aggregate<T> {
         val key = "$kind|$studentId|$param"
@@ -235,7 +242,7 @@ class CachingSchoolRepository(
         val problems = problemFailures(studentId)
         val now = clock.millis()
         if (entry != null && items != null && entry.complete && problems.isEmpty() &&
-            now - entry.fetchedAtMillis < ttlMillis && entry.fetchedAtMillis > invalidatedAt
+            now - entry.fetchedAtMillis < ttl && entry.fetchedAtMillis > invalidatedAt
         ) {
             return Aggregate(items, decodeNotAvailable(entry))
         }
@@ -278,5 +285,10 @@ class CachingSchoolRepository(
             out.putIfAbsent(p.source, p.error)
         }
         return out
+    }
+
+    private companion object {
+        /** Prazo da cache da agenda anual (grande): poucas atualizações por dia. */
+        const val YEAR_TTL_MILLIS = 6 * 3_600_000L
     }
 }

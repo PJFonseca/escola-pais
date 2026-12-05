@@ -50,9 +50,11 @@ O encarregado não precisa de saber de onde vem cada informação — vê *a vid
 - **Refeições**: calendário do mês com dias marcados, preço, prazos; **marcar/desmarcar almoços (beta)**, sempre com confirmação, aviso de multa e verificação no calendário da câmara.
 - **Lembretes inteligentes**: "Ainda podes desmarcar o almoço de hoje até às 10:00", "Falta marcar refeições para a próxima semana".
 - **Ementas**: ementa do dia/semana, com widget no ecrã inicial.
-- **Escola**: horário semanal, faltas, sumários, avaliações, documentos.
+- **Escola**: horário do ano letivo (vista de semana e de mês, com os testes marcados), faltas, sumários, avaliações, documentos.
 - **Finanças**: saldo, faturas, recibos, referências Multibanco, prazos de pagamento.
-- **Mensagens**: notificações da câmara e avisos da escola numa só caixa.
+- **Mensagens**: notificações da câmara e avisos da escola numa só caixa, com aviso (e toque para abrir) quando chega uma nova.
+- **Referências Multibanco**: aviso quando surge uma referência nova (com a nota de que normalmente só se pode pagar a partir do dia seguinte), lembrete na manhã seguinte e dois dias antes do prazo.
+- **Calendário do telemóvel (opcional)**: botão "Adicionar ao calendário" em cada teste e sincronização opcional com um calendário à sua escolha; a app só mexe nos eventos que criou.
 - **Vários educandos** e **vários concelhos/agrupamentos** na mesma app.
 - **Funciona com o que houver**: só SIGA, só Inovar, ou ambos.
 

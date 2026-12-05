@@ -70,6 +70,7 @@ object Routes {
     const val SETTINGS_STUDENTS_PLAIN = "settings/students"
     fun studentsJoin(id: String, source: Source) = "settings/students?join=${Uri.encode(id)}&source=${source.name}"
     const val SETTINGS_NOTIFICATIONS = "settings/notifications"
+    const val SETTINGS_CALENDAR = "settings/calendar"
     const val SETTINGS_PRIVACY = "settings/privacy"
     const val SETTINGS_ABOUT = "settings/about"
 
@@ -195,6 +196,7 @@ fun AppNavHost(startDestination: String, nav: NavHostController = rememberNavCon
                     onAddAccount = { nav.navigate(Routes.SETTINGS_ADD) },
                     onStudents = { nav.navigate(Routes.SETTINGS_STUDENTS_PLAIN) },
                     onNotifications = { nav.navigate(Routes.SETTINGS_NOTIFICATIONS) },
+                    onCalendar = { nav.navigate(Routes.SETTINGS_CALENDAR) },
                     onPrivacy = { nav.navigate(Routes.SETTINGS_PRIVACY) },
                     onAbout = { nav.navigate(Routes.SETTINGS_ABOUT) },
                 )
@@ -231,6 +233,7 @@ fun AppNavHost(startDestination: String, nav: NavHostController = rememberNavCon
                     joinSource = entry.arguments?.getString("source")?.let { n -> Source.entries.firstOrNull { it.name == n } },
                     onBack = { nav.popBackStack() }, onLinkPending = { nav.navigate(Routes.SETTINGS_LINKING) })
             }
+            composable(Routes.SETTINGS_CALENDAR) { pt.escolapais.app.ui.settings.CalendarSettingsScreen(onBack = { nav.popBackStack() }) }
             composable(Routes.SETTINGS_NOTIFICATIONS) { NotificationSettingsScreen(onBack = { nav.popBackStack() }) }
             composable(Routes.SETTINGS_PRIVACY) {
                 PrivacySettingsScreen(

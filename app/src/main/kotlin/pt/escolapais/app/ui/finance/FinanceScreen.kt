@@ -105,7 +105,7 @@ fun FinanceContent(
                     empty = { AllPaid() },
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (state.toPay.isEmpty()) AllPaid() else state.toPay.forEach { ToPayCard(it, state.isOverdue(it)) }
+                        if (state.toPay.isEmpty()) AllPaid() else state.toPay.forEach { ToPayCard(it, state.isOverdue(it), it.issueDate == state.today) }
                     }
                 }
             }
@@ -147,7 +147,7 @@ private fun AllPaid() {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ToPayCard(inv: Invoice, overdue: Boolean) {
+private fun ToPayCard(inv: Invoice, overdue: Boolean, issuedToday: Boolean = false) {
     val amount = (inv.amountDue ?: inv.total)
     val title = stringResource(R.string.finance_to_pay)
     val due = inv.dueDate?.let { stringResource(R.string.finance_until, it.formatShort(), invoiceTitle(inv)) } ?: invoiceTitle(inv)
@@ -162,6 +162,9 @@ private fun ToPayCard(inv: Invoice, overdue: Boolean) {
         Text(amount.formatEuro(), style = MaterialTheme.typography.headlineSmall)
         if (overdue) OverdueBadge()
         Text(due, style = MaterialTheme.typography.bodyMedium)
+        if (ref != null && issuedToday) {
+            Text(stringResource(R.string.finance_issued_today_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         if (ref != null) ReferenceBlock(ref, amount.formatEuro())
     }
 }

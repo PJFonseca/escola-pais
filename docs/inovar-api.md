@@ -95,6 +95,15 @@ Notação abaixo: `M` = `MatriculaId`, `T` = `TipoEnsino`, `TU` = `TurmaId`, `A`
 `Unauthorized by configuration` não é erro de autenticação: o agrupamento escolheu não mostrar essa
 informação a encarregados. A app deve tratar estes casos como "não disponível nesta escola".
 
+### Agenda completa (`agenda/{M}/{T}`) — por confirmar
+
+O frontend oficial tem `agendaFactory.getAgendaAgrupada(M, T)` = `GET ../api/agenda/{MatriculaId}/{TipoEnsino}` (a semana
+usa `getAgendaAgrupadaDestaSemana` = `agenda/semana/{M}/{T}`). **Não foi testada com conta real**: o formato dos itens é
+presumido igual ao da semana (`Fonte` 3 = aula, 1 = teste; `Inicio`/`Termo` em UTC). A app lê-a de forma defensiva
+(array simples, `{Eventos:[...]}` ou eventos agrupados por dia: procura objetos com `Inicio`), funde repetidos e, se
+falhar ou vier vazia, usa a semana corrente. A resposta é grande: fica em cache cerca de 6 horas (a sincronização em
+segundo plano corre poucas vezes por dia). Tempos letivos sem disciplina (ex.: 12:30–13:15) não são mostrados no horário.
+
 ## 4. Agenda da semana (`agenda/semana/{M}/{T}`)
 
 Lista de eventos da semana corrente. Cada item:

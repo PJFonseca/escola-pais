@@ -53,6 +53,8 @@ import pt.escolapais.app.ui.common.ScheduleLine
 import pt.escolapais.app.ui.common.Section
 import pt.escolapais.app.ui.common.formatLong
 import pt.escolapais.app.ui.common.formatShort
+import pt.escolapais.app.calendar.startAddTest
+import pt.escolapais.app.calendar.testSpec
 import pt.escolapais.app.ui.common.scheduleOf
 import pt.escolapais.app.ui.common.itemsOrEmpty
 import pt.escolapais.app.ui.common.timeRange
@@ -81,7 +83,10 @@ fun SchoolScreen(
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(studentId) { vm.load(studentId) }
     LaunchedEffect(refreshTick) { if (refreshTick > 0) vm.refresh() }
-    SchoolContent(state, vm::selectTab, vm::refresh, vm::changeWeek, vm::selectDay, onAddAccount, onLink, modifier)
+    SchoolContent(
+        state, vm::selectTab, vm::refresh, vm::changeWeek, vm::selectDay, onAddAccount, onLink, modifier,
+        onView = vm::setScheduleView, onMonth = vm::changeMonth, onOpenDay = vm::openDay,
+    )
 }
 
 @Composable
@@ -106,6 +111,9 @@ fun SchoolContent(
     onAddAccount: () -> Unit,
     onLink: (Source) -> Unit = {},
     modifier: Modifier = Modifier,
+    onView: (ScheduleView) -> Unit = {},
+    onMonth: (Int) -> Unit = {},
+    onOpenDay: (java.time.LocalDate) -> Unit = {},
 ) {
     if (!state.hasSchoolAccount) {
         GapEmptyState(
@@ -132,7 +140,7 @@ fun SchoolContent(
                     )
                 }
                 when (state.tab) {
-                    SchoolTab.SCHEDULE -> scheduleTab(state, onRefresh, onWeek, onDay)
+                    SchoolTab.SCHEDULE -> scheduleTab(state, onRefresh, onWeek, onDay, onView, onMonth, onOpenDay)
                     SchoolTab.ABSENCES -> absencesTab(state, onRefresh)
                     SchoolTab.EVALUATIONS -> evaluationsTab(state, onRefresh)
                     SchoolTab.BEHAVIOR -> behaviorTab(state, onRefresh)
@@ -146,7 +154,30 @@ fun SchoolContent(
 // ---------- Horário ----------
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
-private fun LazyListScope.scheduleTab(state: SchoolUiState, onRefresh: () -> Unit, onWeek: (Int) -> Unit, onDay: (java.time.LocalDate) -> Unit) {
+private fun LazyListScope.scheduleTab(
+    state: SchoolUiState, onRefresh: () -> Unit, onWeek: (Int) -> Unit, onDay: (java.time.LocalDate) -> Unit,
+    onView: (ScheduleView) -> Unit, onMonth: (Int) -> Unit, onOpenDay: (java.time.LocalDate) -> Unit,
+) {
+    item("view") {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ScheduleView.entries.forEach { v ->
+                FilterChip(
+                    selected = state.scheduleView == v, onClick = { onView(v) },
+                    label = { Text(stringResource(if (v == ScheduleView.WEEK) R.string.schedule_view_week else R.string.schedule_view_month)) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                )
+            }
+        }
+    }
+    if (state.scheduleView == ScheduleView.MONTH) {
+        item("month") {
+            SectionBody(
+                state.agenda, "schedule", onRefresh, unavailableSource = Source.INOVAR,
+                empty = { Text(stringResource(R.string.school_no_classes_week), style = MaterialTheme.typography.bodyLarge) },
+            ) { events -> MonthView(state, events, onMonth, onOpenDay) }
+        }
+        return
+    }
     item("week") { WeekHeader(state, onWeek) }
     item("body") {
         var detail by remember { mutableStateOf<ScheduleLine?>(null) }
@@ -192,12 +223,22 @@ private fun LazyListScope.scheduleTab(state: SchoolUiState, onRefresh: () -> Uni
                         }
                     }
                 }
+                if (state.onlyCurrentWeek && !state.isCurrentWeek) {
+                    Text(stringResource(R.string.week_only_current_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 Text(stringResource(R.string.school_legend), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         detail?.let { l ->
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val events = (state.agenda as? Section.Content)?.items.orEmpty()
             ModalBottomSheet(onDismissRequest = { detail = null }) {
-                LessonDetail(l, Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp))
+                LessonDetail(
+                    l, Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp),
+                    onAddTest = l.test?.let { t ->
+                        { context.startAddTest(testSpec(state.studentId.orEmpty(), state.studentName.orEmpty(), t, events)) }
+                    },
+                )
             }
         }
     }
@@ -214,9 +255,59 @@ private fun WeekHeader(state: SchoolUiState, onWeek: (Int) -> Unit) {
     }
 }
 
+/** Mês em grelha (segunda a domingo): ponto nos dias com teste; toque abre o detalhe do dia. */
+@Composable
+private fun MonthView(state: SchoolUiState, events: List<pt.escolapais.core.model.AgendaEvent>, onMonth: (Int) -> Unit, onOpenDay: (java.time.LocalDate) -> Unit) {
+    val month = state.month
+    val testDays = events.filter { it.isTest }.map { it.date }.toSet()
+    val lessonDays = events.filter { it.isLesson }.map { it.date }.toSet()
+    val first = currentWeekStart(month.atDay(1))
+    val weeks = (0..5).map { w -> (0..6).map { first.plusDays((w * 7 + it).toLong()) } }.filter { w -> w.any { it.month == month.month } }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            IconButton(onClick = { onMonth(-1) }) { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.month_previous)) }
+            Text(month.formatLong(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            IconButton(onClick = { onMonth(1) }) { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.month_next)) }
+        }
+        Row(Modifier.fillMaxWidth()) {
+            weeks.first().forEach { d ->
+                Text(d.weekdayShort(), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+        }
+        weeks.forEach { week ->
+            Row(Modifier.fillMaxWidth()) {
+                week.forEach { d ->
+                    val inMonth = d.month == month.month
+                    val hasTest = d in testDays
+                    val label = d.formatLong() + if (hasTest) ", " + stringResource(R.string.badge_test) else ""
+                    Column(
+                        Modifier.weight(1f).heightIn(min = 48.dp)
+                            .clickable(role = Role.Button) { onOpenDay(d) }
+                            .semantics(mergeDescendants = true) { contentDescription = label },
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                    ) {
+                        Text(
+                            d.dayOfMonth.toString(), style = MaterialTheme.typography.bodyLarge,
+                            color = when {
+                                d == state.today -> MaterialTheme.colorScheme.primary
+                                inMonth && d in lessonDays -> MaterialTheme.colorScheme.onSurface
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            fontWeight = if (d == state.today) androidx.compose.ui.text.font.FontWeight.Bold else null,
+                        )
+                        // Marca com texto (não só cor): "T" nos dias com teste.
+                        Text(if (hasTest) "T" else " ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        }
+        Text(stringResource(R.string.month_legend), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LessonDetail(l: ScheduleLine, modifier: Modifier = Modifier) {
+private fun LessonDetail(l: ScheduleLine, modifier: Modifier = Modifier, onAddTest: (() -> Unit)? = null) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(l.subject ?: stringResource(R.string.school_event), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
         Text(timeRange(l.start, l.end), style = MaterialTheme.typography.bodyLarge)
@@ -224,6 +315,11 @@ private fun LessonDetail(l: ScheduleLine, modifier: Modifier = Modifier) {
         l.test?.let { t ->
             TestBadge()
             (t.title ?: t.details)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            if (onAddTest != null) {
+                androidx.compose.material3.OutlinedButton(onClick = onAddTest, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.test_add_to_calendar))
+                }
+            }
         }
         l.absence?.let { a ->
             AbsenceBadge(a.justified)

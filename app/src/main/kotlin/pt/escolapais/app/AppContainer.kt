@@ -111,7 +111,8 @@ class AppContainer(context: Context) : AppDependencies {
     private val seenStore = PrefsSeenStore(app)
     val notifier = Notifier(app)
     val scheduler = SyncScheduler(app)
-    val syncRunner = SyncRunner(app, cachingRepository, sessions, settings, notifier, seenStore, widgetStore, scheduler, clock)
+    private val calendarSync = pt.escolapais.app.calendar.CalendarSync(app)
+    val syncRunner = SyncRunner(app, cachingRepository, sessions, settings, notifier, seenStore, widgetStore, scheduler, clock, calendarSync)
 
     /** Arranque do processo: só canais e agendamento. Os logins NÃO se fazem aqui (o processo também arranca para o widget e lembretes). */
     fun start() {
@@ -132,6 +133,7 @@ class AppContainer(context: Context) : AppDependencies {
     override suspend fun onDataDeleted() = withContext(Dispatchers.IO) {
         cache.clear()
         seenStore.clear()
+        runCatching { calendarSync.disable(deleteCalendar = false) } // só os eventos que a app criou
         widgetStore.clear()
         scheduler.cancelLunchReminder()
         runCatching { MealWidget().updateAll(app) }

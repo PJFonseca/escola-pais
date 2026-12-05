@@ -70,6 +70,17 @@ interface AgendaProvider : SchoolConnector {
                 pt.escolapais.core.result.Feature.AGENDA, "Só a semana corrente é suportada",
             ),
         )
+
+    /**
+     * Agenda do ano letivo inteiro (aulas e testes). Implementação opcional: por omissão devolve
+     * `NotAvailableAtSchool(AGENDA)` e a app usa só a semana corrente.
+     */
+    suspend fun schoolYear(student: PlatformStudent): ConnectorResult<List<AgendaEvent>> =
+        ConnectorResult.failure(
+            pt.escolapais.core.result.ConnectorError.NotAvailableAtSchool(
+                pt.escolapais.core.result.Feature.AGENDA, "Só a semana corrente é suportada",
+            ),
+        )
 }
 
 /** Assiduidade (Inovar `assiduidade/{M}/{T}`, `faltas/historico/{M}/{T}`). */

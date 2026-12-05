@@ -43,9 +43,13 @@ class Notifier(private val context: Context) {
         if (!enabled()) return
         val (title, text) = texts(draft, today)
         // Lembrete do almoço: abre a folha desse dia no ecrã Refeições (onde se pode desmarcar, com confirmação).
-        val target = if (draft.kind == NotifKind.LUNCH_REMINDER && draft.date != null) {
-            pt.escolapais.app.DeepLinks.mealIntent(app, draft.studentId, draft.date)
-        } else Intent(app, MainActivity::class.java)
+        val target = when {
+            draft.kind == NotifKind.LUNCH_REMINDER && draft.date != null -> pt.escolapais.app.DeepLinks.mealIntent(app, draft.studentId, draft.date)
+            draft.kind == NotifKind.NEW_MESSAGES -> pt.escolapais.app.DeepLinks.messageIntent(app, draft.messageKey)
+            draft.kind == NotifKind.NEW_REFERENCE || draft.kind == NotifKind.REFERENCE_READY || draft.kind == NotifKind.NEW_INVOICE ||
+                draft.kind == NotifKind.INVOICE_DUE -> pt.escolapais.app.DeepLinks.tabIntent(app, "finance", draft.studentId)
+            else -> Intent(app, MainActivity::class.java)
+        }
         val open = PendingIntent.getActivity(
             app, draft.groupKey.hashCode(),
             target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -112,6 +116,15 @@ class Notifier(private val context: Context) {
             NotifKind.NEW_ABSENCE -> r.getQuantityString(R.plurals.notif_absences_title, d.count, d.count) to name
             NotifKind.NEW_INVOICE ->
                 r.getQuantityString(R.plurals.notif_invoice_title, d.count, d.count) to app.getString(R.string.notif_invoice_text, name)
+            NotifKind.NEW_REFERENCE -> {
+                val due = d.date?.formatShort().orEmpty()
+                val base = if (d.date != null) app.getString(R.string.notif_reference_text, d.amount.orEmpty(), due)
+                else app.getString(R.string.notif_reference_text_nodue, d.amount.orEmpty())
+                app.getString(R.string.notif_reference_title) to
+                    if (d.issuedToday) base + " " + app.getString(R.string.notif_reference_tomorrow_hint) else base
+            }
+            NotifKind.REFERENCE_READY ->
+                app.getString(R.string.notif_reference_ready_title) to app.getString(R.string.notif_reference_ready_text, d.amount.orEmpty())
             NotifKind.INVOICE_DUE -> {
                 val late = d.date?.isBefore(today) == true
                 app.getString(if (late) R.string.notif_late_title else R.string.notif_due_title) to

@@ -202,6 +202,11 @@ class FakeSchoolRepository(
     override suspend fun agendaWeek(studentId: String, date: LocalDate?): Aggregate<AgendaEvent> =
         aggregate(studentId, Feature.AGENDA, Source.INOVAR) { weekOf(date ?: today) }
 
+    override suspend fun agendaYear(studentId: String): Aggregate<AgendaEvent> =
+        aggregate(studentId, Feature.AGENDA, Source.INOVAR) {
+            (-8..8).flatMap { weekOf(today.plusWeeks(it.toLong())) }
+        }
+
     override suspend fun absenceSummary(studentId: String): Aggregate<AbsenceSummary> =
         aggregate(studentId, Feature.ABSENCES, Source.INOVAR) {
             listOf(

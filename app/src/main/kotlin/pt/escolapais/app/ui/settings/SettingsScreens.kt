@@ -123,6 +123,7 @@ fun SettingsScreen(
     onAddAccount: () -> Unit,
     onStudents: () -> Unit,
     onNotifications: () -> Unit,
+    onCalendar: () -> Unit = {},
     onPrivacy: () -> Unit,
     onAbout: () -> Unit,
 ) {
@@ -194,6 +195,8 @@ fun SettingsScreen(
         HorizontalDivider(Modifier.padding(top = 8.dp))
 
         NavRow(stringResource(R.string.settings_notifications), stringResource(R.string.settings_notifications_detail), onNotifications)
+        HorizontalDivider()
+        NavRow(stringResource(R.string.settings_calendar), stringResource(R.string.settings_calendar_detail), onCalendar)
         HorizontalDivider()
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp)

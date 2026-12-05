@@ -29,6 +29,13 @@ class SyncScheduler(private val context: Context) {
         work.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request)
     }
 
+    /** Uma sincronização já (ex.: depois de escolher o calendário). Não duplica se já houver uma a correr. */
+    fun syncNow() {
+        val request = OneTimeWorkRequestBuilder<SyncWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
+        work.enqueueUniqueWork("sync-now", ExistingWorkPolicy.KEEP, request)
+    }
+
     /** Verificação diária de versão nova (só com rede). Mantém o agendamento existente. */
     fun scheduleUpdateCheck() {
         val request = PeriodicWorkRequestBuilder<pt.escolapais.app.update.UpdateWorker>(1, TimeUnit.DAYS, 4, TimeUnit.HOURS)

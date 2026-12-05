@@ -117,7 +117,7 @@ A parte de baixo do ecrã tem cinco separadores:
 |---|---|
 | **Hoje** | Resumo de cada educando: horário do dia, almoço marcado, ementa, faltas, sumários e avisos. |
 | **Refeições** | Calendário do mês, com os dias de almoço marcados, preços e prazos. |
-| **Escola** | Horário da semana, faltas, sumários, avaliações, comportamento e datas. |
+| **Escola** | Horário do ano letivo (semana ou mês; ao fim de semana abre na semana seguinte), faltas, sumários, avaliações, comportamento e datas. |
 | **Finanças** | Saldo, faturas e formas de pagamento (referência Multibanco). |
 | **Mensagens** | Avisos da escola e notificações da câmara, numa só lista. |
 
@@ -158,7 +158,8 @@ A app pode avisá-lo de:
 - testes do dia seguinte;
 - novas faltas;
 - faturas a vencer ou em atraso;
-- novas mensagens da escola e da câmara.
+- novas mensagens da escola e da câmara (ao tocar abre a mensagem; na primeira vez que a app lê, as antigas não geram avisos);
+- novas referências Multibanco. Se a referência foi emitida hoje, o aviso lembra que normalmente só é possível pagar a partir de amanhã; na manhã seguinte a app avisa que já pode pagar (se ainda estiver por pagar) e volta a lembrar dois dias antes do prazo.
 
 Para escolher o que quer receber, vá a **Definições > Avisos**.
 
@@ -166,6 +167,12 @@ Para escolher o que quer receber, vá a **Definições > Avisos**.
 - Se não aparecerem avisos, verifique se a app tem permissão: **Definições > Avisos > Permitir avisos**
   (ou **Abrir definições do Android**).
 - Quando há avisos de vários educandos, a notificação indica o nome do educando.
+
+### Testes no calendário do telemóvel
+
+- Em **Escola > Horário**, toque numa aula com teste e escolha **Adicionar ao calendário**: abre o editor do seu calendário e é você que confirma (não precisa de permissões).
+- Em **Definições > Calendário do telemóvel** pode ligar a sincronização automática. A app pede permissão de calendário, mostra os calendários onde é possível escrever e deixa-o **escolher um** ou **criar o calendário «Escola Pais»** (nunca cria sem lhe perguntar).
+- Se já tiver no dia um evento equivalente (por exemplo «Teste de Matemática»), a app não cria outro nem lhe mexe. A app só altera e apaga os eventos que ela própria criou; ao desligar, apaga só esses (e pergunta se quer apagar também o calendário «Escola Pais», se foi a app a criá-lo).
 
 ---
 

@@ -27,7 +27,9 @@ fun scheduleOf(events: List<AgendaEvent>, date: LocalDate): List<ScheduleLine> {
     val lessons = day.filter { it.isLesson }
     val others = day.filterNot { it.isLesson }
     val usedTests = mutableSetOf<AgendaEvent>()
-    val lessonLines = lessons.map { lesson ->
+    val lessonLines = lessons
+        .filter { it.subject != null || it.teacher != null || it.absence != null || others.any { t -> it.start < t.end && it.end > t.start } }
+        .map { lesson ->
         val test = others.firstOrNull { it.isTest && it.start < lesson.end && it.end > lesson.start }
         if (test != null) usedTests += test
         ScheduleLine(lesson.start, lesson.end, lesson.subject, lesson.teacher, test, lesson.absence, true)

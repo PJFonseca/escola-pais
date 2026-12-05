@@ -20,6 +20,32 @@ object DeepLinks {
     private const val EXTRA_STUDENT = "student_id"
     private const val EXTRA_DATE = "date"
 
+    private const val OPEN_MESSAGE = "message"
+    private const val OPEN_TAB = "tab"
+    private const val EXTRA_KEY = "key"
+    private const val EXTRA_TAB = "tab"
+
+    /** Mensagem a abrir (chave da caixa de entrada), ou `null` para só abrir o separador de mensagens. */
+    data class MessageLink(val key: String?)
+
+    private val _message = MutableStateFlow<MessageLink?>(null)
+    val message: StateFlow<MessageLink?> = _message.asStateFlow()
+
+    /** Separador a abrir ("finance", ...) vindo de um aviso, com o educando certo. */
+    data class TabLink(val tab: String, val studentId: String?)
+
+    private val _tab = MutableStateFlow<TabLink?>(null)
+    val tab: StateFlow<TabLink?> = _tab.asStateFlow()
+
+    fun messageIntent(context: Context, key: String?): Intent =
+        Intent(context, MainActivity::class.java).putExtra(EXTRA_OPEN, OPEN_MESSAGE).apply { key?.let { putExtra(EXTRA_KEY, it) } }
+
+    fun tabIntent(context: Context, tab: String, studentId: String?): Intent =
+        Intent(context, MainActivity::class.java).putExtra(EXTRA_OPEN, OPEN_TAB).putExtra(EXTRA_TAB, tab).putExtra(EXTRA_STUDENT, studentId)
+
+    fun consumeMessage() { _message.value = null }
+    fun consumeTab() { _tab.value = null }
+
     private val _meal = MutableStateFlow<MealDeepLink?>(null)
     val meal: StateFlow<MealDeepLink?> = _meal.asStateFlow()
 
@@ -30,6 +56,18 @@ object DeepLinks {
             .putExtra(EXTRA_DATE, date.toString())
 
     fun handle(intent: Intent?) {
+        when (intent?.getStringExtra(EXTRA_OPEN)) {
+            OPEN_MESSAGE -> {
+                _message.value = MessageLink(intent.getStringExtra(EXTRA_KEY))
+                intent.removeExtra(EXTRA_OPEN)
+                return
+            }
+            OPEN_TAB -> {
+                _tab.value = intent.getStringExtra(EXTRA_TAB)?.let { TabLink(it, intent.getStringExtra(EXTRA_STUDENT)) }
+                intent.removeExtra(EXTRA_OPEN)
+                return
+            }
+        }
         if (intent?.getStringExtra(EXTRA_OPEN) != OPEN_MEAL) return
         val date = intent.getStringExtra(EXTRA_DATE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return
         _meal.value = MealDeepLink(intent.getStringExtra(EXTRA_STUDENT), date)

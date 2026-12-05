@@ -14,6 +14,7 @@ import pt.escolapais.app.ui.inbox.InboxFilter
 import pt.escolapais.app.ui.inbox.InboxViewModel
 import pt.escolapais.app.ui.meals.MealsViewModel
 import pt.escolapais.app.ui.school.SchoolTab
+import pt.escolapais.app.ui.school.defaultWeekStart
 import pt.escolapais.app.ui.school.SchoolViewModel
 import pt.escolapais.app.ui.shell.SelectionViewModel
 import pt.escolapais.core.model.AgendaEventKind
@@ -168,6 +169,33 @@ class ScreenViewModelsTest {
         assertFalse(vm.state.value.isCurrentWeek)
         assertEquals(LocalDate.of(2026, 12, 14), vm.state.value.weekStart)
         assertTrue(vm.state.value.agenda is Section.Content)
+    }
+
+    @Test
+    fun `semana por omissao ao fim de semana e a seguinte`() {
+        assertEquals(LocalDate.of(2026, 11, 30), defaultWeekStart(LocalDate.of(2026, 12, 4))) // sexta: a corrente
+        assertEquals(LocalDate.of(2026, 12, 7), defaultWeekStart(LocalDate.of(2026, 12, 5))) // sábado: a seguinte
+        assertEquals(LocalDate.of(2026, 12, 7), defaultWeekStart(LocalDate.of(2026, 12, 6))) // domingo: a seguinte
+        assertEquals(LocalDate.of(2026, 12, 7), defaultWeekStart(LocalDate.of(2026, 12, 7)))
+        val sat = java.time.Clock.fixed(java.time.Instant.parse("2026-12-05T10:00:00Z"), pt.escolapais.core.model.SCHOOL_ZONE)
+        val vm = SchoolViewModel(fakeRepo(), sat)
+        assertEquals(LocalDate.of(2026, 12, 7), vm.state.value.weekStart)
+        assertEquals(LocalDate.of(2026, 12, 7), vm.state.value.selectedDay)
+    }
+
+    @Test
+    fun `navegar pelo ano nao recarrega e o mes abre o dia na semana`() {
+        val vm = SchoolViewModel(fakeRepo(), TEST_CLOCK)
+        vm.load("demo-ana")
+        vm.changeWeek(-3)
+        assertTrue(vm.state.value.agenda is Section.Content)
+        vm.setScheduleView(pt.escolapais.app.ui.school.ScheduleView.MONTH)
+        vm.changeMonth(-1)
+        assertEquals(java.time.YearMonth.of(2026, 10), vm.state.value.month)
+        vm.openDay(LocalDate.of(2026, 10, 7))
+        assertEquals(pt.escolapais.app.ui.school.ScheduleView.WEEK, vm.state.value.scheduleView)
+        assertEquals(LocalDate.of(2026, 10, 5), vm.state.value.weekStart)
+        assertEquals(LocalDate.of(2026, 10, 7), vm.state.value.selectedDay)
     }
 
     @Test

@@ -251,6 +251,14 @@ class DefaultSchoolRepository(
             if (date == null) c.currentWeek(s) else c.week(s, date)
         }.sortedBy { it.start }
 
+    override suspend fun agendaYear(studentId: String): Aggregate<AgendaEvent> {
+        val year = gather<AgendaProvider, AgendaEvent>(studentId, Feature.AGENDA) { c, s -> c.schoolYear(s) }
+        // Plataformas sem agenda anual (ou com resposta vazia/falhada): cai para a semana corrente.
+        if (year.items.isNotEmpty()) return year.copy(items = year.items.sortedBy { it.start })
+        val week = agendaWeek(studentId, null)
+        return if (week.items.isNotEmpty()) week else year
+    }
+
     override suspend fun absenceSummary(studentId: String) =
         gather<AbsencesProvider, AbsenceSummary>(studentId, Feature.ABSENCES) { c, s -> c.absenceSummary(s) }
 

@@ -232,6 +232,12 @@
     <string name="tab_behavior">Comportamento</string>
     <string name="tab_dates">Datas</string>
     <string name="week_of">Semana de %1$d a %2$s</string>
+    <string name="schedule_view_week">Semana</string>
+    <string name="schedule_view_month">Mês</string>
+    <string name="month_previous">Mês anterior</string>
+    <string name="month_next">Mês seguinte</string>
+    <string name="month_legend">T = dia com teste. Toque num dia para ver o horário.</string>
+    <string name="test_add_to_calendar">Adicionar ao calendário</string>
     <string name="week_previous">Semana anterior</string>
     <string name="week_next">Semana seguinte</string>
     <string name="week_only_current_title">Só a semana atual está disponível</string>
@@ -465,6 +471,13 @@
         <item quantity="other">%d novas faturas</item>
     </plurals>
     <string name="notif_invoice_text">%1$s. Abra a app para ver como pagar.</string>
+    <string name="finance_issued_today_hint">Emitida hoje — pode ainda não estar ativa. Normalmente só é possível pagar a partir de amanhã.</string>
+    <string name="notif_reference_title">Nova referência Multibanco</string>
+    <string name="notif_reference_text">Nova referência Multibanco: %1$s até %2$s.</string>
+    <string name="notif_reference_text_nodue">Nova referência Multibanco: %1$s.</string>
+    <string name="notif_reference_tomorrow_hint">Normalmente só é possível pagar a partir de amanhã — se der erro no banco, tente outra vez amanhã.</string>
+    <string name="notif_reference_ready_title">Já pode pagar</string>
+    <string name="notif_reference_ready_text">Já pode pagar a referência de %1$s.</string>
     <string name="notif_due_title">Fatura a vencer</string>
     <string name="notif_late_title">Fatura em atraso</string>
     <string name="notif_due_text">%1$s. Prazo: %2$s.</string>
@@ -484,6 +497,23 @@
     <string name="source_inovar_short">Inovar</string>
 
     <!-- Definições de avisos -->
+    <string name="settings_calendar">Calendário do telemóvel</string>
+    <string name="settings_calendar_detail">Pôr os testes no seu calendário</string>
+    <string name="calendar_intro">A app pode pôr os testes no calendário que escolher. Só altera e apaga os eventos que ela própria criou; nunca toca nos seus. Se já tiver lá um evento equivalente (por exemplo «Teste de Matemática»), não cria outro.</string>
+    <string name="calendar_sync_switch">Sincronizar testes com o calendário</string>
+    <string name="calendar_permission_needed">Para escrever no calendário o Android pede a permissão de calendário. Só é usada para isto.</string>
+    <string name="calendar_allow">Permitir acesso ao calendário</string>
+    <string name="calendar_choose">Escolha o calendário</string>
+    <string name="calendar_create">Criar novo calendário «Escola Pais»</string>
+    <string name="calendar_none">Não foi encontrado nenhum calendário onde se possa escrever.</string>
+    <string name="calendar_current">Calendário: %1$s</string>
+    <string name="calendar_change">Mudar de calendário</string>
+    <string name="calendar_create_failed">Não foi possível criar o calendário.</string>
+    <string name="calendar_off_title">Desligar a sincronização?</string>
+    <string name="calendar_off_text">Os eventos que a app criou serão apagados do calendário. Os seus eventos não são tocados.</string>
+    <string name="calendar_off_delete_calendar">Desligar e apagar o calendário «Escola Pais»</string>
+    <string name="calendar_off_keep_calendar">Desligar e manter o calendário</string>
+    <string name="calendar_off_confirm">Desligar</string>
     <string name="settings_notifications">Avisos</string>
     <string name="settings_notifications_detail">Almoço, testes, faltas, pagamentos e mensagens</string>
     <string name="notif_settings_intro">A app verifica novidades poucas vezes por dia, quando há ligação à internet. Entre as 21:00 e as 07:30 não avisa, exceto o lembrete do almoço e problemas com a conta.</string>

@@ -41,6 +41,26 @@ internal fun mapAgenda(json: JsonElement): List<AgendaEvent> = json.list("Evento
     )
 }.sortedBy { it.start }
 
+/**
+ * Agenda completa (formato por confirmar). Aceita um array de eventos, `{Eventos:[...]}` ou eventos agrupados por dia
+ * (`[{Data, Eventos:[...]}]`): procura, em profundidade, objetos com `Inicio`. Duplicados (mesmo Id/início/disciplina)
+ * são fundidos.
+ */
+internal fun mapAgendaFull(json: JsonElement): List<AgendaEvent> {
+    val items = mutableListOf<JsonObject>()
+    fun walk(e: JsonElement, depth: Int) {
+        if (depth > 6) return
+        when (e) {
+            is kotlinx.serialization.json.JsonArray -> e.forEach { walk(it, depth + 1) }
+            is JsonObject -> if (e.field("Inicio", "inicio") != null) items += e else e.values.forEach { walk(it, depth + 1) }
+            else -> Unit
+        }
+    }
+    walk(json, 0)
+    return mapAgenda(kotlinx.serialization.json.JsonArray(items))
+        .distinctBy { listOf(it.externalId, it.start, it.end, it.subject, it.kind) }
+}
+
 internal fun mapAbsenceSummary(json: JsonElement): List<AbsenceSummary> = json.list("Disciplinas").objects().map { o ->
     val other = listOf("TPC", "RI", "RJ").mapNotNull { k -> o.int(k)?.let { k to it } }.toMap()
     AbsenceSummary(

@@ -7,6 +7,9 @@ import pt.escolapais.core.model.Invoice
 import pt.escolapais.core.model.InvoiceStatus
 import pt.escolapais.core.model.Meal
 import pt.escolapais.core.model.Message
+import pt.escolapais.core.model.MessageKind
+import pt.escolapais.core.model.Money
+import pt.escolapais.app.ui.inbox.inboxKey
 import pt.escolapais.core.model.Source
 import pt.escolapais.core.model.Student
 import pt.escolapais.core.result.ConnectorError
@@ -20,7 +23,7 @@ enum class NotifChannel(val id: String) {
 }
 
 enum class NotifKind {
-    LUNCH_REMINDER, TEST_TOMORROW, NEW_ABSENCE, NEW_INVOICE, INVOICE_DUE, NEW_MESSAGES,
+    LUNCH_REMINDER, TEST_TOMORROW, NEW_ABSENCE, NEW_INVOICE, NEW_REFERENCE, REFERENCE_READY, INVOICE_DUE, NEW_MESSAGES,
     ACCOUNT_AUTH, ACCOUNT_CAPTCHA, ACCOUNT_ACTION,
 }
 
@@ -40,6 +43,12 @@ data class NotifDraft(
     val source: Source? = null,
     /** Educando (id interno) para abrir o ecrã certo ao tocar no aviso. */
     val studentId: String? = null,
+    /** NEW_REFERENCE / REFERENCE_READY: valor já formatado ("26,28 €"). */
+    val amount: String? = null,
+    /** NEW_REFERENCE: emitida hoje, por isso o banco pode só a aceitar a partir de amanhã. */
+    val issuedToday: Boolean = false,
+    /** NEW_MESSAGES com uma só mensagem: chave para a abrir ao tocar no aviso. */
+    val messageKey: String? = null,
 )
 
 /** Dados de um educando para decidir avisos. `null` numa lista = secção indisponível ou falhou (não avaliar). */
@@ -98,15 +107,45 @@ object NotificationPlanner {
 
             if (prefs.payments && d.invoices != null) {
                 val open = d.invoices.filter { it.status == InvoiceStatus.PENDING || it.status == InvoiceStatus.OVERDUE }
-                newItems(open.map { "inv|$sid|${it.source}|${it.externalId}" }, "inv", sid, out, quiet)?.let { fresh ->
-                    drafts += NotifDraft(NotifChannel.PAYMENTS, NotifKind.NEW_INVOICE, "inv|$sid", name, fresh.size)
+                fun invKey(i: Invoice) = "inv|$sid|${i.source}|${i.externalId}"
+                val byKey = open.associateBy(::invKey)
+                newItems(byKey.keys, "inv", sid, out, quiet)?.let { fresh ->
+                    val single = fresh.singleOrNull()?.let { byKey[it] }
+                    val ref = single?.takeIf { it.references.isNotEmpty() }
+                    if (single != null && ref != null) {
+                        val issuedToday = (single.issueDate ?: today) == today
+                        if (issuedToday) out += "refday|$sid|${single.source}|${single.externalId}|$today"
+                        drafts += NotifDraft(
+                            NotifChannel.PAYMENTS, NotifKind.NEW_REFERENCE, "inv|$sid", name,
+                            detail = single.dueDate?.toString(), date = single.dueDate, amount = referenceAmount(single).format(),
+                            issuedToday = issuedToday, studentId = sid,
+                        )
+                    } else {
+                        drafts += NotifDraft(NotifChannel.PAYMENTS, NotifKind.NEW_INVOICE, "inv|$sid", name, fresh.size)
+                    }
+                }
+                // Na manhã seguinte: "já pode pagar" (só se continua por pagar); paga entretanto = nada.
+                for (inv in d.invoices) {
+                    val prefix = "refday|$sid|${inv.source}|${inv.externalId}|"
+                    val issued = out.firstOrNull { it.startsWith(prefix) }?.removePrefix(prefix)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: continue
+                    val ready = "refready|$sid|${inv.source}|${inv.externalId}"
+                    if (ready in out) continue
+                    val stillOpen = inv.status == InvoiceStatus.PENDING || inv.status == InvoiceStatus.OVERDUE
+                    if (!stillOpen) { out += ready; continue }
+                    if (issued.isBefore(today) && !quiet) {
+                        out += ready
+                        drafts += NotifDraft(
+                            NotifChannel.PAYMENTS, NotifKind.REFERENCE_READY, "ready|$sid|${inv.externalId}", name,
+                            amount = referenceAmount(inv).format(), studentId = sid,
+                        )
+                    }
                 }
                 if (!quiet) {
                     open.forEach { inv ->
                         val due = inv.dueDate ?: return@forEach
                         val days = ChronoUnit.DAYS.between(today, due)
                         val key = "due|$sid|${inv.source}|${inv.externalId}|" + if (days < 0) "late" else "soon"
-                        if (days <= 3 && key !in out) {
+                        if (days <= 2 && key !in out) {
                             out += key
                             drafts += NotifDraft(
                                 NotifChannel.PAYMENTS, NotifKind.INVOICE_DUE, "due|$sid|${inv.externalId}", name,
@@ -118,9 +157,15 @@ object NotificationPlanner {
             }
 
             if (prefs.messages && d.messages != null) {
-                val unread = d.messages.filter { !it.read }.map { "msg|$sid|${it.source}|${it.kind}|${it.externalId}" }
-                newItems(unread, "msg", sid, out, quiet)?.let { fresh ->
-                    drafts += NotifDraft(NotifChannel.NOTICES, NotifKind.NEW_MESSAGES, "msg|$sid", name, fresh.size)
+                // Avisos da escola (Inovar) chegam marcados como lidos: contam sempre; o resto só se por ler.
+                val candidates = d.messages.filter { it.kind == MessageKind.NOTICE || !it.read }
+                    .associateBy { "msg|$sid|${it.source}|${it.kind}|${it.externalId}" }
+                newItems(candidates.keys, "msg", sid, out, quiet)?.let { fresh ->
+                    val only = fresh.singleOrNull()?.let { candidates[it] }
+                    drafts += NotifDraft(
+                        NotifChannel.NOTICES, NotifKind.NEW_MESSAGES, "msg|$sid", name, fresh.size,
+                        studentId = sid, messageKey = only?.let { inboxKey(sid, it) },
+                    )
                 }
             }
         }
@@ -172,6 +217,10 @@ object NotificationPlanner {
             detail = first.bookingDeadline!!.toLocalTime().toString(), date = first.date, studentId = d.student.id,
         )
     }
+
+    /** Valor da referência a pagar: o da primeira referência com valor, senão o em dívida/total. */
+    private fun referenceAmount(inv: Invoice): Money =
+        inv.references.firstNotNullOfOrNull { it.amount } ?: inv.amountDue ?: inv.total
 
     /** Chaves novas (ainda não vistas). Na primeira leitura de uma categoria só se regista (linha de base). */
     private fun newItems(keys: Collection<String>, category: String, sid: String, seen: MutableSet<String>, quiet: Boolean): List<String>? {

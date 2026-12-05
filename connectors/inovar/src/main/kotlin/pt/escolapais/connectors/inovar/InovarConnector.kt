@@ -212,6 +212,16 @@ class InovarConnector(
     override suspend fun currentWeek(student: PlatformStudent): ConnectorResult<List<AgendaEvent>> =
         io { mapAgenda(forEnrollment(student, Feature.AGENDA) { m, t -> "agenda/semana/$m/$t" }) }
 
+    /**
+     * Agenda completa (`agenda/{M}/{T}`, "getAgendaAgrupada" do site). Formato ainda por confirmar: lê-se de forma
+     * defensiva; se falhar ou vier vazia, usa-se a semana corrente.
+     */
+    override suspend fun schoolYear(student: PlatformStudent): ConnectorResult<List<AgendaEvent>> {
+        val full = io { mapAgendaFull(forEnrollment(student, Feature.AGENDA) { m, t -> "agenda/$m/$t" }) }
+        if (full is ConnectorResult.Success && full.value.isNotEmpty()) return full
+        return currentWeek(student)
+    }
+
     override suspend fun absenceSummary(student: PlatformStudent): ConnectorResult<List<AbsenceSummary>> =
         io { mapAbsenceSummary(forEnrollment(student, Feature.ABSENCES) { m, t -> "assiduidade/$m/$t" }) }
 

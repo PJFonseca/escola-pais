@@ -59,6 +59,7 @@ import pt.escolapais.app.ui.components.ChildSwitcher
 import pt.escolapais.app.ui.components.EmptyState
 import pt.escolapais.app.ui.components.LocalShowMessage
 import pt.escolapais.app.ui.finance.FinanceScreen
+import pt.escolapais.app.ui.common.Section
 import pt.escolapais.app.ui.inbox.InboxScreen
 import pt.escolapais.app.ui.inbox.InboxViewModel
 import pt.escolapais.app.ui.meals.MealsScreen
@@ -129,6 +130,28 @@ fun MainShell(
         val target = link.studentId?.takeIf { id -> selection.students.any { it.id == id } }
         if (target != null && selection.selected?.id != target) selectionVm.select(target)
         if (route != MainTab.MEALS.route) runCatching { go(MainTab.MEALS) }
+    }
+
+    // Aviso de mensagem → separador Mensagens e, se for uma só, o seu detalhe (a caixa carrega primeiro).
+    val messageLink by pt.escolapais.app.DeepLinks.message.collectAsStateWithLifecycle()
+    LaunchedEffect(messageLink, selection.loaded, inbox.items) {
+        val link = messageLink ?: return@LaunchedEffect
+        if (!selection.loaded || selection.selected == null) return@LaunchedEffect
+        if (route != MainTab.MESSAGES.route) runCatching { go(MainTab.MESSAGES) }
+        val key = link.key
+        if (key != null && inbox.items is Section.Loading) return@LaunchedEffect // espera pela caixa
+        pt.escolapais.app.DeepLinks.consumeMessage()
+        if (key != null && inboxVm.find(key) != null) onOpenMessage(key)
+    }
+    // Aviso de finanças → educando certo + separador Finanças.
+    val tabLink by pt.escolapais.app.DeepLinks.tab.collectAsStateWithLifecycle()
+    LaunchedEffect(tabLink, selection.loaded) {
+        val link = tabLink ?: return@LaunchedEffect
+        if (!selection.loaded || selection.selected == null) return@LaunchedEffect
+        val target = link.studentId?.takeIf { id -> selection.students.any { it.id == id } }
+        if (target != null && selection.selected?.id != target) selectionVm.select(target)
+        MainTab.entries.firstOrNull { it.route == link.tab }?.let { runCatching { go(it) } }
+        pt.escolapais.app.DeepLinks.consumeTab()
     }
 
     @Composable

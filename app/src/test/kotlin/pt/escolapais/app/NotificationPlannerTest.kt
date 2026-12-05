@@ -23,6 +23,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -167,6 +168,81 @@ class NotificationPlannerTest {
         val plan = NotificationPlanner.plan(emptyList(), prefs, morning, many)
         assertTrue(plan.seen.size <= 3000)
         assertTrue("base|msg|s1" in plan.seen)
+    }
+
+    // ----- Referências Multibanco -----
+
+    private fun refInvoice(id: String, issued: LocalDate?, due: LocalDate?, status: InvoiceStatus = InvoiceStatus.PENDING) = Invoice(
+        Source.SIGA, id, "F$id", issueDate = issued, dueDate = due, total = Money(2628), status = status,
+        references = listOf(pt.escolapais.core.model.PaymentReference("Multibanco", "12345", "123 456 789", Money(2628), due)),
+    )
+
+    private fun plan(prev: Set<String>, now: LocalDateTime, vararg inv: Invoice) =
+        NotificationPlanner.plan(listOf(StudentData(ana, invoices = inv.toList())), prefs, now, prev)
+
+    @Test
+    fun `referencia emitida hoje avisa com a nota do dia seguinte`() {
+        val base = plan(emptySet(), morning, refInvoice("0", day.minusDays(30), day.minusDays(1), InvoiceStatus.PAID))
+        val p = plan(base.seen, morning, refInvoice("1", day, day.plusDays(10)))
+        val d = p.drafts.single()
+        assertEquals(NotifKind.NEW_REFERENCE, d.kind)
+        assertEquals("26,28 €", d.amount)
+        assertTrue(d.issuedToday)
+        assertEquals(day.plusDays(10), d.date)
+        assertTrue(plan(p.seen, morning, refInvoice("1", day, day.plusDays(10))).drafts.isEmpty())
+    }
+
+    @Test
+    fun `referencia emitida antes nao leva a nota de amanha`() {
+        val base = plan(emptySet(), morning)
+        val d = plan(base.seen, morning, refInvoice("1", day.minusDays(2), day.plusDays(10))).drafts.single()
+        assertEquals(NotifKind.NEW_REFERENCE, d.kind)
+        assertFalse(d.issuedToday)
+    }
+
+    @Test
+    fun `na manha seguinte avisa que ja pode pagar, uma vez, e so se por pagar`() {
+        val base = plan(emptySet(), morning)
+        val today = plan(base.seen, morning, refInvoice("1", day, day.plusDays(10)))
+        val nextMorning = day.plusDays(1).atTime(8, 0)
+        val inv = refInvoice("1", day, day.plusDays(10))
+        val ready = plan(today.seen, nextMorning, inv)
+        assertEquals(NotifKind.REFERENCE_READY, ready.drafts.single().kind)
+        assertEquals("26,28 €", ready.drafts.single().amount)
+        assertTrue(plan(ready.seen, nextMorning.plusHours(6), inv).drafts.isEmpty())
+        // paga entretanto: nada
+        val paid = plan(today.seen, nextMorning, refInvoice("1", day, day.plusDays(10), InvoiceStatus.PAID))
+        assertTrue(paid.drafts.isEmpty())
+        // de noite adia, sem perder
+        assertTrue(plan(today.seen, day.plusDays(1).atTime(6, 0), inv).drafts.isEmpty())
+        assertEquals(NotifKind.REFERENCE_READY, plan(today.seen, day.plusDays(1).atTime(6, 0).plusHours(2), inv).drafts.single().kind)
+    }
+
+    @Test
+    fun `dois dias antes do prazo lembra se por pagar e nada se paga`() {
+        val inv = refInvoice("1", day.minusDays(8), day.plusDays(2))
+        val base = plan(emptySet(), morning, refInvoice("0", day.minusDays(40), day.plusDays(30)))
+        val due = plan(base.seen, morning, inv)
+        assertTrue(due.drafts.any { it.kind == NotifKind.INVOICE_DUE })
+        val paid = plan(base.seen, morning, refInvoice("1", day.minusDays(8), day.plusDays(2), InvoiceStatus.PAID))
+        assertTrue(paid.drafts.isEmpty())
+        val far = plan(base.seen, morning, refInvoice("2", day.minusDays(8), day.plusDays(5)))
+        assertTrue(far.drafts.none { it.kind == NotifKind.INVOICE_DUE })
+    }
+
+    // ----- Mensagens -----
+
+    @Test
+    fun `aviso da escola novo notifica mesmo vindo como lido e abre a mensagem`() {
+        val base = NotificationPlanner.plan(listOf(StudentData(ana, messages = emptyList())), prefs, morning, emptySet())
+        val notice = Message(Source.INOVAR, MessageKind.NOTICE, "n1", "Reunião", read = true)
+        val p = NotificationPlanner.plan(listOf(StudentData(ana, messages = listOf(notice))), prefs, morning, base.seen)
+        val d = p.drafts.single()
+        assertEquals(NotifKind.NEW_MESSAGES, d.kind)
+        assertEquals("s1|INOVAR|NOTICE|n1", d.messageKey)
+        // primeira leitura com histórico: silêncio
+        val first = NotificationPlanner.plan(listOf(StudentData(ana, messages = listOf(notice, msg("a")))), prefs, morning, emptySet())
+        assertTrue(first.drafts.isEmpty())
     }
 }
 
