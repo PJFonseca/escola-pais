@@ -134,3 +134,21 @@ existe no frontend mas não é usado.)
 - Associar com o SIGA: `studentPicker` devolve o nome completo; a matrícula indica ano e turma.
 - Logout: `login/logoutMade/{a}/{n}` (parâmetros por confirmar).
 - Uma escola pode desativar secções (sumários, notas, circulares) — consultar `aluno/conf/menus/`.
+
+## 7. Avaliações intercalares e de fim de período (do frontend; respostas por confirmar)
+
+Menus (ids em `aluno/conf/menus/`): `8295371B` "Notas ao longo do ano" (`/notas`), `B4472C86` "Avaliações intercalares"
+(`/notasfimperiodointercalar`), `09485683` "Avaliações de fim de momento" (`/notasfimperiodo`).
+
+| Pedido | Uso |
+|---|---|
+| `GET turmas/config/periodosPrincipais/{TurmaId}/{intercalar true\|false}/{TipoEnsino}` | períodos (2 semestres, 3 períodos ou 4) → `[{Id, ...}]` |
+| `GET sintese/{MatriculaId}/{TurmaId}/{TipoEnsino}/{PeriodoId}/{intercalar}` | avaliações por disciplina nesse período (intercalares se `true`) |
+| `GET avaliacao/parametros/globais/{MatriculaId}/{PeriodoId}/{intercalar}` | parâmetros globais (ex.: comportamento, assiduidade) |
+| `GET avaliacao/parametros/{MatriculaId}/{TipoEnsino}/{PeriodoId}/{intercalar}/{DisciplinaId}/{GrupoOpcaoId}` | parâmetros de uma disciplina |
+| `GET avaliacao/global/averbamentoFinal/{MatriculaId}` | `AverbamentoDescricao`, `AlineaDescricao` |
+| `GET notas/{MatriculaId}/{TipoEnsino}` | notas ao longo do ano (neste agrupamento: `401 Unauthorized by configuration`) |
+
+## 8. Ligação ao Inovar SIGE (cartão, acessos)
+`GET sgi9auth/Redirect/{AlunoId}` (com o token do Consulta) devolve o URL do portal SIGE já autenticado (o site abre-o
+no botão "Portal SIGE"). O endereço do SIGE é configurado por agrupamento. API do SIGE por mapear.
