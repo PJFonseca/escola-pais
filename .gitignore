@@ -20,5 +20,6 @@ local.properties
 captures/
 *.keystore
 *.jks
+keystore.properties
 
 .DS_Store
