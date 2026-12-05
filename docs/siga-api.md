@@ -247,3 +247,11 @@ hora-limite passou entretanto.
 - Ementas públicas sem login: `https://node1.siga.edubox.pt/webapp/menus` e PDFs em `/Ementas_Public/...`.
 - Código de barras Payshop: `https://barcode.edubox.pt/barcode/png?value=<ref>&type=code128...`.
 - Configuração por ambiente embutida no bundle JS (`ENVIRONMENT.API.*.EndPoint`).
+
+### 5.5 Observado com uma conta real (leitura, 2026-12-05)
+- O calendário (`CalendarGeneric`) **só lista dias úteis com serviço de refeições**: feriados (ex.: 1 e 8 de dezembro) e fins de semana não aparecem. Um dia listado com `Requisition: -1`, `IdPlate: -1`, `Plate: null` é um **dia livre que se pode marcar**.
+- Nos dias, `LimitPickTime` e `FineStartDate` vêm `null`; a hora-limite vem da escola em `GET_ProjectAndUserPlates` → `SchoolCollection[].LimitPickTime` (`"10:00"`), com `SchoolPlates[].DaysInAdvance: 0` (prazo = 10:00 do próprio dia).
+- `SchoolPlates[]` traz `IdPlate`, `Plate` (ex.: Normal, Cool Fast, Vegetariano) e `WeekDayPeriodicity: [1,2,3,4,5]`.
+- `IdSchoolRequisition` dos dias marcados = `IdSchool` do AutoLogin e do `GET_UserData` (`ChildUsers[].IdSchool`).
+- Dias já passados/fechados vêm com `IsRequisitionLocked: true`.
+- `GET_UserData` → `ChildUsers[].Photo` pode ser um URL genérico de "sem fotografia" (`assets.edubox.pt/.../nophoto…`).

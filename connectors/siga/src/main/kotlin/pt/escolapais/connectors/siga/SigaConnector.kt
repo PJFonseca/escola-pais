@@ -374,8 +374,9 @@ class SigaConnector(
         val status = when {
             SigaMealBooking.isBooked(req) -> MealStatus.BOOKED
             weekend -> MealStatus.UNAVAILABLE
-            plate != null || (o.int("IdPlate") ?: 0) > 0 || (req != null && req != -1) -> MealStatus.NOT_BOOKED
-            else -> MealStatus.UNAVAILABLE
+            // O SIGA só lista os dias com serviço de refeições (feriados e fins de semana não vêm): um dia útil
+            // listado sem marcação (`Requisition` -1, sem prato) é um dia livre que se pode marcar.
+            else -> MealStatus.NOT_BOOKED
         }
         val byInvoice = o.bool("IsRequisitionLockedByInvoice") == true
         val serverLocked = byInvoice || o.bool("IsRequisitionLocked") == true

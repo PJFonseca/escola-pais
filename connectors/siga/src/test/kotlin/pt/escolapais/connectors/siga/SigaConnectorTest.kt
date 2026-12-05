@@ -162,7 +162,7 @@ class SigaConnectorTest {
         assertEquals(Money(50), d2.fine)
         assertEquals(MealLockReason.INVOICED, meals[2].lockReason)
         assertEquals(MealStatus.UNAVAILABLE, meals[3].status) // sábado
-        assertEquals(MealStatus.UNAVAILABLE, meals[4].status) // sem prato
+        assertEquals(MealStatus.NOT_BOOKED, meals[4].status) // dia útil listado sem marcação = livre (o SIGA só lista dias com serviço)
         val req = generateSequence { server.takeRequest(100, java.util.concurrent.TimeUnit.MILLISECONDS) }
             .first { it.path!!.contains("CalendarGeneric") }
         assertEquals("Basic tok-1", req.getHeader("Authorization"))

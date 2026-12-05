@@ -49,6 +49,10 @@ publicidade, redes sociais ou ferramentas de estatística.
 
 - **Internet**: para falar com os portais.
 - **Notificações**: para avisos, que pode desligar em Definições > Avisos.
+- **Calendário** (opcional, só se ligar «Sincronizar testes com o calendário»): para criar os testes no
+  calendário que escolher. A app lê os eventos desse calendário apenas para não criar duplicados e só
+  altera ou apaga os eventos que ela própria criou.
+- **Instalar atualizações**: para instalar novas versões da app descarregadas do GitHub, sempre com a sua confirmação.
 
 A app não pede acesso a contactos, localização, câmara, microfone nem ficheiros. As atualizações
 em segundo plano usam apenas as tarefas agendadas do próprio Android, sem permissões extra.

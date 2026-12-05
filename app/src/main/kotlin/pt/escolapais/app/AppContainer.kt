@@ -102,7 +102,11 @@ class AppContainer(context: Context) : AppDependencies {
 
     private val coreRepository = DefaultSchoolRepository(JsonStudentStore(File(app.filesDir, "students.json")), onMerged = ::migrateMerged)
     val sessions = AccountSessions(coreRepository, credentialVault, connectors, clock)
-    private val cache = FileDataCache(File(app.filesDir, "cache"))
+    /** A cache guarda modelos serializados: muda de pasta a cada versão da app, para não ler dados de versões antigas. */
+    private val cache = FileDataCache(File(app.filesDir, "cache-v${BuildConfig.VERSION_CODE}")).also {
+        app.filesDir.listFiles()?.filter { f -> f.isDirectory && (f.name == "cache" || f.name.startsWith("cache-v")) && f.name != "cache-v${BuildConfig.VERSION_CODE}" }
+            ?.forEach { f -> f.deleteRecursively() }
+    }
     private val cachingRepository = CachingSchoolRepository(coreRepository, cache, sessions, clock)
 
     override val repository: SchoolRepository get() = cachingRepository
