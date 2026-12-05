@@ -135,20 +135,23 @@ existe no frontend mas não é usado.)
 - Logout: `login/logoutMade/{a}/{n}` (parâmetros por confirmar).
 - Uma escola pode desativar secções (sumários, notas, circulares) — consultar `aluno/conf/menus/`.
 
-## 7. Avaliações intercalares e de fim de período (do frontend; respostas por confirmar)
+## 7. Avaliações intercalares e de fim de período (confirmado com conta real, 2026-12-05)
 
 Menus (ids em `aluno/conf/menus/`): `8295371B` "Notas ao longo do ano" (`/notas`), `B4472C86` "Avaliações intercalares"
 (`/notasfimperiodointercalar`), `09485683` "Avaliações de fim de momento" (`/notasfimperiodo`).
 
 | Pedido | Uso |
 |---|---|
-| `GET turmas/config/periodosPrincipais/{TurmaId}/{intercalar true\|false}/{TipoEnsino}` | períodos (2 semestres, 3 períodos ou 4) → `[{Id, ...}]` |
-| `GET sintese/{MatriculaId}/{TurmaId}/{TipoEnsino}/{PeriodoId}/{intercalar}` | avaliações por disciplina nesse período (intercalares se `true`) |
+| `GET turmas/config/periodosPrincipais/{TurmaId}/{intercalar true\|false}/{TipoEnsino}` | ✅ `[{Id, numPeriodo, Designacao}]` ex.: `"1.ª Intercalar (1.º Semestre)"`, `"1.º Semestre"` |
+| `GET sintese/{MatriculaId}/{TurmaId}/{TipoEnsino}/{PeriodoId}/{intercalar}` | ✅ `{Disciplinas:[{Id, GrupoOpcaoId, Nome, Nota (ex.: "B", "MB", "S"), DescricaoNota ("Bom", "Muito Bom", "Suficiente"), Sintese (texto do professor), EAtividadeExtra}], Apreciacao, Medidas}` — disciplinas sem nota vêm com `Nota: ""` |
 | `GET avaliacao/parametros/globais/{MatriculaId}/{PeriodoId}/{intercalar}` | parâmetros globais (ex.: comportamento, assiduidade) |
 | `GET avaliacao/parametros/{MatriculaId}/{TipoEnsino}/{PeriodoId}/{intercalar}/{DisciplinaId}/{GrupoOpcaoId}` | parâmetros de uma disciplina |
 | `GET avaliacao/global/averbamentoFinal/{MatriculaId}` | `AverbamentoDescricao`, `AlineaDescricao` |
 | `GET notas/{MatriculaId}/{TipoEnsino}` | notas ao longo do ano (neste agrupamento: `401 Unauthorized by configuration`) |
 
 ## 8. Ligação ao Inovar SIGE (cartão, acessos)
-`GET sgi9auth/Redirect/{AlunoId}` (com o token do Consulta) devolve o URL do portal SIGE já autenticado (o site abre-o
-no botão "Portal SIGE"). O endereço do SIGE é configurado por agrupamento. API do SIGE por mapear.
+`GET sgi9auth/Redirect/{AlunoId}` (com o token do Consulta) devolve o URL do portal SIGE com um token
+(`https://<agrupamento>.unicard.pt/portalunicard?token=…`, portal **Unicard SIGE**, ASP.NET MVC + Kendo).
+No agrupamento testado o portal responde **500** a esse URL (o mesmo que o site mostra como "Não foi possível ligar ao
+portal sige"); o login direto do portal (`/PortalUnicard/Account/Login`: `User`, `Password`, `Type`) usa credenciais
+próprias do SIGE. API do SIGE por mapear.
