@@ -30,7 +30,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.TemporalAdjusters
 
-enum class SchoolTab { SCHEDULE, ABSENCES, EVALUATIONS, BEHAVIOR, DATES }
+enum class SchoolTab { SCHEDULE, EVENTS, ABSENCES, EVALUATIONS, BEHAVIOR }
 
 /** Horário em agenda contínua por dias ou em mês (com marcas nos dias de testes). */
 enum class ScheduleView { AGENDA, MONTH }
@@ -105,7 +105,7 @@ class SchoolViewModel(
     fun changeMonth(delta: Int) = _state.update { it.copy(month = it.month.plusMonths(delta.toLong())) }
 
     /** Toque num dia do mês: abre a agenda nesse dia (ou no primeiro dia com aulas a seguir). */
-    fun openDay(day: LocalDate) = _state.update { it.copy(scheduleView = ScheduleView.AGENDA, focusDay = day, month = YearMonth.from(day)) }
+    fun openDay(day: LocalDate) = _state.update { it.copy(tab = SchoolTab.SCHEDULE, scheduleView = ScheduleView.AGENDA, focusDay = day, month = YearMonth.from(day)) }
 
     private fun loadTab(tab: SchoolTab, force: Boolean) {
         val s = _state.value
@@ -123,7 +123,7 @@ class SchoolViewModel(
             SchoolTab.ABSENCES -> s.absenceSummary !is Section.Loading
             SchoolTab.EVALUATIONS -> s.evaluations !is Section.Loading
             SchoolTab.BEHAVIOR -> s.behavior !is Section.Loading
-            SchoolTab.DATES -> s.dates !is Section.Loading
+            SchoolTab.EVENTS -> s.dates !is Section.Loading && s.agenda !is Section.Loading
         }
         if (loaded && !force) return
         viewModelScope.launch {
@@ -147,9 +147,10 @@ class SchoolViewModel(
                     val r = repository.behavior(id).toSection()
                     _state.update { it.copy(behavior = it.behavior.refreshedWith(r)) }
                 }
-                SchoolTab.DATES -> {
+                SchoolTab.EVENTS -> {
+                    val a = repository.agendaYear(id).toSection()
                     val r = repository.importantDates(id).toSection()
-                    _state.update { it.copy(dates = it.dates.refreshedWith(r)) }
+                    _state.update { it.copy(agenda = it.agenda.refreshedWith(a), dates = it.dates.refreshedWith(r)) }
                 }
             }
             // Os pedidos acima esperam pelo login das contas: só agora se sabe ao certo que contas existem.

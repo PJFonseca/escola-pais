@@ -242,7 +242,37 @@
     <string name="tab_absences">Faltas</string>
     <string name="tab_evaluations">Avaliações</string>
     <string name="tab_behavior">Comportamento</string>
-    <string name="tab_dates">Datas</string>
+    <string name="tab_events">Eventos</string>
+    <string name="events_upcoming">Próximos eventos</string>
+    <string name="events_past">Eventos anteriores</string>
+    <string name="events_past_show">Mostrar eventos anteriores (%1$d)</string>
+    <string name="events_past_hide">Esconder eventos anteriores</string>
+    <string name="events_empty_title">Não há eventos marcados</string>
+    <string name="events_empty_hint">Testes, atividades e datas importantes aparecem aqui quando a escola os marca no portal.</string>
+    <string name="events_this_week">Esta semana</string>
+    <string name="events_next_week">Próxima semana</string>
+    <string name="event_type_activity">Atividade</string>
+    <string name="event_type_date">Data importante</string>
+    <string name="event_type_other">Outro</string>
+    <string name="event_all_day">dia inteiro</string>
+    <string name="event_open_day">Abre o dia no horário</string>
+    <plurals name="events_badge_desc">
+        <item quantity="one">%d evento nos próximos 7 dias</item>
+        <item quantity="many">%d eventos nos próximos 7 dias</item>
+        <item quantity="other">%d eventos nos próximos 7 dias</item>
+    </plurals>
+    <string name="rel_today">Hoje</string>
+    <string name="rel_tomorrow">Amanhã</string>
+    <plurals name="rel_days">
+        <item quantity="one">Daqui a %d dia</item>
+        <item quantity="many">Daqui a %d dias</item>
+        <item quantity="other">Daqui a %d dias</item>
+    </plurals>
+    <plurals name="rel_weeks">
+        <item quantity="one">Daqui a %d semana</item>
+        <item quantity="many">Daqui a %d semanas</item>
+        <item quantity="other">Daqui a %d semanas</item>
+    </plurals>
     <string name="week_of">Semana de %1$d a %2$s</string>
     <string name="schedule_view_agenda">Agenda</string>
     <string name="agenda_day_today">Hoje · %1$s</string>
@@ -281,7 +311,6 @@
     <string name="term_final">Nota final</string>
     <string name="behavior_empty">Sem ocorrências. Tudo em ordem.</string>
     <string name="behavior_record">Ocorrência</string>
-    <string name="dates_empty">Sem datas importantes.</string>
 
     <!-- Finanças -->
     <string name="finance_to_pay">A pagar</string>

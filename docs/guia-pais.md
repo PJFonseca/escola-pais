@@ -145,7 +145,7 @@ A parte de baixo do ecrã tem cinco separadores:
 |---|---|
 | **Hoje** | Resumo de cada educando: horário do dia, almoço marcado, ementa, faltas, sumários e avisos. |
 | **Refeições** | Calendário do mês, com os dias de almoço marcados, preços e prazos. |
-| **Escola** | Horário do ano letivo (semana ou mês; ao fim de semana abre na semana seguinte), faltas, sumários, avaliações (intercalares e de fim de período, por período, mais recentes primeiro; o resumo do ano fica por baixo), comportamento e datas. Os separadores têm só ícones: prima longamente um ícone para ver o nome. |
+| **Escola** | Horário do ano letivo (semana ou mês; ao fim de semana abre na semana seguinte), faltas, sumários, avaliações (intercalares e de fim de período, por período, mais recentes primeiro; o resumo do ano fica por baixo), comportamento. O separador **Eventos** junta tudo o que não é aula: testes (vários tempos seguidos do mesmo teste aparecem como um só), atividades e as datas importantes da escola, por semana e com «Hoje», «Amanhã», «Daqui a 3 dias»; os anteriores ficam recolhidos no fim. Tocar num evento abre esse dia no horário, e o número no ícone diz quantos há nos próximos 7 dias. Os separadores têm só ícones: prima longamente um ícone para ver o nome. |
 | **Finanças** | Saldo, faturas e formas de pagamento (referência Multibanco). |
 | **Mensagens** | Avisos da escola e notificações da câmara, numa só lista. |
 

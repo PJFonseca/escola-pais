@@ -6,12 +6,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.automirrored.filled.EventNote
+import androidx.compose.material.icons.automirrored.outlined.EventNote
+import androidx.compose.material.icons.outlined.Quiz
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Festival
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.Grade
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.Grade
 import androidx.compose.material.icons.outlined.Psychology
@@ -37,6 +44,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -128,7 +137,7 @@ private fun tabIcon(tab: SchoolTab, selected: Boolean): androidx.compose.ui.grap
     SchoolTab.ABSENCES -> if (selected) Icons.Filled.EventBusy else Icons.Outlined.EventBusy
     SchoolTab.EVALUATIONS -> if (selected) Icons.Filled.Grade else Icons.Outlined.Grade
     SchoolTab.BEHAVIOR -> if (selected) Icons.Filled.Psychology else Icons.Outlined.Psychology
-    SchoolTab.DATES -> if (selected) Icons.Filled.Event else Icons.Outlined.Event
+    SchoolTab.EVENTS -> if (selected) Icons.AutoMirrored.Filled.EventNote else Icons.AutoMirrored.Outlined.EventNote
 }
 
 @Composable
@@ -138,7 +147,7 @@ private fun tabTitle(tab: SchoolTab) = stringResource(
         SchoolTab.ABSENCES -> R.string.tab_absences
         SchoolTab.EVALUATIONS -> R.string.tab_evaluations
         SchoolTab.BEHAVIOR -> R.string.tab_behavior
-        SchoolTab.DATES -> R.string.tab_dates
+        SchoolTab.EVENTS -> R.string.tab_events
     },
 )
 
@@ -170,6 +179,12 @@ fun SchoolContent(
     }
     Column(modifier.fillMaxSize()) {
         // Só ícones (cabem sem deslizar); o nome fica na descrição para o TalkBack e num balão ao premir longamente.
+        val upcomingCount = remember(state.agenda, state.dates, state.today) {
+            eventsWithin(
+                schoolEvents((state.agenda as? Section.Content)?.items.orEmpty(), (state.dates as? Section.Content)?.items.orEmpty()),
+                state.today,
+            )
+        }
         TabRow(selectedTabIndex = state.tab.ordinal) {
             SchoolTab.entries.forEach { tab ->
                 val title = tabTitle(tab)
@@ -177,10 +192,28 @@ fun SchoolContent(
                 Tab(
                     selected = selected, onClick = { onTab(tab) },
                     modifier = Modifier.heightIn(min = 48.dp),
-                    icon = { LabelTooltip(title) { Icon(tabIcon(tab, selected), title) } },
+                    icon = {
+                        LabelTooltip(title) {
+                            if (tab == SchoolTab.EVENTS && upcomingCount > 0) {
+                                val desc = pluralStringResource(R.plurals.events_badge_desc, upcomingCount, upcomingCount)
+                                BadgedBox(
+                                    badge = { Badge { Text(upcomingCount.toString()) } },
+                                    modifier = Modifier.semantics { contentDescription = "$title. $desc" },
+                                ) { Icon(tabIcon(tab, selected), null) }
+                            } else {
+                                Icon(tabIcon(tab, selected), title)
+                            }
+                        }
+                    },
                 )
             }
         }
+        // Título da secção: com separadores só de ícones, diz sempre onde se está (e a que se referem os estados vazios).
+        Text(
+            tabTitle(state.tab),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp).semantics { heading() },
+        )
         val listState = rememberLazyListState()
         val agendaLayout = remember(state.agenda) { agendaItems(agendaDays((state.agenda as? Section.Content)?.items.orEmpty())) }
         val showAgenda = state.tab == SchoolTab.SCHEDULE && state.scheduleView == ScheduleView.AGENDA
@@ -216,7 +249,7 @@ fun SchoolContent(
                     SchoolTab.ABSENCES -> absencesTab(state, onRefresh)
                     SchoolTab.EVALUATIONS -> evaluationsTab(state, onRefresh)
                     SchoolTab.BEHAVIOR -> behaviorTab(state, onRefresh)
-                    SchoolTab.DATES -> datesTab(state, onRefresh)
+                    SchoolTab.EVENTS -> eventsTab(state, onRefresh, onOpenDay)
                 }
             }
             if (showAgenda && awayFromToday) {
@@ -598,21 +631,129 @@ private fun LazyListScope.behaviorTab(state: SchoolUiState, onRefresh: () -> Uni
 
 // ---------- Datas ----------
 
-private fun LazyListScope.datesTab(state: SchoolUiState, onRefresh: () -> Unit) {
-    item("dates") {
-        SectionBody(
-            state.dates, "dates", onRefresh, unavailableSource = Source.INOVAR,
-            empty = { Text(stringResource(R.string.dates_empty), style = MaterialTheme.typography.bodyLarge) },
-        ) { list ->
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                list.sortedBy { it.date }.forEach { d ->
-                    val past = d.date.isBefore(state.today)
-                    TodayCard(
-                        d.date.formatLong(), tone = if (past) Tone.Neutral else Tone.Neutral, sources = listOf(Source.INOVAR),
-                        description = "${d.date.formatLong()}. ${d.description}",
-                    ) {
-                        Text(d.description, style = MaterialTheme.typography.bodyLarge)
-                    }
+// ---------- Eventos ----------
+
+@Composable
+private fun eventTypeLabel(t: EventType) = stringResource(
+    when (t) {
+        EventType.TEST -> R.string.badge_test
+        EventType.ACTIVITY -> R.string.event_type_activity
+        EventType.DATE -> R.string.event_type_date
+        EventType.OTHER -> R.string.event_type_other
+    },
+)
+
+private fun eventTypeIcon(t: EventType) = when (t) {
+    EventType.TEST -> Icons.Outlined.Quiz
+    EventType.ACTIVITY -> Icons.Outlined.Festival
+    EventType.DATE -> Icons.Outlined.Event
+    EventType.OTHER -> Icons.Outlined.Flag
+}
+
+@Composable
+private fun relativeText(l: RelativeLabel): String = when (l) {
+    RelativeLabel.Today -> stringResource(R.string.rel_today)
+    RelativeLabel.Tomorrow -> stringResource(R.string.rel_tomorrow)
+    is RelativeLabel.Days -> pluralStringResource(R.plurals.rel_days, l.n, l.n)
+    is RelativeLabel.Weeks -> pluralStringResource(R.plurals.rel_weeks, l.n, l.n)
+}
+
+@Composable
+private fun weekTitle(w: EventWeek, today: java.time.LocalDate): String = when (w.relation(today)) {
+    WeekRelation.THIS -> stringResource(R.string.events_this_week)
+    WeekRelation.NEXT -> stringResource(R.string.events_next_week)
+    WeekRelation.OTHER -> stringResource(R.string.week_of, w.monday.dayOfMonth, w.monday.plusDays(4).formatShort())
+}
+
+private fun LazyListScope.eventsTab(state: SchoolUiState, onRefresh: () -> Unit, onOpenDay: (java.time.LocalDate) -> Unit) {
+    val agenda = state.agenda as? Section.Content
+    val dates = state.dates as? Section.Content
+    if (agenda == null && dates == null) {
+        item("events-state") {
+            SectionBody(
+                if (state.agenda is Section.Loading) state.dates else state.agenda, "events", onRefresh, unavailableSource = Source.INOVAR,
+                empty = {}, content = {},
+            )
+        }
+        return
+    }
+    val events = schoolEvents(agenda?.items.orEmpty(), dates?.items.orEmpty())
+    if (events.isEmpty()) {
+        item("events-empty") {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.events_empty_title), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.events_empty_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        return
+    }
+    val (upcoming, past) = splitEvents(events, state.today)
+    val allAgenda = agenda?.items.orEmpty()
+    if (upcoming.isNotEmpty()) {
+        item("events-upcoming") {
+            Text(stringResource(R.string.events_upcoming), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        }
+        groupByWeek(upcoming).forEach { w ->
+            item(key = "ew${w.monday}") {
+                Text(weekTitle(w, state.today), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+            }
+            w.events.forEachIndexed { i, e ->
+                item(key = "e${e.date}-${e.start}-${e.type}-$i") { EventCard(e, state, allAgenda, past = false, onOpenDay = onOpenDay) }
+            }
+        }
+    }
+    if (past.isNotEmpty()) {
+        item("events-past") { PastEvents(past, state, allAgenda, onOpenDay) }
+    }
+}
+
+@Composable
+private fun PastEvents(past: List<SchoolEvent>, state: SchoolUiState, agenda: List<pt.escolapais.core.model.AgendaEvent>, onOpenDay: (java.time.LocalDate) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextButton(onClick = { open = !open }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(
+                stringResource(if (open) R.string.events_past_hide else R.string.events_past_show, past.size),
+                style = MaterialTheme.typography.titleSmall,
+            )
+        }
+        if (open) past.forEach { EventCard(it, state, agenda, past = true, onOpenDay = onOpenDay) }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EventCard(
+    e: SchoolEvent, state: SchoolUiState, agenda: List<pt.escolapais.core.model.AgendaEvent>, past: Boolean,
+    onOpenDay: (java.time.LocalDate) -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val typeLabel = eventTypeLabel(e.type)
+    val title = e.title ?: typeLabel
+    val whenText = buildString {
+        append(e.date.formatLong().replaceFirstChar { it.lowercase() })
+        if (e.start != null && e.end != null) append(" · ").append(timeRange(e.start, e.end))
+    }
+    val rel = if (past) null else relativeLabel(e.date, state.today)
+    val relText = rel?.let { relativeText(it) }
+    val add = e.test?.takeIf { !past }?.let { t -> { context.startAddTest(testSpec(state.studentId.orEmpty(), state.studentName.orEmpty(), t, agenda)) } }
+    val desc = listOfNotNull(typeLabel, title, whenText, relText, e.info).joinToString(". ")
+    Box(Modifier.alpha(if (past) 0.65f else 1f)) {
+        TodayCard(
+            title, tone = if (e.type == EventType.TEST) Tone.Info else Tone.Neutral,
+            description = desc, onClick = { onOpenDay(e.date) },
+        ) {
+            Text(whenText, style = MaterialTheme.typography.bodyMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (e.type == EventType.TEST) TestBadge()
+                else pt.escolapais.app.ui.components.StatusPill(eventTypeIcon(e.type), typeLabel, Tone.Neutral)
+                relText?.let { pt.escolapais.app.ui.components.StatusPill(Icons.Outlined.Event, it, Tone.Neutral) }
+            }
+            e.info?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (add != null) {
+                androidx.compose.material3.OutlinedButton(onClick = add, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Icon(Icons.Outlined.EventAvailable, null)
+                    Text(stringResource(R.string.test_add_to_calendar), Modifier.padding(start = 8.dp))
                 }
             }
         }

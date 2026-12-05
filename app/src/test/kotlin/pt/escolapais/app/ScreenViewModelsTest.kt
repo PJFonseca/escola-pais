@@ -232,7 +232,7 @@ class ScreenViewModelsTest {
         val repo = fakeRepo().apply { unavailable += Feature.IMPORTANT_DATES }
         val vm = SchoolViewModel(repo, TEST_CLOCK)
         vm.load("demo-ana")
-        vm.selectTab(SchoolTab.DATES)
+        vm.selectTab(SchoolTab.EVENTS)
         assertEquals(Section.Unavailable, vm.state.value.dates)
     }
 
