@@ -11,6 +11,7 @@ import kotlinx.coroutines.sync.withLock
 import pt.escolapais.core.connector.AbsencesProvider
 import pt.escolapais.core.connector.AgendaProvider
 import pt.escolapais.core.connector.Capability
+import pt.escolapais.core.connector.MealBookingProvider
 import pt.escolapais.core.connector.Credentials
 import pt.escolapais.core.connector.EvaluationsProvider
 import pt.escolapais.core.connector.FinanceProvider
@@ -291,6 +292,22 @@ class DefaultSchoolRepository(
     override suspend fun invoices(studentId: String) =
         gather<FinanceProvider, Invoice>(studentId, Feature.INVOICES) { c, s -> c.invoices(s) }
             .sortedByDescending { it.issueDate }
+
+    override suspend fun setMeal(
+        studentId: String, date: LocalDate, booked: Boolean, plateId: String?, acceptFine: Boolean,
+    ): ConnectorResult<Meal> {
+        val student = _students.value.firstOrNull { it.id == studentId }
+            ?: return ConnectorResult.failure(ConnectorError.Unexpected("Educando desconhecido"))
+        val targets = student.links.mapNotNull { link -> (connectors[link.accountKey] as? MealBookingProvider)?.let { link to it } }
+        return when (targets.size) {
+            0 -> ConnectorResult.failure(ConnectorError.NotAvailableAtSchool(Feature.MEALS))
+            1 -> targets.single().let { (link, c) -> c.setMeal(link, date, booked, plateId, acceptFine) }
+            // Nunca adivinhar em que conta escrever.
+            else -> ConnectorResult.failure(
+                ConnectorError.Rejected("Este educando está ligado a mais de uma conta SIGA. Altere a refeição no portal da câmara."),
+            )
+        }
+    }
 
     private inline fun <T, R : Comparable<R>> Aggregate<T>.sortedBy(crossinline key: (T) -> R?) =
         copy(items = items.sortedWith(compareBy(nullsLast()) { key(it) }))

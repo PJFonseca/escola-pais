@@ -38,6 +38,8 @@ data class NotifDraft(
     val detail: String? = null,
     val date: LocalDate? = null,
     val source: Source? = null,
+    /** Educando (id interno) para abrir o ecrã certo ao tocar no aviso. */
+    val studentId: String? = null,
 )
 
 /** Dados de um educando para decidir avisos. `null` numa lista = secção indisponível ou falhou (não avaliar). */
@@ -167,7 +169,7 @@ object NotificationPlanner {
         val first = fresh.first()
         return NotifDraft(
             NotifChannel.LUNCH, NotifKind.LUNCH_REMINDER, "lunch|${d.student.id}", d.student.displayName,
-            detail = first.bookingDeadline!!.toLocalTime().toString(), date = first.date,
+            detail = first.bookingDeadline!!.toLocalTime().toString(), date = first.date, studentId = d.student.id,
         )
     }
 

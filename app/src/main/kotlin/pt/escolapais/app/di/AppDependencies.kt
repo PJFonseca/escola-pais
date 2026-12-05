@@ -31,6 +31,9 @@ interface AppDependencies {
 
     /** Chamado depois de "apagar tudo": limpa cache, avisos vistos, widget e lembretes. */
     suspend fun onDataDeleted() = Unit
+
+    /** Chamado depois de marcar/desmarcar uma refeição: widget e lembretes voltam a ler a cache (sem rede). */
+    fun onMealsChanged() = Unit
 }
 
 val LocalAppDependencies = staticCompositionLocalOf<AppDependencies> {

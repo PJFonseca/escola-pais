@@ -47,7 +47,7 @@ O encarregado não precisa de saber de onde vem cada informação — vê *a vid
 ### Funcionalidades previstas
 
 - **Ecrã "Hoje"** por educando: horário, refeição, ementa, faltas, sumários, avisos.
-- **Refeições**: calendário do mês com dias marcados, preço, prazos; *(fase 2)* marcar/desmarcar.
+- **Refeições**: calendário do mês com dias marcados, preço, prazos; **marcar/desmarcar almoços (beta)**, sempre com confirmação, aviso de multa e verificação no calendário da câmara.
 - **Lembretes inteligentes**: "Ainda podes desmarcar o almoço de hoje até às 10:00", "Falta marcar refeições para a próxima semana".
 - **Ementas**: ementa do dia/semana, com widget no ecrã inicial.
 - **Escola**: horário semanal, faltas, sumários, avaliações, documentos.
@@ -140,7 +140,8 @@ e a primeira versão publicada.
 | Notificações e widget | 🟡 implementados; falta afinar textos e agrupamento por educando |
 | Guia para pais e política de privacidade | 🟡 [guia](docs/guia-pais.md) e [PRIVACY.md](PRIVACY.md) |
 | Primeira versão (APK) publicada nas *Releases* | ⏳ |
-| Marcar/desmarcar refeições e justificar faltas | ⏳ fase 2 (fora do âmbito atual; ver issue #7) |
+| Marcar/desmarcar refeições (SIGA) | 🟡 beta na v0.2.0: implementado a partir do frontend oficial; falta validar com conta real ([#7](https://github.com/PJFonseca/escola-pais/issues/7)) |
+| Justificar faltas | ⏳ fase 2 |
 | Acessibilidade (tipos de letra grandes, TalkBack, tema escuro) | ⏳ por verificar |
 | Inovar SIGE, outras plataformas (ex.: GIAE, E360) | 💭 ideias |
 

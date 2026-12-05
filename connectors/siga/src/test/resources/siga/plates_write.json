@@ -1,0 +1,3 @@
+{"ResponseCode":1,"ResponseObject":{"SchoolCollection":[{"IdSchool":55,"LimitPickTime":"10:00","SchoolPlates":[
+{"IdPlate":655,"Plate":"Normal","WeekDayPeriodicity":[1,2,3,4,5],"DaysInAdvance":0},
+{"IdPlate":656,"Plate":"Vegetariano","WeekDayPeriodicity":[2,4],"DaysInAdvance":0}]}]}}

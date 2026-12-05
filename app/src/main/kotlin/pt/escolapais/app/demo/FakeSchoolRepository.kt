@@ -69,6 +69,17 @@ class FakeSchoolRepository(
     /** Candidatos que passam a pendentes quando se acrescenta uma conta da fonte indicada. */
     val pendingOnAdd: MutableMap<Source, List<PlatformStudent>> = mutableMapOf()
 
+    /** Erro devolvido por [setMeal] (para simular recusa da câmara). */
+    var setMealError: ConnectorError? = null
+
+    /** Pedidos de [setMeal] recebidos (data, marcar, prato, multa aceite). */
+    val setMealCalls = mutableListOf<SetMealCall>()
+
+    data class SetMealCall(val date: LocalDate, val booked: Boolean, val plateId: String?, val acceptFine: Boolean)
+
+    /** Marcações alteradas na demonstração (só em memória). */
+    private val mealOverrides = java.util.concurrent.ConcurrentHashMap<LocalDate, Boolean>()
+
     /** Resultado de [addAccount] (para simular palavra-passe errada, captcha, etc.). */
     var addAccountError: ConnectorError? = null
 
@@ -147,7 +158,7 @@ class FakeSchoolRepository(
     override fun capabilities(studentId: String): Set<Capability> =
         student(studentId)?.sources.orEmpty().flatMapTo(mutableSetOf()) { src ->
             when (src) {
-                Source.SIGA -> listOf(Capability.MEALS, Capability.MENUS, Capability.MESSAGES, Capability.FINANCE)
+                Source.SIGA -> listOf(Capability.MEALS, Capability.MEAL_BOOKING, Capability.MENUS, Capability.MESSAGES, Capability.FINANCE)
                 Source.INOVAR -> listOf(
                     Capability.AGENDA, Capability.ABSENCES, Capability.EVALUATIONS, Capability.SCHOOL_INFO, Capability.MESSAGES,
                 )
@@ -158,6 +169,24 @@ class FakeSchoolRepository(
 
     override suspend fun meals(studentId: String, month: YearMonth): Aggregate<Meal> =
         aggregate(studentId, Feature.MEALS, Source.SIGA) { mealsOf(month) }
+
+    override suspend fun setMeal(
+        studentId: String, date: LocalDate, booked: Boolean, plateId: String?, acceptFine: Boolean,
+    ): ConnectorResult<Meal> {
+        setMealCalls += SetMealCall(date, booked, plateId, acceptFine)
+        setMealError?.let { return ConnectorResult.failure(it) }
+        val current = mealsOf(YearMonth.from(date)).firstOrNull { it.date == date }
+            ?: return ConnectorResult.failure(ConnectorError.Rejected("Este dia não aparece no calendário da câmara."))
+        if (current.booked == booked) return ConnectorResult.success(current)
+        if (!current.editable || !current.canChange(LocalDateTime.now(clock))) {
+            return ConnectorResult.failure(ConnectorError.Rejected("Já passou a hora-limite para alterar este dia."))
+        }
+        if (booked && current.bookingWithFine && !acceptFine) {
+            return ConnectorResult.failure(ConnectorError.Rejected("Esta marcação passou a ter multa. Reveja o valor e confirme de novo."))
+        }
+        mealOverrides[date] = booked
+        return ConnectorResult.success(mealsOf(YearMonth.from(date)).first { it.date == date })
+    }
 
     override suspend fun menus(studentId: String): Aggregate<MenuDocument> =
         aggregate(studentId, Feature.MENUS, Source.SIGA) {
@@ -298,16 +327,26 @@ class FakeSchoolRepository(
         when {
             date.dayOfWeek >= DayOfWeek.SATURDAY -> Meal(Source.SIGA, date, MealStatus.UNAVAILABLE)
             else -> {
-                val booked = date.dayOfMonth % 5 != 4
+                val booked = mealOverrides[date] ?: (date.dayOfMonth % 5 != 4)
                 val deadline = LocalDateTime.of(date, LocalTime.of(10, 0))
+                val open = LocalDateTime.now(clock).isBefore(deadline)
+                // Demonstração: marcar no próprio dia tem multa.
+                val withFine = !booked && open && date == today
                 Meal(
                     Source.SIGA, date,
                     if (booked) MealStatus.BOOKED else MealStatus.NOT_BOOKED,
                     mealType = "Almoço",
-                    plate = if (booked) "Frango assado com arroz" else null,
+                    plate = if (booked) "Normal" else null,
                     price = Money.ofEuros("1.46"),
-                    locked = date.isBefore(today),
+                    locked = date.isBefore(today) || (!open && date == today),
+                    lockReason = if (!open && date == today) pt.escolapais.core.model.MealLockReason.DEADLINE_PASSED else null,
                     bookingDeadline = deadline,
+                    fine = if (withFine) Money.ofEuros("0.50") else null,
+                    editable = open,
+                    bookingWithFine = withFine,
+                    plateOptions = if (!booked && open) {
+                        listOf(pt.escolapais.core.model.MealPlate("1", "Normal"), pt.escolapais.core.model.MealPlate("2", "Vegetariano"))
+                    } else emptyList(),
                 )
             }
         }

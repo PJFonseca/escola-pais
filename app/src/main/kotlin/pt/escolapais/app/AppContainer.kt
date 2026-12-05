@@ -125,6 +125,10 @@ class AppContainer(context: Context) : AppDependencies {
         scope.launch { runCatching { sessions.restore() } }
     }
 
+    override fun onMealsChanged() {
+        scope.launch { runCatching { syncRunner.run(refresh = false, widget = true) } }
+    }
+
     override suspend fun onDataDeleted() = withContext(Dispatchers.IO) {
         cache.clear()
         seenStore.clear()

@@ -22,7 +22,14 @@ class MainActivity : ComponentActivity() {
         // Modo demonstração: opção nas Definições/boas-vindas ou, em debug,: adb shell am start -n pt.escolapais.app/.MainActivity --ez demo true
         val demo = DemoMode.isOn(this) || (BuildConfig.DEBUG && intent.getBooleanExtra(EXTRA_DEMO, false))
         val deps: AppDependencies = if (demo) DemoDependencies() else (application as EscolaPaisApp).container
+        if (savedInstanceState == null) DeepLinks.handle(intent)
         setContent { AppRoot(deps) }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        DeepLinks.handle(intent)
     }
 
     companion object {

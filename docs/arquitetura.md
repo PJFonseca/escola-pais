@@ -70,14 +70,19 @@ Todos os tipos levam `source: Source` (`SIGA` | `INOVAR`). Datas: `LocalDate`/`I
 - `SchoolConnector`: `source`, `login(Credentials): ConnectorResult<LoginInfo>`, `students()`, `logout()`, `isLoggedIn`.
   **Uma instância = uma conta.** Regras (KDoc de `SchoolConnector`): nunca lançar exceções; User-Agent
   `ConnectorEnvironment.userAgent` em todos os pedidos; 1 re-login automático em sessão expirada; reCAPTCHA →
-  `CaptchaRequired` (nunca contornar); só leitura; dispatcher IO interno.
+  `CaptchaRequired` (nunca contornar); só leitura (exceto `MealBookingProvider`); dispatcher IO interno.
 - Capacidades (sub-interfaces; cada conector implementa só as que tem):
   - SIGA: `MealsProvider.meals(student, YearMonth)`, `MenusProvider.menus`, `MessagesProvider.messages/unreadCount`,
     `FinanceProvider.balance/invoices`.
   - Inovar: `AgendaProvider.currentWeek` (+`week(date)` opcional), `AbsencesProvider.absenceSummary/absenceHistory`,
     `EvaluationsProvider.evaluations/behavior`, `SchoolInfoProvider.importantDates/notices`, `MessagesProvider`.
   - `SchoolConnector.capabilities: Set<Capability>` deriva das interfaces.
-- Escrita (marcar refeições, justificar faltas) = issue #7: só TODOs nas interfaces. Não implementar.
+- Escrita: só `MealBookingProvider.setMeal(student, date, booked, plateId, acceptFine)` (SIGA, `Capability.MEAL_BOOKING`,
+  issue #7). Regras: um único POST por pedido (nunca repetido automaticamente, nem após 401/5xx); antes do POST relê o
+  mês do servidor e aplica as regras da webapp (`SigaMealBooking`, funções puras); depois do POST relê e só devolve
+  sucesso se o servidor mostrar o estado pedido; recusas/não-confirmações = `ConnectorError.Rejected(userMessage)`.
+  Só a UI escreve (com confirmação); `CachingSchoolRepository.cacheOnlyView()` (lembretes/widget) recusa escrever.
+  Justificar faltas: não implementado.
 - `ConnectorEnvironment(appVersion, clock)`: User-Agent `escola-pais/<versão> (+https://github.com/PJFonseca/escola-pais)`
   e relógio injetável.
 
@@ -114,7 +119,7 @@ A app cria-os só em `AppContainer` e passa o `OkHttpClient` partilhado.
   Nunca nomes reais, NIF, emails ou ids reais em código, fixtures, logs ou commits.
 - Sem servidor próprio, sem analytics. Credenciais só no Android Keystore (security-crypto). `allowBackup=false`.
 - Sem logging de corpos HTTP (dados de menores). `toString()` de tipos com dados sensíveis é mascarado.
-- Só leitura (escrita = issue #7).
+- Só leitura, exceto marcar/desmarcar almoços por ação confirmada do encarregado (issue #7).
 
 ## 5. Convenções
 - Kotlin, identificadores em inglês; KDoc e textos de UI em **português de Portugal** ("ecrã", "palavra-passe",

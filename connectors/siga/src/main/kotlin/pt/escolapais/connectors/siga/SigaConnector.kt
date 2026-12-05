@@ -24,7 +24,7 @@ import pt.escolapais.core.connector.ConnectorEnvironment
 import pt.escolapais.core.connector.Credentials
 import pt.escolapais.core.connector.FinanceProvider
 import pt.escolapais.core.connector.LoginInfo
-import pt.escolapais.core.connector.MealsProvider
+import pt.escolapais.core.connector.MealBookingProvider
 import pt.escolapais.core.connector.MenusProvider
 import pt.escolapais.core.connector.MessagesProvider
 import pt.escolapais.core.model.Balance
@@ -33,6 +33,7 @@ import pt.escolapais.core.model.Invoice
 import pt.escolapais.core.model.InvoiceStatus
 import pt.escolapais.core.model.Meal
 import pt.escolapais.core.model.MealLockReason
+import pt.escolapais.core.model.MealPlate
 import pt.escolapais.core.model.MealStatus
 import pt.escolapais.core.model.MenuDocument
 import pt.escolapais.core.model.Message
@@ -57,7 +58,7 @@ import java.time.temporal.ChronoUnit
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Conector SIGA (Edubox), só leitura. Ver docs/siga-api.md.
+ * Conector SIGA (Edubox). Leitura, mais marcar/desmarcar refeições ([setMeal]). Ver docs/siga-api.md.
  *
  * Construtor estável (a app depende dele — não mudar sem avisar o Tech Lead):
  * @param env versão/User-Agent/relógio.
@@ -70,7 +71,7 @@ class SigaConnector(
     private val centralUrl: HttpUrl = DEFAULT_CENTRAL_URL.toHttpUrl(),
     client: OkHttpClient = OkHttpClient(),
     private val nodeUrlOverride: HttpUrl? = null,
-) : MealsProvider, MenusProvider, MessagesProvider, FinanceProvider {
+) : MealBookingProvider, MenusProvider, MessagesProvider, FinanceProvider {
 
     override val source: Source = Source.SIGA
 
@@ -312,28 +313,36 @@ class SigaConnector(
     override suspend fun meals(student: PlatformStudent, month: YearMonth): ConnectorResult<List<Meal>> =
         connectorCatching {
             checkStudent(student)
-            val enc = student.enc()
-            val text = authed(Feature.MEALS) { s ->
-                s.node.newBuilder().addPathSegments("apis/requisitions/CalendarGeneric")
-                    .addQueryParameter("IdUserEncrypted", enc)
-                    .addQueryParameter("IdSubUnit", SUBUNIT_LUNCH.toString())
-                    .addQueryParameter("Date", isoDate(month.atDay(1)))
-                    .addQueryParameter("UserToken", s.userToken)
-                    .addQueryParameter("IdSchool", student.attributes[PlatformStudent.Keys.SIGA_SCHOOL_ID] ?: s.idSchool)
-                    .build().let { Request.Builder().url(it).header("Authorization", "Basic ${s.authToken}").get().build() }
-            }
-            val days = unwrapWs(text, allowNoData = true).obj()
-                ?.get("UserPickerDaysCollection").arr()?.firstOrNull().obj()
-                ?.get("UserPickDays").arr().orEmpty()
+            val days = calendar(student, month)?.get("UserPickDays").arr().orEmpty()
             if (days.isEmpty()) return@connectorCatching emptyList()
             val rules = pickRules(student, month)
-            days.mapNotNull { it.obj() }.mapNotNull { mealOf(it, month, rules) }.sortedBy { it.date }
+            val now = now()
+            val school = schoolOf(student)
+            days.mapNotNull { it.obj() }.mapNotNull { mealOf(it, month, rules, now, school) }.sortedBy { it.date }
         }
 
-    private class PickRules(val limit: LocalTime?, val daysInAdvance: Int?)
+    /** `GET requisitions/CalendarGeneric` → `UserPickerDaysCollection[0]` (o "serverUserPick" da webapp); `null` = sem dados. */
+    private suspend fun calendar(student: PlatformStudent, month: YearMonth): JsonObject? {
+        val enc = student.enc()
+        val text = authed(Feature.MEALS) { s ->
+            s.node.newBuilder().addPathSegments(CALENDAR_PATH)
+                .addQueryParameter("IdUserEncrypted", enc)
+                .addQueryParameter("IdSubUnit", SUBUNIT_LUNCH.toString())
+                .addQueryParameter("Date", isoDate(month.atDay(1)))
+                .addQueryParameter("UserToken", s.userToken)
+                .addQueryParameter("IdSchool", schoolOf(student, s))
+                .build().let { Request.Builder().url(it).header("Authorization", "Basic ${s.authToken}").get().build() }
+        }
+        return unwrapWs(text, allowNoData = true).obj()?.get("UserPickerDaysCollection").arr()?.firstOrNull().obj()
+    }
 
-    /** Regras de prazo (melhor esforço: se falhar, as refeições vêm sem [Meal.bookingDeadline]). */
-    private suspend fun pickRules(student: PlatformStudent, month: YearMonth): PickRules? = try {
+    private fun schoolOf(student: PlatformStudent, s: Session? = session): String =
+        student.attributes[PlatformStudent.Keys.SIGA_SCHOOL_ID] ?: s?.idSchool.orEmpty()
+
+    private fun now(): LocalDateTime = LocalDateTime.now(env.clock.withZone(SCHOOL_ZONE))
+
+    /** Regras de prazo e pratos (melhor esforço: se falhar, as refeições vêm sem [Meal.bookingDeadline] e não editáveis). */
+    private suspend fun pickRules(student: PlatformStudent, month: YearMonth): SigaMealBooking.Rules? = try {
         val enc = student.enc()
         val text = authed(Feature.MEALS) { s ->
             wsRequest(s, "GET_ProjectAndUserPlates", buildJsonObject {
@@ -341,46 +350,177 @@ class SigaConnector(
                 put("ReturnUserPlates", true); put("UserToken", s.userToken); put("IdSubUnit", SUBUNIT_LUNCH)
             })
         }
-        val school = unwrapWs(text, allowNoData = true).obj()?.get("SchoolCollection").arr()?.firstOrNull().obj()
+        val schools = unwrapWs(text, allowNoData = true).obj()?.get("SchoolCollection").arr().orEmpty().mapNotNull { it.obj() }
+        val wanted = schoolOf(student)
+        val school = schools.firstOrNull { it.str("IdSchool") == wanted } ?: schools.firstOrNull()
         val limit = school?.str("LimitPickTime")?.let { runCatching { LocalTime.parse(it.take(5)) }.getOrNull() }
         val days = school?.get("SchoolPlates").arr()?.mapNotNull { it.obj()?.int("DaysInAdvance") }?.minOrNull()
-        PickRules(limit, days)
+        SigaMealBooking.Rules(
+            limit, days, SigaMealBooking.parsePlates(school),
+            schoolIds = schools.mapNotNull { it.str("IdSchool") }.toSet(),
+        )
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
         null
     }
 
-    private fun mealOf(o: JsonObject, month: YearMonth, rules: PickRules?): Meal? {
+    private fun mealOf(o: JsonObject, month: YearMonth, rules: SigaMealBooking.Rules?, now: LocalDateTime, school: String): Meal? {
         val date = o.str("Date")?.let(::parseDate) ?: return null
         if (YearMonth.from(date) != month) return null
         val req = o.int("Requisition")
         val plate = o.str("Plate")?.takeIf { it.isNotBlank() }
         val weekend = date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY
         val status = when {
-            req == 4 -> MealStatus.BOOKED
+            SigaMealBooking.isBooked(req) -> MealStatus.BOOKED
             weekend -> MealStatus.UNAVAILABLE
             plate != null || (o.int("IdPlate") ?: 0) > 0 || (req != null && req != -1) -> MealStatus.NOT_BOOKED
             else -> MealStatus.UNAVAILABLE
         }
         val byInvoice = o.bool("IsRequisitionLockedByInvoice") == true
-        val locked = byInvoice || o.bool("IsRequisitionLocked") == true
-        val reason = when {
-            !locked -> null
-            byInvoice -> MealLockReason.INVOICED
-            o.bool("IsAttendanceLocked") == true -> MealLockReason.ATTENDANCE_RECORDED
-            else -> MealLockReason.DEADLINE_PASSED
+        val serverLocked = byInvoice || o.bool("IsRequisitionLocked") == true
+        val info = SigaMealBooking.analyse(o, rules, school, now, serviceDay = status != MealStatus.UNAVAILABLE)
+        val block = info?.block
+        // Bloqueios calculados aqui (não pelo servidor) só contam para dias de hoje em diante.
+        val ownReason = when (block) {
+            SigaMealBooking.Block.DEADLINE_PASSED -> MealLockReason.DEADLINE_PASSED
+            SigaMealBooking.Block.OTHER_SCHOOL -> MealLockReason.OTHER_SCHOOL
+            SigaMealBooking.Block.FINE_LIMIT -> MealLockReason.FINE_LIMIT
+            SigaMealBooking.Block.NO_PLATE, SigaMealBooking.Block.PLATE_UNAVAILABLE -> MealLockReason.PLATE_UNAVAILABLE
+            else -> null
         }
-        val deadline = if (rules?.limit != null && rules.daysInAdvance != null)
-            LocalDateTime.of(date.minusDays(rules.daysInAdvance.toLong()), rules.limit) else null
+        val locked = serverLocked || ownReason != null
+        val reason = when {
+            serverLocked && byInvoice -> MealLockReason.INVOICED
+            serverLocked && o.bool("IsAttendanceLocked") == true -> MealLockReason.ATTENDANCE_RECORDED
+            serverLocked -> MealLockReason.DEADLINE_PASSED
+            else -> ownReason
+        }
         val fine = o.dbl("FineValue")?.takeIf { it > 0 }?.let { Money.ofEuros(it) }
+        val editable = info != null && block == null && status != MealStatus.UNAVAILABLE
         return Meal(
             source = Source.SIGA, date = date, status = status, mealType = "Almoço", plate = plate,
             price = o.dbl("FamilyValue")?.let { Money.ofEuros(it) },
-            locked = locked, lockReason = reason, bookingDeadline = deadline,
-            attended = o.bool("Attendance"), fine = fine,
+            locked = locked, lockReason = reason, bookingDeadline = info?.deadline,
+            attended = o.bool("Attendance"),
+            fine = fine ?: info?.takeIf { it.withFine }?.fineValue?.let { Money.ofEuros(it) },
+            editable = editable,
+            bookingWithFine = editable && info?.withFine == true,
+            plateOptions = if (editable && status == MealStatus.NOT_BOOKED) {
+                info?.plates.orEmpty().map { MealPlate(it.id.toString(), it.name) }
+            } else emptyList(),
         )
     }
+
+    // ---------------------------------------------------------------- refeições: escrita
+
+    /** Uma escrita de cada vez por conta (dois toques rápidos não geram dois pedidos em paralelo). */
+    private val writeMutex = Mutex()
+
+    override suspend fun setMeal(
+        student: PlatformStudent, date: LocalDate, booked: Boolean, plateId: String?, acceptFine: Boolean,
+    ): ConnectorResult<Meal> = connectorCatching { writeMutex.withLock { doSetMeal(student, date, booked, plateId, acceptFine) } }
+
+    private suspend fun doSetMeal(student: PlatformStudent, date: LocalDate, booked: Boolean, plateId: String?, acceptFine: Boolean): Meal {
+        checkStudent(student)
+        val month = YearMonth.from(date)
+        val school = schoolOf(student)
+        if (school.isBlank()) rejected("Não foi possível saber a escola do educando. Altere no portal da câmara.")
+        // Estado atual do servidor (nunca a cache da app): é a base do pedido.
+        val rules = pickRules(student, month)
+        val collection = calendar(student, month) ?: rejected("O calendário deste mês não está disponível na câmara.")
+        val now = now()
+        val day = collection["UserPickDays"].arr().orEmpty().mapNotNull { it.obj() }
+            .firstOrNull { it.str("Date")?.let(::parseDate) == date }
+            ?: rejected("Este dia não aparece no calendário da câmara.")
+        val current = mealOf(day, month, rules, now, school) ?: rejected("Este dia não aparece no calendário da câmara.")
+        val info = SigaMealBooking.analyse(day, rules, school, now, serviceDay = current.status != MealStatus.UNAVAILABLE)
+            ?: rejected("Este dia não aparece no calendário da câmara.")
+        val change = when (val d = SigaMealBooking.decide(day, info, booked, plateId, school)) {
+            SigaMealBooking.Decision.NoChange -> return current
+            SigaMealBooking.Decision.PlateRequired -> rejected("Escolha o prato antes de marcar.")
+            is SigaMealBooking.Decision.Blocked -> rejected(blockText(d.block))
+            is SigaMealBooking.Decision.Change -> d.day
+        }
+        // Nunca marcar com multa sem o encarregado a ter visto (ex.: a multa começou entre abrir o ecrã e confirmar).
+        if (booked && info.withFine && !acceptFine) {
+            rejected("Esta marcação passou a ter multa. Reveja o valor e confirme de novo.")
+        }
+        val s = session ?: recoverSession()
+        val body = SigaMealBooking.body(collection, school, s.userToken, listOf(SigaMealBooking.toUserPickDay(change)))
+        val outcome = postOnce(s, body)
+        if (outcome is PostOutcome.Refused) rejected(outcome.userMessage)
+
+        // Releitura: o único resultado em que se confia.
+        val after = try {
+            calendar(student, month)?.get("UserPickDays").arr().orEmpty().mapNotNull { it.obj() }
+                .firstOrNull { it.str("Date")?.let(::parseDate) == date }
+                ?.let { mealOf(it, month, rules, now(), school) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        } ?: rejected(
+            "O pedido foi enviado mas não foi possível confirmar o resultado. Atualize o calendário antes de tentar de novo.",
+        )
+        if (after.booked != booked) {
+            rejected(
+                if (outcome is PostOutcome.Ok) "A câmara não confirmou a alteração."
+                else "A alteração não foi feita (a câmara não respondeu como esperado). Tente de novo mais tarde.",
+            )
+        }
+        return after
+    }
+
+    private sealed interface PostOutcome {
+        data object Ok : PostOutcome
+        data class Refused(val userMessage: String) : PostOutcome
+        /** Sem resposta clara (rede, HTTP != 2xx, JSON inválido): o estado real só se sabe relendo. */
+        data object Unknown : PostOutcome
+    }
+
+    /** Envia o POST UMA vez. Nunca repete (nem após 401: renova a sessão para a releitura, mas não reenvia). */
+    private suspend fun postOnce(s: Session, body: JsonArray): PostOutcome {
+        val req = Request.Builder()
+            .url(s.node.newBuilder().addPathSegments(CALENDAR_PATH).build())
+            .header("Authorization", "Basic ${s.authToken}")
+            .post(body.toString().toRequestBody(JSON))
+            .build()
+        val (code, text, _) = try {
+            execute(req)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: IOException) {
+            return PostOutcome.Unknown
+        }
+        if (code == 401) {
+            runCatching { relogin(s) }
+            return PostOutcome.Unknown
+        }
+        if (code == 403) return PostOutcome.Refused("A câmara não permite alterar refeições nesta conta.")
+        if (code !in 200..299) return PostOutcome.Unknown
+        val root = runCatching { Json.parseToJsonElement(text) }.getOrNull().obj() ?: return PostOutcome.Unknown
+        if (root.int("ResponseCode") == SigaMealBooking.RESPONSE_SUCCESS) return PostOutcome.Ok
+        val msg = root.str("ResponseMessage")?.trim()
+        // Mensagens "MESSAGE_ERROR_OPERATION" são chaves de tradução da webapp: não se mostram tal e qual.
+        val friendly = msg?.takeIf { it.isNotEmpty() && !Regex("^[A-Z0-9_]+$").matches(it) && it.length <= 300 }
+        return PostOutcome.Refused(friendly?.let { "A câmara recusou a alteração: $it" } ?: "A câmara recusou a alteração.")
+    }
+
+    private fun blockText(b: SigaMealBooking.Block): String = when (b) {
+        SigaMealBooking.Block.PAST -> "Este dia já passou."
+        SigaMealBooking.Block.LOCKED -> "A câmara já não permite alterar este dia."
+        SigaMealBooking.Block.INVOICED -> "Este almoço já foi faturado."
+        SigaMealBooking.Block.DEADLINE_PASSED -> "Já passou a hora-limite para alterar este dia."
+        SigaMealBooking.Block.DEADLINE_UNKNOWN -> "Não foi possível saber a hora-limite. Altere no portal da câmara."
+        SigaMealBooking.Block.NO_SERVICE -> "Neste dia não há almoço."
+        SigaMealBooking.Block.NO_PLATE, SigaMealBooking.Block.PLATE_UNAVAILABLE -> "Não há prato disponível para este dia."
+        SigaMealBooking.Block.OTHER_SCHOOL -> "Este almoço está marcado noutra escola. Altere no portal da câmara."
+        SigaMealBooking.Block.SCHOOL_MISMATCH -> "Não foi possível confirmar a escola do educando. Altere no portal da câmara."
+        SigaMealBooking.Block.FINE_LIMIT -> "Já foi atingido o limite de marcações com multa."
+    }
+
+    private fun rejected(userMessage: String): Nothing = throw ConnectorException(ConnectorError.Rejected(userMessage))
 
     // ---------------------------------------------------------------- ementas
 
@@ -662,7 +802,7 @@ class SigaConnector(
 
     private fun isoDate(d: LocalDate) = "${d}T00:00:00"
 
-    private fun parseDate(s: String): LocalDate? = runCatching { LocalDate.parse(s.take(10)) }.getOrNull()
+    private fun parseDate(s: String): LocalDate? = SigaMealBooking.parseDate(s)
 
     private fun parseInstant(s: String) = runCatching {
         runCatching { java.time.OffsetDateTime.parse(s).toInstant() }.getOrNull()
@@ -689,6 +829,7 @@ class SigaConnector(
         private const val API_KEY = "8bb8a6fa-2653-4099-a2cc-0805feb7b4a9"
         private const val WS_PATH = "Services/WSSiga2020/SIGAService2020.svc/"
         private const val SUBUNIT_LUNCH = 2
+        private const val CALENDAR_PATH = "apis/requisitions/CalendarGeneric"
         private val JSON = "application/json; charset=utf-8".toMediaType()
 
         internal fun htmlToText(html: String): String = html
@@ -700,17 +841,7 @@ class SigaConnector(
     }
 }
 
-// ---- helpers JSON tolerantes (a API é não documentada: campos podem faltar ou mudar de tipo)
-
-private fun JsonElement?.obj(): JsonObject? = this as? JsonObject
-private fun JsonElement?.arr(): JsonArray? = this as? JsonArray
-private fun JsonElement?.prim(): JsonPrimitive? = (this as? JsonPrimitive)?.takeIf { it !is JsonNull }
-private fun JsonObject.str(k: String): String? = this[k].prim()?.content
-private fun JsonObject.int(k: String): Int? = this[k].prim()?.content?.toDoubleOrNull()?.toInt()
-private fun JsonObject.dbl(k: String): Double? = this[k].prim()?.content?.replace(',', '.')?.toDoubleOrNull()
-private fun JsonObject.bool(k: String): Boolean? = this[k].prim()?.content?.lowercase()?.let {
-    when (it) { "true" -> true; "false" -> false; else -> null }
-}
+// ---- helpers JSON tolerantes: ver SigaMealBooking.kt (obj, arr, prim, str, int, long, dbl, bool)
 
 /** Lista de strings a partir de um array ou de "1,2,3". */
 private fun JsonElement?.strings(): List<String> = when (this) {

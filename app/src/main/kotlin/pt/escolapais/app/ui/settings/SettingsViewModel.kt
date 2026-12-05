@@ -75,6 +75,7 @@ class SettingsViewModel(
     fun setTheme(mode: ThemeMode) = update { it.copy(themeMode = mode) }
     fun setNotifications(change: (NotificationPrefs) -> NotificationPrefs) = update { it.copy(notifications = change(it.notifications)) }
     fun setHighContrast(on: Boolean) = update { it.copy(highContrast = on) }
+    fun setMealBooking(on: Boolean) = update { it.copy(mealBooking = on) }
     fun setColor(studentId: String, index: Int) = update { it.copy(studentColors = it.studentColors + (studentId to index)) }
     fun rename(studentId: String, name: String) {
         val clean = name.trim()

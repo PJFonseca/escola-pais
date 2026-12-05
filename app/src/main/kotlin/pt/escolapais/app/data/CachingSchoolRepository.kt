@@ -188,6 +188,32 @@ class CachingSchoolRepository(
             delegate.invoices(studentId)
         }
 
+    // --- Escrita ---
+
+    /**
+     * Marca/desmarca (só pela UI, por ação confirmada). A vista só-cache ([cacheOnlyView], usada por lembretes e widget em
+     * segundo plano) nunca escreve. Depois da escrita a cache é invalidada e o dia relido pelo conector substitui o antigo,
+     * para o widget e os lembretes ficarem coerentes mesmo sem rede.
+     */
+    override suspend fun setMeal(
+        studentId: String, date: LocalDate, booked: Boolean, plateId: String?, acceptFine: Boolean,
+    ): ConnectorResult<Meal> {
+        if (cacheOnly) return ConnectorResult.failure(ConnectorError.Unexpected("Escrita não permitida em segundo plano"))
+        val r = delegate.setMeal(studentId, date, booked, plateId, acceptFine)
+        invalidate() // qualquer que seja o resultado, o estado no servidor pode ter mudado
+        if (r is ConnectorResult.Success) patchCachedMeal(studentId, r.value)
+        return r
+    }
+
+    private suspend fun patchCachedMeal(studentId: String, meal: Meal) = withContext(Dispatchers.IO) {
+        val key = "meals|$studentId|${YearMonth.from(meal.date)}"
+        val entry = cache.get(key) ?: return@withContext
+        val serializer = ListSerializer(Meal.serializer())
+        val items = runCatching { json.decodeFromString(serializer, entry.json) }.getOrNull() ?: return@withContext
+        val patched = items.filterNot { it.date == meal.date && it.source == meal.source } + meal
+        cache.put(key, entry.copy(json = json.encodeToString(serializer, patched.sortedBy { it.date })))
+    }
+
     // --- Mecânica ---
 
     private suspend fun <T> cached(

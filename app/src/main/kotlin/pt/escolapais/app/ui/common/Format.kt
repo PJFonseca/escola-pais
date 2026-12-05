@@ -30,6 +30,9 @@ private fun String.cap() = replaceFirstChar { if (it.isLowerCase()) it.titlecase
 /** "Terça-feira, 8 de dezembro" */
 fun LocalDate.formatLong(): String = format(dayLongFmt).cap()
 
+/** "segunda, 7 de dezembro" (para frases: "Desmarcar o almoço de segunda, 7 de dezembro?") */
+fun LocalDate.formatDayPhrase(): String = format(dayLongFmt).replace("-feira", "").lowercase(PT_PT)
+
 /** "8 dez" */
 fun LocalDate.formatShort(): String = format(dayShortFmt).removeSuffix(".")
 

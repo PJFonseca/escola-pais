@@ -13,7 +13,7 @@ fun ConnectorError.kind(): ErrorKind = when (this) {
     is ConnectorError.AuthFailed, is ConnectorError.SessionExpired -> ErrorKind.CREDENTIALS
     is ConnectorError.ActionRequiredOnWebsite -> ErrorKind.ACTION_ON_SITE
     is ConnectorError.Network -> if (httpCode == null) ErrorKind.OFFLINE else ErrorKind.PORTAL_DOWN
-    is ConnectorError.NotAvailableAtSchool, is ConnectorError.Unexpected -> ErrorKind.BROKEN
+    is ConnectorError.NotAvailableAtSchool, is ConnectorError.Unexpected, is ConnectorError.Rejected -> ErrorKind.BROKEN
 }
 
 /** Erro mais grave de um mapa de falhas (para mostrar uma só mensagem por secção). */

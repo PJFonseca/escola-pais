@@ -111,4 +111,20 @@ class CachingSchoolRepositoryTest {
         health.map = mapOf(sigaKey to AccountProblem(sigaKey, Source.SIGA, ConnectorError.Network()))
         assertTrue(Capability.MEALS in repo.capabilities(ana))
     }
+
+    @Test
+    fun `marcar atualiza a cache com o dia verificado e a vista so-cache nunca escreve`() = runTest {
+        repo.meals(ana, month) // enche a cache
+        val day = java.time.LocalDate.of(2026, 12, 9) // livre na demonstração
+        val r = repo.setMeal(ana, day, booked = true, plateId = "2")
+        assertTrue(r.isSuccess)
+        // Widget/lembretes leem só a cache: já veem o almoço marcado.
+        val cached = repo.cacheOnlyView().meals(ana, month).items.first { it.date == day }
+        assertTrue(cached.booked)
+
+        val calls = fake.setMealCalls.size
+        val bg = repo.cacheOnlyView().setMeal(ana, day.plusDays(5), booked = true, plateId = "1")
+        assertTrue(!bg.isSuccess)
+        assertEquals(calls, fake.setMealCalls.size)
+    }
 }

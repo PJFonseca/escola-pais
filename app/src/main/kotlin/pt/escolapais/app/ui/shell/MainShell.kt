@@ -121,6 +121,16 @@ fun MainShell(
         }
     }
 
+    // Aviso do almoço → educando certo + separador Refeições (o MealsScreen abre o dia e consome o pedido).
+    val mealLink by pt.escolapais.app.DeepLinks.meal.collectAsStateWithLifecycle()
+    LaunchedEffect(mealLink, selection.loaded) {
+        val link = mealLink ?: return@LaunchedEffect
+        if (!selection.loaded || selection.selected == null) return@LaunchedEffect
+        val target = link.studentId?.takeIf { id -> selection.students.any { it.id == id } }
+        if (target != null && selection.selected?.id != target) selectionVm.select(target)
+        if (route != MainTab.MEALS.route) runCatching { go(MainTab.MEALS) }
+    }
+
     @Composable
     fun tabLabel(tab: MainTab) = stringResource(tab.labelRes)
 

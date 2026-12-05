@@ -195,6 +195,22 @@ fun SettingsScreen(
 
         NavRow(stringResource(R.string.settings_notifications), stringResource(R.string.settings_notifications_detail), onNotifications)
         HorizontalDivider()
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                .toggleable(value = state.settings.mealBooking, role = Role.Switch, onValueChange = vm::setMealBooking)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.settings_meal_booking), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    stringResource(R.string.settings_meal_booking_detail), style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(checked = state.settings.mealBooking, onCheckedChange = null)
+        }
+        HorizontalDivider()
         val demo = LocalAppDependencies.current is DemoDependencies
         val activity = context as? Activity
         if (demo) {

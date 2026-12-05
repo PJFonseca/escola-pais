@@ -86,7 +86,7 @@ class SigaConnectorTest {
 
     @Test fun declaresSigaCapabilities() {
         val c = SigaConnector(env)
-        assertEquals(setOf(Capability.MEALS, Capability.MENUS, Capability.MESSAGES, Capability.FINANCE), c.capabilities)
+        assertEquals(setOf(Capability.MEALS, Capability.MEAL_BOOKING, Capability.MENUS, Capability.MESSAGES, Capability.FINANCE), c.capabilities)
     }
 
     @Test fun loginOkMapsStudentsAndSendsHeaders() = runTest {

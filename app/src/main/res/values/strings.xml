@@ -132,6 +132,7 @@
     <string name="lunch_none_that_day">Nesse dia não há almoço.</string>
     <string name="lunch_next_booked">Próximo almoço marcado: %1$s, %2$s.</string>
     <string name="lunch_can_change">Pode desmarcar até às %1$s.</string>
+    <string name="lunch_can_book">Pode marcar até às %1$s.</string>
     <string name="lunch_cannot_change">Já não pode alterar o almoço.</string>
     <string name="lunch_fine">Atenção: este almoço tem uma multa de %1$s.</string>
     <string name="attention_lunch">Almoço marcado. Pode desmarcar até às %1$s.</string>
@@ -190,6 +191,39 @@
     <string name="lock_invoiced">Este almoço já foi faturado.</string>
     <string name="lock_attendance">A presença já foi registada.</string>
     <string name="lock_other">Este almoço já não pode ser alterado.</string>
+    <string name="lock_other_school">Este almoço está marcado noutra escola.</string>
+    <string name="lock_fine_limit">Já foi atingido o limite de marcações com multa.</string>
+    <string name="lock_plate">Não há prato disponível para este dia.</string>
+
+    <!-- Marcar / desmarcar refeições (beta) -->
+    <string name="meals_booking_hint">Marcar e desmarcar envia a alteração para o sistema da câmara. Pode desligar esta opção nas Definições.</string>
+    <string name="booking_book">Marcar almoço</string>
+    <string name="booking_cancel">Desmarcar almoço</string>
+    <string name="booking_sending">A enviar para a câmara…</string>
+    <string name="booking_book_until">Pode marcar até às %1$s de %2$s.</string>
+    <string name="booking_cancel_until">Pode desmarcar até às %1$s de %2$s.</string>
+    <string name="booking_choose_plate">Escolha o prato</string>
+    <string name="booking_plate">Prato: %1$s</string>
+    <string name="booking_price_book">Preço: %1$s</string>
+    <string name="booking_price_cancel">Preço do almoço: %1$s</string>
+    <string name="booking_fine_warning">Fora de prazo: marcar agora tem uma multa de %1$s.</string>
+    <string name="booking_fine_warning_unknown">Fora de prazo: marcar agora tem multa (valor não indicado pela câmara).</string>
+    <string name="booking_not_editable">Para alterar este dia, use o portal da câmara.</string>
+    <string name="booking_confirm_book_title">Marcar o almoço de %1$s?</string>
+    <string name="booking_confirm_cancel_title">Desmarcar o almoço de %1$s?</string>
+    <string name="booking_confirm_book">Marcar</string>
+    <string name="booking_confirm_cancel">Desmarcar</string>
+    <string name="booking_confirm_note">A alteração é enviada para o sistema da câmara. Depois a app volta a ler o calendário para confirmar.</string>
+    <string name="booking_intro_title">Marcar refeições (beta)</string>
+    <string name="booking_intro_text">Ao marcar ou desmarcar, a app altera a refeição no sistema da câmara (SIGA), tal como no portal oficial. Marcar tem custos para a família e, fora de prazo, pode ter multa.\n\nA app pede sempre confirmação, mostra o preço e a multa antes de enviar, e só dá a alteração como feita depois de a confirmar no calendário da câmara.\n\nEsta função é nova: se algo parecer errado, confirme no portal da câmara. Pode desligá-la em Definições.</string>
+    <string name="booking_intro_continue">Continuar</string>
+    <string name="booking_done_booked">Almoço de %1$s marcado. Confirmado pela câmara.</string>
+    <string name="booking_done_cancelled">Almoço de %1$s desmarcado. Confirmado pela câmara.</string>
+    <string name="booking_failed_title">Não foi possível alterar o almoço</string>
+    <string name="booking_failed_network">Sem ligação à câmara. Nada foi alterado; tente de novo mais tarde.</string>
+    <string name="booking_failed_session">A sessão na câmara expirou. Nada foi alterado; atualize e tente de novo.</string>
+    <string name="booking_failed_unavailable">Esta conta não permite marcar refeições pela app.</string>
+    <string name="booking_failed_generic">Não foi possível alterar o almoço. Veja o calendário antes de tentar de novo.</string>
 
     <!-- Escola -->
     <string name="tab_schedule">Horário</string>
@@ -344,6 +378,8 @@
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Escuro</string>
     <string name="settings_high_contrast">Alto contraste</string>
+    <string name="settings_meal_booking">Marcar refeições (beta)</string>
+    <string name="settings_meal_booking_detail">Marcar e desmarcar almoços a partir da app. As alterações vão para o sistema da câmara e podem ter custos.</string>
     <string name="settings_text_size_hint">O tamanho do texto segue as definições do telemóvel.</string>
     <string name="settings_privacy">Privacidade</string>
     <string name="settings_help">Ajuda</string>

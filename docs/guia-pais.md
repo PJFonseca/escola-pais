@@ -125,8 +125,28 @@ A parte de baixo do ecrã tem cinco separadores:
   quando há ligação à internet.
 - Se aparecer **"atualizado há …"**, a app está a mostrar os últimos dados que conseguiu obter. Isto
   acontece, por exemplo, quando o portal está em baixo ou sem internet.
-- Na app **não é possível** marcar nem desmarcar refeições, nem justificar faltas. Essas ações continuam
-  a fazer-se no portal da câmara ou da escola.
+- Na app **pode marcar e desmarcar almoços** (ver abaixo). Justificar faltas continua a fazer-se no
+  portal da escola.
+
+### Marcar e desmarcar almoços (beta)
+
+1. No separador **Refeições**, toque no dia no calendário.
+2. Na folha que abre aparece o estado do almoço, o prato, o preço e até quando pode alterar
+   (por exemplo, "Pode desmarcar até às 10:00 de segunda, 7 de dezembro").
+3. Toque em **Desmarcar almoço** ou **Marcar almoço**. Se houver mais de um prato, escolha primeiro o prato.
+4. Se a marcação estiver **fora de prazo e tiver multa**, a app mostra o valor da multa **antes** de confirmar.
+5. Confirme no diálogo ("Desmarcar o almoço de segunda, 7 de dezembro?"). A app envia o pedido para a
+   câmara e volta a ler o calendário: só diz que ficou feito quando a câmara o confirma.
+
+Bom saber:
+
+- Na primeira vez, a app explica que a alteração vai para o **sistema da câmara** e pode ter custos.
+- Se já passou a hora-limite, o dia já foi faturado ou o almoço está marcado noutra escola, a app
+  diz porquê e não deixa alterar.
+- A app **nunca** marca nem desmarca sozinha: os avisos e o widget só mostram informação. O aviso
+  "pode desmarcar até às 10:00" abre diretamente o dia certo.
+- Se algo parecer errado, confirme no portal da câmara. Pode desligar esta opção em
+  **Definições > Marcar refeições (beta)**.
 
 ---
 
@@ -228,8 +248,9 @@ em **Definições > Ajuda > Reportar um problema**, sem enviar nomes, números d
 outros dados pessoais.
 
 **Se eu marcar ou desmarcar uma refeição na app, ela muda no portal?**
-Não. Nesta versão a app só mostra os dados. Marcar e desmarcar refeições e justificar faltas
-ainda não estão disponíveis; fazem-se no portal da câmara ou da escola.
+Sim. A app altera a marcação no sistema da câmara, como o portal oficial, e confirma o resultado
+relendo o calendário. Esta função ainda é *beta*: na dúvida, confirme no portal. Justificar faltas
+ainda não está disponível na app.
 
 **A app vê as minhas outras contas ou os meus outros dados?**
 Não. A app só lê os dados dos educandos que tem associados às contas que adicionou.

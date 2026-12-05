@@ -41,8 +41,9 @@ publicidade, redes sociais ou ferramentas de estatística.
 - Não guarda dados num servidor nem sincroniza com a nuvem.
 - Não contorna verificações de segurança (como o captcha) dos portais. Quando um portal pede
   uma verificação, a app abre a página oficial e é você que a faz.
-- Não altera dados nos portais. Marcar refeições, justificar faltas ou outras alterações
-  ficam para versões futuras, sempre com confirmação explícita.
+- Não altera dados nos portais sem lhe pedir. A única alteração possível é marcar ou desmarcar
+  almoços (opção "Marcar refeições (beta)"), sempre com confirmação explícita sua; vai diretamente do
+  telemóvel para o sistema da câmara, como no portal oficial. Justificar faltas não está disponível.
 
 ## 5. Permissões do Android
 

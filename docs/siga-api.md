@@ -123,7 +123,7 @@ query: `IdUserEncrypted=childE&IdSubUnit=2&Date=<ISO>&UserToken=<ut>&IdSchool=<I
 | Campo | Significado (inferido) |
 |---|---|
 | `Date` | dia |
-| `Requisition` | `4` = refeição marcada; `-1` = sem marcação/não aplicável |
+| `Requisition` | `4` = refeição marcada; `6` = marcada com multa; `5` = desmarcada; `0`/`-1` = sem marcação/não aplicável |
 | `IsRequisitionLocked` | já não pode ser alterada (prazo, fatura, ...) |
 | `IdPlate`, `Plate` | prato (ex.: 655 "Normal") |
 | `FamilyValue` | preço para a família (ex.: 1.46) |
@@ -162,19 +162,85 @@ Também devolve `Balance` (`Balance`, `ReservedBalance`, `AvailableBalance`, `Ha
 - `GET .../UserNotifications/GetNotificationsUnreadCount` → `[{IdUser, Total}]`
 - `GetNotificationContent`, `SetReadingNotification` (POST) — não testados.
 
-## 5. Escrita (NÃO testado)
+## 5. Escrita: marcar/desmarcar refeições
 
-Marcar/desmarcar refeições:
+> **Implementado a partir do frontend** (Angular minificado da webapp: `io`, `mn`, `to`, `Cn`, `hn`,
+> `SubmitUserDays`, `ToUserPickDay`). **Validado com conta real: pendente.** Código: `SigaMealBooking.kt`
+> (funções puras, testadas) e `SigaConnector.setMeal`.
+
+### 5.1 Pedido
 
 ```
-POST https://nodeN.siga.edubox.pt/apis/requisitions/CalendarGeneric
+POST https://nodeN.siga.edubox.pt/apis/requisitions/CalendarGeneric        (sem query string)
 Authorization: Basic <AuthToken>
-[ <UserPickerDaysCollection[0] com UserPickDays alterados (SetRequisition=true, Requisition=...)>, UserToken=ut ]
+Content-Type: application/json; charset=utf-8
+
+[ { ...UserPickerDaysCollection[0] tal como veio do GET (o "serverUserPick"),
+    "IdSchool": <IdSchool do educando, número>,
+    "UseDigitalVoucher": true,
+    "UserToken": "<UserExtra.UserToken>",
+    "UserPickDays": [ <só os dias alterados, no formato ToUserPickDay> ] } ]
 ```
 
-A webapp envia `[collection]` com `collection.UserToken = ut`. Requer teste cuidadoso antes de usar
-(ex.: desmarcar e voltar a marcar um dia dentro do prazo). Pode haver confirmação de multa
-(`SUBMIT_MEALS_WITH_FINE_CONFIRM`) quando fora de prazo.
+Resposta: `{ResponseCode, ResponseMessage}`; `ResponseCode == 1` (SUCCESS) = aceite. Caso contrário a webapp
+mostra `ResponseMessage` (ou `MESSAGE_ERROR_OPERATION`). Depois de sucesso a webapp volta a carregar o calendário.
+
+`ToUserPickDay` — campos enviados por dia (os ausentes não vão, como `undefined` em JS):
+`Date` (ISO UTC: `moment(dia local).toISOString()`, ex. `2026-12-07T00:00:00.000Z`; no verão `…-06T23:00:00.000Z`),
+`IdSubUnit`, `IdSchoolRequisition`, `SchoolRequisition`, `IdSchoolAttendance`, `SchoolAttendance`, `IdUserSchool`,
+`IdUser`, `IdRequisition`, `Requisition`, `IsRequisitionLocked`, `IdAttendance`, `Attendance`, `IsAttendanceLocked`,
+`IdPlate`, `Plate`, `IdUserEchelon`, `Echelon`, `FamilyValue`, `IdPeriod`, `IsPeriodSelected`, `FineValue`,
+`PlateValue`, `LimitPickTime`, `FineStartDate`, `FineLimitReached`,
+`RequisitionWithFine` (`&& !(UsesPickBalance && Attendance != 1 && Requisition ∈ {0,5})`), `SetRequisition`, `SetAttendance`.
+
+### 5.2 Códigos e estados
+
+`Requisition`: `4` marcado · `6` marcado com multa · `5` desmarcado (estava marcado) · `0`/`-1` sem marcação.
+
+Estado do dia (`mn`, com `Initial*` = valores lidos do servidor): marcado e inicialmente marcado →
+`requisitado-antigo` (ou `requisitado-diff-school` se `IdSchoolRequisition` ≠ escola); marcado só nesta sessão →
+`requisitado-novo`; desmarcado nesta sessão → `nao-requisitado-antigo`; resto → `livre`.
+`SetRequisition = to(dia)` = o estado "marcado" mudou, ou mudou o código/prato.
+
+Clique num dia (`io`):
+- nada se `IsBefore` (passado), `IsRequisitionLocked` ou bloqueado por fatura;
+- nada (aviso `CANNOT_SELECT_PICKDAY_SCHEDULES`) se passou `LimitPickTime` do dia (`hn`/`dayPassedHours`);
+- `IsRequisitionLockedBySelectedPlate` e não marcado → aviso de periodicidade do prato;
+- `livre`/`nao-requisitado-antigo` sem prato selecionado (`IdPlate > 0`) → aviso `MEALS_WARNING_NO_PLATE`;
+- `livre` → `Requisition = multa ? 6 : 4`, `RequisitionWithFine = multa`, `IdSchoolRequisition = escola`;
+- `requisitado-antigo` → `Requisition = 5`; `requisitado-novo` → `0`; `nao-requisitado-antigo` → `RequisitionWithFine ? 6 : 4`;
+- em todos: `IdPlate`/`Plate` = prato selecionado (ou 0/"").
+
+Multa (`Cn`): `FineStartDate` anterior à hora do servidor; com `FinePermission`/`SuperUserPermission` só se o
+utilizador assinalar "com multa" (`FineChecked`). `SubmitUserDays` ainda retira dias com `SetRequisition` cuja
+hora-limite passou entretanto.
+
+### 5.3 O que a app faz (mais conservador)
+
+1. Relê o mês (GET) e as regras (`GET_ProjectAndUserPlates`) — nunca usa a cache para escrever.
+2. Só altera um dia de cada vez. Bloqueia: passado, `IsRequisitionLocked`, `IsRequisitionLockedByInvoice`,
+   hora-limite passada **ou desconhecida** (usa a mais cedo entre `LimitPickTime` do dia, se tiver data, e
+   dia − `DaysInAdvance` à `LimitPickTime` da escola), marcado noutra escola, sem prato, periodicidade do prato,
+   `FineLimitReached` com multa, escola do educando ausente de `SchoolCollection`.
+3. Marcar com multa exige `acceptFine` (a UI mostra o valor antes). Mais de um prato exige escolha explícita.
+4. Um único POST, nunca repetido (nem após 401/5xx/timeout). Depois relê o mês: só há sucesso se o dia estiver
+   no estado pedido; caso contrário "A câmara não confirmou a alteração".
+5. Ao desmarcar mantém o `IdPlate`/`Plate` do próprio dia (a webapp envia o prato selecionado no ecrã).
+
+### 5.4 Por confirmar na primeira utilização real
+
+- `ResponseCode` de sucesso do POST = 1 (igual ao GET)? Forma de `ResponseMessage` em erro.
+- Se o URL do POST leva query string (o código visto só mostra `SetUserPickDays([coleção])`).
+- `UserToken` no objeto: o excerto de `SubmitUserDays` não o mostra (pode ser acrescentado pelo serviço).
+- `IdSchool`/`IdSchoolRequisition`: a app usa o `IdSchool` do AutoLogin; a webapp usa a escola do filtro do ecrã.
+  Confirmar que coincidem para educandos noutra escola e que `IdSchoolRequisition` vem preenchido nos dias marcados
+  (se vier vazio, a app recusa desmarcar por "outra escola").
+- Formato de `LimitPickTime` por dia (data-hora? só hora?) e de `FineStartDate` (pode vir `0001-01-01`?).
+- `IdPlate`/`Plate` em `SchoolPlates[]` e formato de `WeekDayPeriodicity` (números 0–6 como `getDay()`?).
+- Se dias sem marcação vêm com `Requisition -1` e `IdPlate` preenchido (a app só oferece marcar nesses).
+- `UsesPickBalance` (afeta `RequisitionWithFine` ao desmarcar) — a app envia o valor do dia.
+- Se o servidor aceita campos extra/ausentes no dia (a app só envia os de `ToUserPickDay`).
+- Saldo: marcar pode falhar por saldo insuficiente (`UseDigitalVoucher`)?
 
 ## 6. Outros
 

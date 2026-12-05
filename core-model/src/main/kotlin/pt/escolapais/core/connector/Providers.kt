@@ -16,8 +16,8 @@ import pt.escolapais.core.result.ConnectorResult
 import java.time.LocalDate
 import java.time.YearMonth
 
-// Capacidades de dados. Todas só de leitura. Implementações previstas:
-//   SIGA:   MealsProvider, MenusProvider, MessagesProvider (notificações), FinanceProvider
+// Capacidades de dados. Todas só de leitura, exceto MealBookingProvider (escrita). Implementações:
+//   SIGA:   MealsProvider + MealBookingProvider, MenusProvider, MessagesProvider (notificações), FinanceProvider
 //   Inovar: AgendaProvider, AbsencesProvider, EvaluationsProvider, SchoolInfoProvider, MessagesProvider
 
 /** Refeições marcadas (SIGA `requisitions/CalendarGeneric`). */
@@ -27,9 +27,26 @@ interface MealsProvider : SchoolConnector {
      * Ordenadas por data.
      */
     suspend fun meals(student: PlatformStudent, month: YearMonth): ConnectorResult<List<Meal>>
+}
 
-    // TODO(issue #7): escrita — marcar/desmarcar. NÃO implementar nesta iteração. Proposta futura:
-    // suspend fun setMeals(student: PlatformStudent, changes: Map<LocalDate, Boolean>): ConnectorResult<List<Meal>>
+/**
+ * Marcar/desmarcar refeições (SIGA `POST requisitions/CalendarGeneric`, issue #7). ESCRITA no sistema da câmara,
+ * com custos reais: só deve ser chamado por ação explícita e confirmada do encarregado, nunca em segundo plano.
+ */
+interface MealBookingProvider : MealsProvider {
+    /**
+     * Marca ([booked] = true) ou desmarca o almoço de [date]. Envia um único pedido (nunca repete sozinho), volta a ler o
+     * mês e devolve o estado VERIFICADO desse dia. Se o dia já estiver no estado pedido não envia nada.
+     *
+     * @param plateId prato a marcar ([Meal.plateOptions]); obrigatório se houver mais de um, ignorado ao desmarcar.
+     * @param acceptFine o encarregado viu e aceitou a multa. Sem isto, uma marcação que (no momento do envio) teria multa
+     *   é recusada sem enviar nada.
+     * @return o dia relido do servidor, ou [pt.escolapais.core.result.ConnectorError.Rejected] (com texto para o utilizador)
+     *   se a alteração não for permitida, for recusada ou não for confirmada pela releitura.
+     */
+    suspend fun setMeal(
+        student: PlatformStudent, date: LocalDate, booked: Boolean, plateId: String? = null, acceptFine: Boolean = false,
+    ): ConnectorResult<Meal>
 }
 
 /** Ementas (SIGA `GET_Year_UserFirmsMenus`). */

@@ -94,6 +94,8 @@ class NotificationPlannerTest {
         val at = NotificationPlanner.plan(data, prefs, day.atTime(9, 5), emptySet())
         assertEquals(NotifKind.LUNCH_REMINDER, at.drafts.single().kind)
         assertEquals("10:00", at.drafts.single().detail)
+        assertEquals(ana.id, at.drafts.single().studentId) // o aviso abre a folha deste educando
+        assertEquals(day, at.drafts.single().date)
         assertTrue(NotificationPlanner.plan(data, prefs, day.atTime(9, 40), at.seen).drafts.isEmpty())
     }
 

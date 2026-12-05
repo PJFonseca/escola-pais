@@ -42,8 +42,13 @@ class Notifier(private val context: Context) {
     fun show(draft: NotifDraft, today: LocalDate) {
         if (!enabled()) return
         val (title, text) = texts(draft, today)
+        // Lembrete do almoço: abre a folha desse dia no ecrã Refeições (onde se pode desmarcar, com confirmação).
+        val target = if (draft.kind == NotifKind.LUNCH_REMINDER && draft.date != null) {
+            pt.escolapais.app.DeepLinks.mealIntent(app, draft.studentId, draft.date)
+        } else Intent(app, MainActivity::class.java)
         val open = PendingIntent.getActivity(
-            app, 0, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            app, draft.groupKey.hashCode(),
+            target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = NotificationCompat.Builder(app, draft.channel.id)

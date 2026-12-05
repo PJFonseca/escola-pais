@@ -43,9 +43,9 @@ class SyncRunner(
     private val runLock = kotlinx.coroutines.sync.Mutex()
 
     /** Serializado: SyncWorker e ReminderWorker em simultâneo não leem/gravam os avisos vistos em corrida (avisos duplicados). */
-    suspend fun run(refresh: Boolean) = runLock.withLock { runLocked(refresh) }
+    suspend fun run(refresh: Boolean, widget: Boolean = refresh) = runLock.withLock { runLocked(refresh, widget) }
 
-    private suspend fun runLocked(refresh: Boolean) {
+    private suspend fun runLocked(refresh: Boolean, widget: Boolean) {
         // Lembretes e widget (refresh = false) usam só a cache: sem logins de rede.
         if (refresh) sessions.awaitRestored() else sessions.loadLocal()
         val prefs = settings.settings.first()
@@ -55,7 +55,7 @@ class SyncRunner(
 
         val data = repo.students.value.map { loadData(repo, it, now.toLocalDate()) }
 
-        if (refresh) writeWidget(data, now)
+        if (widget) writeWidget(data, now)
 
         val plan = NotificationPlanner.plan(data, prefs.notifications, now, seenStore.load())
         val accountPlan = if (refresh) NotificationPlanner.planAccounts(sessions.problems.values, plan.seen) else null

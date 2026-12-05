@@ -47,6 +47,15 @@ sealed class ConnectorError {
         override val message: String = "Ação necessária no site oficial",
     ) : ConnectorError()
 
+    /**
+     * Uma alteração pedida pelo encarregado (ex.: marcar/desmarcar almoço) não foi permitida, foi recusada pela plataforma
+     * ou não foi confirmada ao reler. [userMessage] está em pt-PT e pode ser mostrada tal como está.
+     */
+    data class Rejected(
+        val userMessage: String,
+        override val message: String = "Alteração não efetuada",
+    ) : ConnectorError()
+
     /** Resposta inesperada (formato mudou, JSON inválido, código desconhecido). */
     data class Unexpected(
         override val message: String,

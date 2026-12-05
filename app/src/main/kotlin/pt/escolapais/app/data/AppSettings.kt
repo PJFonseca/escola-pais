@@ -29,6 +29,8 @@ data class NotificationPrefs(
  * @property selectedStudentId educando escolhido no seletor; [ALL_STUDENTS] = vista "Todos"; `null` = primeiro.
  * @property studentColors índice (0..7) da cor por educando.
  * @property readMessageKeys mensagens marcadas como lidas localmente (chave da UI, sem texto da mensagem).
+ * @property mealBooking "Marcar refeições (beta)": mostra os botões de marcar/desmarcar no ecrã Refeições.
+ * @property mealBookingIntroSeen o encarregado já viu a explicação de que as alterações vão para o sistema da câmara.
  */
 data class AppSettings(
     val onboardingDone: Boolean = false,
@@ -38,6 +40,8 @@ data class AppSettings(
     val highContrast: Boolean = false,
     val readMessageKeys: Set<String> = emptySet(),
     val notifications: NotificationPrefs = NotificationPrefs(),
+    val mealBooking: Boolean = true,
+    val mealBookingIntroSeen: Boolean = false,
 ) {
     companion object {
         const val ALL_STUDENTS = "*"

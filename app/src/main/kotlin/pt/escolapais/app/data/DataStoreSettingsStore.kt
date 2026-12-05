@@ -51,6 +51,8 @@ class DataStoreSettingsStore(context: Context) : SettingsStore {
             payments = this[N_PAYMENTS] ?: true,
             messages = this[N_MESSAGES] ?: true,
         ),
+        mealBooking = this[MEAL_BOOKING] ?: true,
+        mealBookingIntroSeen = this[MEAL_BOOKING_INTRO] ?: false,
     )
 
     private fun androidx.datastore.preferences.core.MutablePreferences.write(s: AppSettings) {
@@ -66,6 +68,8 @@ class DataStoreSettingsStore(context: Context) : SettingsStore {
         this[N_ABSENCES] = s.notifications.absences
         this[N_PAYMENTS] = s.notifications.payments
         this[N_MESSAGES] = s.notifications.messages
+        this[MEAL_BOOKING] = s.mealBooking
+        this[MEAL_BOOKING_INTRO] = s.mealBookingIntroSeen
     }
 
     private companion object {
@@ -81,5 +85,7 @@ class DataStoreSettingsStore(context: Context) : SettingsStore {
         val N_ABSENCES = booleanPreferencesKey("notif_absences")
         val N_PAYMENTS = booleanPreferencesKey("notif_payments")
         val N_MESSAGES = booleanPreferencesKey("notif_messages")
+        val MEAL_BOOKING = booleanPreferencesKey("meal_booking")
+        val MEAL_BOOKING_INTRO = booleanPreferencesKey("meal_booking_intro_seen")
     }
 }

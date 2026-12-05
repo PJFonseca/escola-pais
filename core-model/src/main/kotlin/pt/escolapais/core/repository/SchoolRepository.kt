@@ -59,7 +59,7 @@ data class Aggregate<out T>(
  *
  * Dados: todas as funções de dados recebem `studentId` ([Student.id]) e consultam TODAS as ligações desse
  * educando cujo conector tenha a capacidade, em paralelo. Nenhuma função lança exceções (exceto cancelamento).
- * Só leitura nesta iteração (escrita = issue #7).
+ * Só leitura, exceto [setMeal] (escrita no sistema da câmara, issue #7).
  */
 interface SchoolRepository {
     val students: StateFlow<List<Student>>
@@ -113,6 +113,17 @@ interface SchoolRepository {
     suspend fun messages(studentId: String, since: LocalDate? = null): Aggregate<Message>
     suspend fun balance(studentId: String): Aggregate<Balance>
     suspend fun invoices(studentId: String): Aggregate<Invoice>
+
+    // --- Escrita (só por ação explícita do encarregado; nunca em segundo plano) ---
+
+    /**
+     * Marca/desmarca o almoço de [date] na conta SIGA do educando ([pt.escolapais.core.connector.MealBookingProvider.setMeal]).
+     * Devolve o dia relido do servidor. Por omissão: não disponível.
+     */
+    suspend fun setMeal(
+        studentId: String, date: LocalDate, booked: Boolean, plateId: String? = null, acceptFine: Boolean = false,
+    ): ConnectorResult<Meal> =
+        ConnectorResult.failure(ConnectorError.NotAvailableAtSchool(pt.escolapais.core.result.Feature.MEALS))
 }
 
 /**

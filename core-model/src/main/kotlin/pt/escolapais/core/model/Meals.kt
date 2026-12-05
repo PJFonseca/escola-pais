@@ -11,7 +11,7 @@ import java.time.LocalDateTime
 
 @Serializable
 enum class MealStatus {
-    /** Refeição marcada (SIGA `Requisition = 4`). */
+    /** Refeição marcada (SIGA `Requisition = 4`, ou `6` = marcada com multa). */
     BOOKED,
 
     /** Dia com serviço mas sem marcação. */
@@ -46,16 +46,40 @@ data class Meal(
     val attended: Boolean? = null,
     /** Multa aplicada/aplicável (marcação fora de prazo). */
     val fine: Money? = null,
+    /**
+     * O conector sabe alterar este dia (marcar se não está marcado, desmarcar se está) e, quando foi lido, a alteração era
+     * permitida. A UI confirma ainda [canChange] com a hora atual.
+     */
+    val editable: Boolean = false,
+    /** Marcar agora este dia tem multa (fora de prazo normal); o valor, se conhecido, está em [fine]. */
+    val bookingWithFine: Boolean = false,
+    /** Pratos que se podem escolher ao marcar este dia (vazio = não se pode marcar). */
+    val plateOptions: List<MealPlate> = emptyList(),
 ) {
     val booked: Boolean get() = status == MealStatus.BOOKED
 
-    /** Ainda é possível alterar a marcação em [now]? (só leitura nesta iteração — ver issue #7). */
+    /** Ainda é possível alterar a marcação em [now]? (pelo prazo e bloqueios; para escrever ver também [editable]). */
     fun canChange(now: LocalDateTime): Boolean =
         !locked && status != MealStatus.UNAVAILABLE && (bookingDeadline == null || now.isBefore(bookingDeadline))
 }
 
+/** Prato/opção que se pode escolher ao marcar (SIGA `IdPlate`/`Plate`). */
 @Serializable
-enum class MealLockReason { DEADLINE_PASSED, INVOICED, ATTENDANCE_RECORDED, OTHER }
+data class MealPlate(val id: String, val name: String)
+
+@Serializable
+enum class MealLockReason {
+    DEADLINE_PASSED, INVOICED, ATTENDANCE_RECORDED, OTHER,
+
+    /** Marcado noutra escola (SIGA `requisitado-diff-school`). */
+    OTHER_SCHOOL,
+
+    /** Atingido o limite de marcações com multa. */
+    FINE_LIMIT,
+
+    /** Nenhum prato disponível neste dia (periodicidade/antecedência do prato). */
+    PLATE_UNAVAILABLE,
+}
 
 /**
  * Ementa publicada (normalmente um PDF) válida para um período.

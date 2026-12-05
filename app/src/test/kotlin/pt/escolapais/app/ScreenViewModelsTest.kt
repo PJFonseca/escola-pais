@@ -52,6 +52,89 @@ class ScreenViewModelsTest {
         assertEquals(null, vm.state.value.selectedDay)
     }
 
+    // ----- Refeições: marcar / desmarcar -----
+
+    @Test
+    fun `desmarcar pede explicacao na primeira vez, depois confirmacao, e envia um so pedido`() {
+        val repo = fakeRepo()
+        val settings = InMemorySettingsStore(AppSettings(onboardingDone = true))
+        var changed = 0
+        val vm = MealsViewModel(repo, TEST_CLOCK, settings) { changed++ }
+        vm.load("demo-ana")
+        val today = LocalDate.of(2026, 12, 8) // marcado, pode desmarcar até às 10:00 (são 09:00)
+        assertTrue(vm.state.value.canEdit(vm.state.value.mealsByDay[today]))
+
+        vm.requestChange(today, book = false)
+        assertEquals(today, vm.state.value.introFor?.date)
+        assertEquals(null, vm.state.value.confirm)
+        assertTrue(repo.setMealCalls.isEmpty())
+
+        vm.acceptIntro()
+        val req = vm.state.value.confirm!!
+        assertFalse(req.book)
+        assertTrue(repo.setMealCalls.isEmpty()) // nada enviado sem confirmar
+
+        vm.confirmChange()
+        vm.confirmChange() // segundo toque: ignorado
+        assertEquals(1, repo.setMealCalls.size)
+        val result = vm.state.value.changeResult as pt.escolapais.app.ui.meals.MealChangeResult.Done
+        assertFalse(result.meal.booked)
+        assertFalse(vm.state.value.mealsByDay[today]!!.booked)
+        assertEquals(1, changed)
+
+        // A explicação não volta a aparecer.
+        vm.consumeChangeResult()
+        vm.requestChange(today, book = true, plateId = "1")
+        assertEquals(null, vm.state.value.introFor)
+        assertTrue(vm.state.value.confirm!!.book)
+        assertTrue(vm.state.value.confirm!!.withFine) // marcar no próprio dia tem multa na demonstração
+        vm.confirmChange()
+        assertTrue(repo.setMealCalls.last().acceptFine)
+    }
+
+    @Test
+    fun `marcar exige prato quando ha varios e respeita a definicao`() {
+        val repo = fakeRepo()
+        val settings = InMemorySettingsStore(AppSettings(mealBookingIntroSeen = true))
+        val vm = MealsViewModel(repo, TEST_CLOCK, settings)
+        vm.load("demo-ana")
+        val free = LocalDate.of(2026, 12, 9)
+        vm.requestChange(free, book = true) // dois pratos, nenhum escolhido
+        assertEquals(null, vm.state.value.confirm)
+        vm.requestChange(free, book = true, plateId = "2")
+        assertEquals("Vegetariano", vm.state.value.confirm?.plate?.name)
+        vm.dismissChange()
+
+        kotlinx.coroutines.runBlocking { settings.update { it.copy(mealBooking = false) } }
+        assertFalse(vm.state.value.bookingEnabled)
+        vm.requestChange(free, book = true, plateId = "2")
+        assertEquals(null, vm.state.value.confirm)
+        assertTrue(repo.setMealCalls.isEmpty())
+    }
+
+    @Test
+    fun `recusa da camara fica visivel e nao repete`() {
+        val repo = fakeRepo()
+        repo.setMealError = ConnectorError.Rejected("A câmara recusou a alteração.")
+        val vm = MealsViewModel(repo, TEST_CLOCK, InMemorySettingsStore(AppSettings(mealBookingIntroSeen = true)))
+        vm.load("demo-ana")
+        vm.requestChange(LocalDate.of(2026, 12, 8), book = false)
+        vm.confirmChange()
+        val failed = vm.state.value.changeResult as pt.escolapais.app.ui.meals.MealChangeResult.Failed
+        assertEquals("A câmara recusou a alteração.", (failed.error as ConnectorError.Rejected).userMessage)
+        assertEquals(1, repo.setMealCalls.size)
+        assertTrue(vm.state.value.mealsByDay[LocalDate.of(2026, 12, 8)]!!.booked)
+    }
+
+    @Test
+    fun `aviso abre o dia certo noutro mes`() {
+        val vm = MealsViewModel(fakeRepo(), TEST_CLOCK)
+        vm.load("demo-ana")
+        vm.openDay(LocalDate.of(2027, 1, 5))
+        assertEquals(YearMonth.of(2027, 1), vm.state.value.month)
+        assertEquals(LocalDate.of(2027, 1, 5), vm.state.value.selectedDay)
+    }
+
     // ----- Escola -----
 
     @Test

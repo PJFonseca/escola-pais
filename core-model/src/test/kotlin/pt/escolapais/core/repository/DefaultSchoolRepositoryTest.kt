@@ -6,6 +6,7 @@ import pt.escolapais.core.connector.Capability
 import pt.escolapais.core.connector.Credentials
 import pt.escolapais.core.connector.FinanceProvider
 import pt.escolapais.core.connector.LoginInfo
+import pt.escolapais.core.connector.MealBookingProvider
 import pt.escolapais.core.connector.MealsProvider
 import pt.escolapais.core.model.AgendaEvent
 import pt.escolapais.core.model.Balance
@@ -65,6 +66,44 @@ class DefaultSchoolRepositoryTest {
     }
 
     private val creds = Credentials("utilizador", "segredo")
+
+    /** SIGA com escrita: regista os pedidos. */
+    private class FakeBookingSiga(val kid: PlatformStudent) : MealBookingProvider {
+        val calls = mutableListOf<Triple<LocalDate, Boolean, Boolean>>()
+        override val source = Source.SIGA
+        override var isLoggedIn = false
+        override suspend fun login(credentials: Credentials): ConnectorResult<LoginInfo> {
+            isLoggedIn = true
+            return ConnectorResult.success(LoginInfo(kid.accountKey, "SIGA"))
+        }
+        override suspend fun students() = ConnectorResult.success(listOf(kid))
+        override suspend fun logout() { isLoggedIn = false }
+        override suspend fun meals(student: PlatformStudent, month: YearMonth) = ConnectorResult.success(emptyList<Meal>())
+        override suspend fun setMeal(student: PlatformStudent, date: LocalDate, booked: Boolean, plateId: String?, acceptFine: Boolean): ConnectorResult<Meal> {
+            calls += Triple(date, booked, acceptFine)
+            return ConnectorResult.success(Meal(Source.SIGA, date, if (booked) MealStatus.BOOKED else MealStatus.NOT_BOOKED))
+        }
+    }
+
+    @Test fun setMealGoesToTheSingleBookingAccountOnly() = runTest {
+        val repo = DefaultSchoolRepository(InMemoryStudentStore(), newId = { "s1" })
+        val siga = FakeBookingSiga(sigaKid)
+        repo.addAccount(siga, creds)
+        val st = assertNotNull(repo.createStudent(sigaKid.key))
+        assertTrue(Capability.MEAL_BOOKING in repo.capabilities(st.id))
+        val d = LocalDate.of(2026, 12, 7)
+        val r = repo.setMeal(st.id, d, booked = false)
+        assertEquals(MealStatus.NOT_BOOKED, (r as ConnectorResult.Success).value.status)
+        assertEquals(listOf(Triple(d, false, false)), siga.calls)
+    }
+
+    @Test fun setMealWithoutBookingCapabilityIsNotAvailable() = runTest {
+        val repo = DefaultSchoolRepository(InMemoryStudentStore(), newId = { "s1" })
+        repo.addAccount(FakeSiga(sigaKid), creds)
+        val st = assertNotNull(repo.createStudent(sigaKid.key))
+        val r = repo.setMeal(st.id, LocalDate.of(2026, 12, 7), booked = true)
+        assertIs<ConnectorError.NotAvailableAtSchool>((r as ConnectorResult.Failure).error)
+    }
 
     @Test fun addAccountCreatesPendingThenAutoLinksAcrossPlatforms() = runTest {
         val store = InMemoryStudentStore()
