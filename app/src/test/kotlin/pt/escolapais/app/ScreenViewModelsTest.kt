@@ -14,7 +14,6 @@ import pt.escolapais.app.ui.inbox.InboxFilter
 import pt.escolapais.app.ui.inbox.InboxViewModel
 import pt.escolapais.app.ui.meals.MealsViewModel
 import pt.escolapais.app.ui.school.SchoolTab
-import pt.escolapais.app.ui.school.defaultWeekStart
 import pt.escolapais.app.ui.school.SchoolViewModel
 import pt.escolapais.app.ui.shell.SelectionViewModel
 import pt.escolapais.core.model.AgendaEventKind
@@ -159,43 +158,55 @@ class ScreenViewModelsTest {
         assertTrue(s.absenceHistory is Section.Content)
     }
 
+    private fun lesson(date: LocalDate, hour: Int, subject: String? = "Matemática") = pt.escolapais.core.model.AgendaEvent(
+        source = pt.escolapais.core.model.Source.INOVAR, kind = pt.escolapais.core.model.AgendaEventKind.LESSON,
+        start = date.atTime(hour, 0).atZone(pt.escolapais.core.model.SCHOOL_ZONE).toInstant(),
+        end = date.atTime(hour, 45).atZone(pt.escolapais.core.model.SCHOOL_ZONE).toInstant(), subject = subject,
+    )
+
     @Test
-    fun `mudar de semana recarrega o horario e a semana atual e a corrente`() {
-        val repo = fakeRepo()
-        val vm = SchoolViewModel(repo, TEST_CLOCK)
-        vm.load("demo-ana")
-        assertTrue(vm.state.value.isCurrentWeek)
-        vm.changeWeek(1)
-        assertFalse(vm.state.value.isCurrentWeek)
-        assertEquals(LocalDate.of(2026, 12, 14), vm.state.value.weekStart)
-        assertTrue(vm.state.value.agenda is Section.Content)
+    fun `agenda agrupa por dias com aulas e ignora dias vazios`() {
+        val mon = LocalDate.of(2026, 12, 7)
+        val events = listOf(lesson(mon, 9), lesson(mon, 8), lesson(mon.plusDays(2), 8), lesson(mon.plusDays(3), 8, subject = null))
+        val days = pt.escolapais.app.ui.school.agendaDays(events)
+        assertEquals(listOf(mon, mon.plusDays(2)), days.map { it.date })
+        assertEquals(2, days[0].lines.size)
+        val items = pt.escolapais.app.ui.school.agendaItems(days)
+        assertEquals(1, items.count { it is pt.escolapais.app.ui.school.AgendaItem.WeekLabel })
+        assertEquals(2, items.count { it is pt.escolapais.app.ui.school.AgendaItem.Header })
     }
 
     @Test
-    fun `semana por omissao ao fim de semana e a seguinte`() {
-        assertEquals(LocalDate.of(2026, 11, 30), defaultWeekStart(LocalDate.of(2026, 12, 4))) // sexta: a corrente
-        assertEquals(LocalDate.of(2026, 12, 7), defaultWeekStart(LocalDate.of(2026, 12, 5))) // sábado: a seguinte
-        assertEquals(LocalDate.of(2026, 12, 7), defaultWeekStart(LocalDate.of(2026, 12, 6))) // domingo: a seguinte
-        assertEquals(LocalDate.of(2026, 12, 7), defaultWeekStart(LocalDate.of(2026, 12, 7)))
-        val sat = java.time.Clock.fixed(java.time.Instant.parse("2026-12-05T10:00:00Z"), pt.escolapais.core.model.SCHOOL_ZONE)
-        val vm = SchoolViewModel(fakeRepo(), sat)
-        assertEquals(LocalDate.of(2026, 12, 7), vm.state.value.weekStart)
-        assertEquals(LocalDate.of(2026, 12, 7), vm.state.value.selectedDay)
+    fun `dia inicial da agenda`() {
+        val mon = LocalDate.of(2026, 12, 7)
+        val days = listOf(mon.minusDays(7), mon, mon.plusDays(1), mon.plusDays(3)).map { pt.escolapais.app.ui.school.AgendaDay(it, emptyList()) }
+        fun at(d: LocalDate) = pt.escolapais.app.ui.school.initialAgendaDay(days, d)
+        assertEquals(mon.plusDays(1), at(mon.plusDays(1))) // dia útil com aulas
+        assertEquals(mon, at(LocalDate.of(2026, 12, 5))) // sábado: segunda
+        assertEquals(mon.plusDays(3), at(mon.plusDays(2))) // feriado: próximo dia com aulas
+        assertEquals(mon.plusDays(3), at(mon.plusDays(30))) // sem futuro: o último
+        assertEquals(null, pt.escolapais.app.ui.school.initialAgendaDay(emptyList(), mon))
     }
 
     @Test
-    fun `navegar pelo ano nao recarrega e o mes abre o dia na semana`() {
+    fun `hoje e amanha sao relacoes puras`() {
+        val t = LocalDate.of(2026, 12, 9)
+        assertEquals(pt.escolapais.app.ui.school.DayRelation.TODAY, pt.escolapais.app.ui.school.dayRelation(t, t))
+        assertEquals(pt.escolapais.app.ui.school.DayRelation.TOMORROW, pt.escolapais.app.ui.school.dayRelation(t.plusDays(1), t))
+        assertEquals(pt.escolapais.app.ui.school.DayRelation.OTHER, pt.escolapais.app.ui.school.dayRelation(t.minusDays(1), t))
+    }
+
+    @Test
+    fun `mes abre o dia na agenda`() {
         val vm = SchoolViewModel(fakeRepo(), TEST_CLOCK)
         vm.load("demo-ana")
-        vm.changeWeek(-3)
-        assertTrue(vm.state.value.agenda is Section.Content)
+        assertEquals(pt.escolapais.app.ui.school.ScheduleView.AGENDA, vm.state.value.scheduleView)
         vm.setScheduleView(pt.escolapais.app.ui.school.ScheduleView.MONTH)
         vm.changeMonth(-1)
-        assertEquals(java.time.YearMonth.of(2026, 10), vm.state.value.month)
+        assertEquals(java.time.YearMonth.of(2026, 11), vm.state.value.month)
         vm.openDay(LocalDate.of(2026, 10, 7))
-        assertEquals(pt.escolapais.app.ui.school.ScheduleView.WEEK, vm.state.value.scheduleView)
-        assertEquals(LocalDate.of(2026, 10, 5), vm.state.value.weekStart)
-        assertEquals(LocalDate.of(2026, 10, 7), vm.state.value.selectedDay)
+        assertEquals(pt.escolapais.app.ui.school.ScheduleView.AGENDA, vm.state.value.scheduleView)
+        assertEquals(LocalDate.of(2026, 10, 7), vm.state.value.focusDay)
     }
 
     @Test

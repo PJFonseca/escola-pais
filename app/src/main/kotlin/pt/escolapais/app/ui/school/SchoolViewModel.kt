@@ -31,8 +31,8 @@ import java.time.temporal.TemporalAdjusters
 
 enum class SchoolTab { SCHEDULE, ABSENCES, EVALUATIONS, BEHAVIOR, DATES }
 
-/** Horário em semana (com o dia escolhido) ou em mês (com marcas nos dias de testes). */
-enum class ScheduleView { WEEK, MONTH }
+/** Horário em agenda contínua por dias ou em mês (com marcas nos dias de testes). */
+enum class ScheduleView { AGENDA, MONTH }
 
 data class SchoolUiState(
     val studentId: String? = null,
@@ -42,10 +42,10 @@ data class SchoolUiState(
     val gap: PlatformGap = PlatformGap.NONE,
     val tab: SchoolTab = SchoolTab.SCHEDULE,
     val today: LocalDate,
-    val weekStart: LocalDate,
-    val selectedDay: LocalDate,
-    val scheduleView: ScheduleView = ScheduleView.WEEK,
-    val month: YearMonth = YearMonth.from(weekStart),
+    val scheduleView: ScheduleView = ScheduleView.AGENDA,
+    val month: YearMonth = YearMonth.from(today),
+    /** Dia pedido (toque no mês) para onde a agenda deve rolar; null = abrir no dia inicial. */
+    val focusDay: LocalDate? = null,
     /** Todo o horário disponível (ano letivo; só a semana corrente se a plataforma não der mais). */
     val agenda: Section<AgendaEvent> = Section.Loading,
     val absenceSummary: Section<AbsenceSummary> = Section.Loading,
@@ -56,9 +56,6 @@ data class SchoolUiState(
     val isRefreshing: Boolean = false,
     val loadedAt: Instant? = null,
 ) {
-    val isCurrentWeek: Boolean get() = weekStart == currentWeekStart(today)
-    val weekDays: List<LocalDate> get() = (0..6).map { weekStart.plusDays(it.toLong()) }
-
     /** O horário obtido cobre menos de duas semanas: a plataforma só deu a semana corrente. */
     val onlyCurrentWeek: Boolean
         get() {
@@ -69,10 +66,6 @@ data class SchoolUiState(
 
 internal fun currentWeekStart(date: LocalDate): LocalDate = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
-/** Semana mostrada ao abrir: a corrente, mas ao sábado e domingo já a próxima (a semana útil que interessa). */
-internal fun defaultWeekStart(today: LocalDate): LocalDate =
-    if (today.dayOfWeek >= DayOfWeek.SATURDAY) today.with(TemporalAdjusters.next(DayOfWeek.MONDAY)) else currentWeekStart(today)
-
 class SchoolViewModel(
     private val repository: SchoolRepository,
     private val clock: Clock,
@@ -81,9 +74,7 @@ class SchoolViewModel(
     val state: StateFlow<SchoolUiState> = _state.asStateFlow()
 
     private fun initial(): SchoolUiState {
-        val today = LocalDate.now(clock)
-        val monday = defaultWeekStart(today)
-        return SchoolUiState(today = today, weekStart = monday, selectedDay = if (today.dayOfWeek >= DayOfWeek.SATURDAY) monday else today)
+        return SchoolUiState(today = LocalDate.now(clock))
     }
 
     fun load(studentId: String) {
@@ -106,26 +97,12 @@ class SchoolViewModel(
         loadTab(tab, force = false)
     }
 
-    fun selectDay(day: LocalDate) = _state.update { it.copy(selectedDay = day) }
-
-    /** Navega sem rede: o horário do ano já está carregado (ou só há a semana corrente). */
-    fun changeWeek(delta: Int) {
-        _state.update {
-            val start = it.weekStart.plusWeeks(delta.toLong())
-            it.copy(weekStart = start, selectedDay = if (start == currentWeekStart(it.today)) it.today.coerceDay(start) else start, month = YearMonth.from(start))
-        }
-    }
-
-    fun setScheduleView(view: ScheduleView) = _state.update { it.copy(scheduleView = view, month = YearMonth.from(it.selectedDay)) }
+    fun setScheduleView(view: ScheduleView) = _state.update { it.copy(scheduleView = view, focusDay = null, month = YearMonth.from(it.today)) }
 
     fun changeMonth(delta: Int) = _state.update { it.copy(month = it.month.plusMonths(delta.toLong())) }
 
-    /** Toque num dia do mês: abre o detalhe desse dia na vista de semana. */
-    fun openDay(day: LocalDate) = _state.update {
-        it.copy(scheduleView = ScheduleView.WEEK, selectedDay = day, weekStart = currentWeekStart(day), month = YearMonth.from(day))
-    }
-
-    private fun LocalDate.coerceDay(start: LocalDate) = if (this < start || this > start.plusDays(6)) start else this
+    /** Toque num dia do mês: abre a agenda nesse dia (ou no primeiro dia com aulas a seguir). */
+    fun openDay(day: LocalDate) = _state.update { it.copy(scheduleView = ScheduleView.AGENDA, focusDay = day, month = YearMonth.from(day)) }
 
     private fun loadTab(tab: SchoolTab, force: Boolean) {
         val s = _state.value

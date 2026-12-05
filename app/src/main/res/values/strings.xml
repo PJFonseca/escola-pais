@@ -232,16 +232,16 @@
     <string name="tab_behavior">Comportamento</string>
     <string name="tab_dates">Datas</string>
     <string name="week_of">Semana de %1$d a %2$s</string>
-    <string name="schedule_view_week">Semana</string>
+    <string name="schedule_view_agenda">Agenda</string>
+    <string name="agenda_day_today">Hoje · %1$s</string>
+    <string name="agenda_day_tomorrow">Amanhã · %1$s</string>
+    <string name="agenda_today_chip">Hoje</string>
+    <string name="agenda_only_week">A escola só disponibiliza esta semana.</string>
     <string name="schedule_view_month">Mês</string>
     <string name="month_previous">Mês anterior</string>
     <string name="month_next">Mês seguinte</string>
     <string name="month_legend">T = dia com teste. Toque num dia para ver o horário.</string>
     <string name="test_add_to_calendar">Adicionar ao calendário</string>
-    <string name="week_previous">Semana anterior</string>
-    <string name="week_next">Semana seguinte</string>
-    <string name="week_only_current_title">Só a semana atual está disponível</string>
-    <string name="week_only_current_text">O portal da escola só mostra o horário desta semana.</string>
     <string name="absence_detail_justified">Esta falta já está justificada.</string>
     <string name="absence_detail_to_justify">Esta falta ainda está por justificar. Para a justificar, use o portal da escola.</string>
     <string name="absence_detail_unjustifiable">Esta falta não pode ser justificada.</string>

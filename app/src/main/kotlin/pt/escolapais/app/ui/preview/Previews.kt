@@ -108,15 +108,13 @@ private fun MealsPreview() = Themed {
 private fun SchoolPreview() = Themed {
     val today = LocalDate.now(clock)
     val id = ana.id
-    val monday = today.minusDays(today.dayOfWeek.value - 1L)
     val state = runBlocking {
         SchoolUiState(
-            studentId = id, tab = SchoolTab.SCHEDULE, today = today, weekStart = monday,
-            selectedDay = if (today.dayOfWeek.value <= 5) today else monday,
+            studentId = id, tab = SchoolTab.SCHEDULE, today = today,
             agenda = repo.agendaWeek(id, null).toSection(),
         )
     }
-    SchoolContent(state, {}, {}, {}, {}, {})
+    SchoolContent(state, {}, {}, {})
 }
 
 @Preview(name = "Finanças", showBackground = true, heightDp = 900)

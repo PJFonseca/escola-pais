@@ -1,7 +1,23 @@
 package pt.escolapais.app.ui.school
 
 import pt.escolapais.app.ui.common.GapEmptyState
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.outlined.EventAvailable
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
+import kotlinx.coroutines.launch
+import pt.escolapais.app.ui.common.formatTime
+import pt.escolapais.app.ui.common.localTime
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -84,7 +100,7 @@ fun SchoolScreen(
     LaunchedEffect(studentId) { vm.load(studentId) }
     LaunchedEffect(refreshTick) { if (refreshTick > 0) vm.refresh() }
     SchoolContent(
-        state, vm::selectTab, vm::refresh, vm::changeWeek, vm::selectDay, onAddAccount, onLink, modifier,
+        state, vm::selectTab, vm::refresh, onAddAccount, onLink, modifier,
         onView = vm::setScheduleView, onMonth = vm::changeMonth, onOpenDay = vm::openDay,
     )
 }
@@ -106,8 +122,6 @@ fun SchoolContent(
     state: SchoolUiState,
     onTab: (SchoolTab) -> Unit,
     onRefresh: () -> Unit,
-    onWeek: (Int) -> Unit,
-    onDay: (java.time.LocalDate) -> Unit,
     onAddAccount: () -> Unit,
     onLink: (Source) -> Unit = {},
     modifier: Modifier = Modifier,
@@ -138,8 +152,28 @@ fun SchoolContent(
                 )
             }
         }
+        val listState = rememberLazyListState()
+        val agendaLayout = remember(state.agenda) { agendaItems(agendaDays((state.agenda as? Section.Content)?.items.orEmpty())) }
+        val showAgenda = state.tab == SchoolTab.SCHEDULE && state.scheduleView == ScheduleView.AGENDA
+        val todayIndex = remember(agendaLayout, state.today) { agendaIndexOf(agendaLayout, initialAgendaDay(agendaDaysOf(agendaLayout), state.today)) }
+        // Rola para o dia inicial (ou o pedido no mês) quando a agenda aparece ou o pedido muda.
+        LaunchedEffect(showAgenda, agendaLayout.isNotEmpty(), state.focusDay, state.studentId) {
+            if (showAgenda && agendaLayout.isNotEmpty()) {
+                val target = state.focusDay?.let { f -> agendaDayAtOrAfter(agendaDaysOf(agendaLayout), f) }
+                    ?: initialAgendaDay(agendaDaysOf(agendaLayout), state.today)
+                agendaIndexOf(agendaLayout, target)?.let { listState.scrollToItem(AGENDA_OFFSET + it) }
+            }
+        }
+        val awayFromToday by remember(todayIndex) {
+            derivedStateOf {
+                val t = todayIndex?.plus(AGENDA_OFFSET)
+                val info = listState.layoutInfo
+                val last = info.visibleItemsInfo.lastOrNull()?.index ?: 0
+                t != null && (listState.firstVisibleItemIndex > t || last < t)
+            }
+        }
         PullToRefreshBox(isRefreshing = state.isRefreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item("stale") {
                     StaleBanner(
                         listOf(state.agenda, state.absenceSummary, state.evaluations, state.behavior, state.dates),
@@ -147,12 +181,21 @@ fun SchoolContent(
                     )
                 }
                 when (state.tab) {
-                    SchoolTab.SCHEDULE -> scheduleTab(state, onRefresh, onWeek, onDay, onView, onMonth, onOpenDay)
+                    SchoolTab.SCHEDULE -> scheduleTab(state, agendaLayout, onRefresh, onView, onMonth, onOpenDay)
                     SchoolTab.ABSENCES -> absencesTab(state, onRefresh)
                     SchoolTab.EVALUATIONS -> evaluationsTab(state, onRefresh)
                     SchoolTab.BEHAVIOR -> behaviorTab(state, onRefresh)
                     SchoolTab.DATES -> datesTab(state, onRefresh)
                 }
+            }
+            if (showAgenda && awayFromToday) {
+                val scope = rememberCoroutineScope()
+                AssistChip(
+                    onClick = { todayIndex?.let { scope.launch { listState.animateScrollToItem(AGENDA_OFFSET + it) } } },
+                    label = { Text(stringResource(R.string.agenda_today_chip)) },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).heightIn(min = 48.dp),
+                    colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                )
             }
         }
     }
@@ -160,9 +203,20 @@ fun SchoolContent(
 
 // ---------- Horário ----------
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+/** Itens antes da agenda na LazyColumn: banner de dados desatualizados e seletor de vista. */
+private const val AGENDA_OFFSET = 2
+
+private fun agendaDaysOf(items: List<AgendaItem>): List<AgendaDay> =
+    items.filterIsInstance<AgendaItem.Header>().map { AgendaDay(it.date, emptyList()) }
+
+private fun agendaIndexOf(items: List<AgendaItem>, day: java.time.LocalDate?): Int? =
+    day?.let { d -> items.indexOfFirst { it is AgendaItem.Header && it.date == d }.takeIf { it >= 0 } }
+        // mostra a etiqueta da semana, se for o primeiro dia dela
+        ?.let { i -> if (i > 0 && items[i - 1] is AgendaItem.WeekLabel) i - 1 else i }
+
+@OptIn(ExperimentalFoundationApi::class)
 private fun LazyListScope.scheduleTab(
-    state: SchoolUiState, onRefresh: () -> Unit, onWeek: (Int) -> Unit, onDay: (java.time.LocalDate) -> Unit,
+    state: SchoolUiState, layout: List<AgendaItem>, onRefresh: () -> Unit,
     onView: (ScheduleView) -> Unit, onMonth: (Int) -> Unit, onOpenDay: (java.time.LocalDate) -> Unit,
 ) {
     item("view") {
@@ -170,7 +224,7 @@ private fun LazyListScope.scheduleTab(
             ScheduleView.entries.forEach { v ->
                 FilterChip(
                     selected = state.scheduleView == v, onClick = { onView(v) },
-                    label = { Text(stringResource(if (v == ScheduleView.WEEK) R.string.schedule_view_week else R.string.schedule_view_month)) },
+                    label = { Text(stringResource(if (v == ScheduleView.AGENDA) R.string.schedule_view_agenda else R.string.schedule_view_month)) },
                     modifier = Modifier.heightIn(min = 48.dp),
                 )
             }
@@ -185,80 +239,106 @@ private fun LazyListScope.scheduleTab(
         }
         return
     }
-    item("week") { WeekHeader(state, onWeek) }
-    item("body") {
-        var detail by remember { mutableStateOf<ScheduleLine?>(null) }
-        if (!state.isCurrentWeek && state.agenda is Section.Unavailable) {
-            EmptyState(
-                Icons.Outlined.Info, stringResource(R.string.week_only_current_title), tone = Tone.Info,
-                text = stringResource(R.string.week_only_current_text),
-            )
-        } else {
+    if (state.agenda !is Section.Content || layout.isEmpty()) {
+        item("body") {
             SectionBody(
                 state.agenda, "schedule", onRefresh, unavailableSource = Source.INOVAR,
                 empty = { Text(stringResource(R.string.school_no_classes_week), style = MaterialTheme.typography.bodyLarge) },
-            ) { events ->
-                val days = state.weekDays.filter { it.dayOfWeek.value <= 5 || events.any { e -> e.date == it } }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    days.forEach { d ->
-                        val selected = d == state.selectedDay
-                        val desc = d.formatLong()
-                        FilterChip(
-                            selected = selected, onClick = { onDay(d) },
-                            label = { Text("${d.weekdayShort()} ${d.dayOfMonth}") },
-                            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = desc },
-                        )
-                    }
-                }
-                val lines = scheduleOf(events, state.selectedDay)
-                TodayCard(state.selectedDay.formatLong(), sources = listOf(Source.INOVAR)) {
-                    if (lines.isEmpty()) {
-                        Text(stringResource(R.string.school_no_classes), style = MaterialTheme.typography.bodyLarge)
-                    } else {
-                        lines.forEach { l ->
-                            Column(
-                                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { detail = l }.padding(vertical = 4.dp),
-                            ) {
-                                Text(timeRange(l.start, l.end), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(l.subject ?: stringResource(R.string.school_event), style = MaterialTheme.typography.bodyLarge)
-                                    if (l.hasTest) TestBadge()
-                                    l.absence?.let { AbsenceBadge(it.justified) }
-                                }
-                                l.teacher?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                            }
-                        }
-                    }
-                }
-                if (state.onlyCurrentWeek && !state.isCurrentWeek) {
-                    Text(stringResource(R.string.week_only_current_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Text(stringResource(R.string.school_legend), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            ) { _ -> Text(stringResource(R.string.school_no_classes_week), style = MaterialTheme.typography.bodyLarge) }
         }
-        detail?.let { l ->
-            val context = androidx.compose.ui.platform.LocalContext.current
-            val events = (state.agenda as? Section.Content)?.items.orEmpty()
-            ModalBottomSheet(onDismissRequest = { detail = null }) {
-                LessonDetail(
-                    l, Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp),
-                    onAddTest = l.test?.let { t ->
-                        { context.startAddTest(testSpec(state.studentId.orEmpty(), state.studentName.orEmpty(), t, events)) }
-                    },
+        return
+    }
+    layout.forEach { item ->
+        when (item) {
+            is AgendaItem.WeekLabel -> item(key = "w${item.monday}") {
+                Text(
+                    stringResource(R.string.week_of, item.monday.dayOfMonth, item.monday.plusDays(4).formatShort()),
+                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
                 )
             }
+            is AgendaItem.Header -> stickyHeader(key = "d${item.date}") { DayHeader(item.date, state.today) }
+            is AgendaItem.Lesson -> item(key = "l${item.date}-${item.index}") { LessonRow(item.line, item.date, state) }
+        }
+    }
+    item("end") {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (state.onlyCurrentWeek) {
+                Text(stringResource(R.string.agenda_only_week), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(stringResource(R.string.school_legend), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 @Composable
-private fun WeekHeader(state: SchoolUiState, onWeek: (Int) -> Unit) {
-    val end = state.weekStart.plusDays(4)
-    val label = stringResource(R.string.week_of, state.weekStart.dayOfMonth, end.formatShort())
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        IconButton(onClick = { onWeek(-1) }) { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.week_previous)) }
-        Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-        IconButton(onClick = { onWeek(1) }) { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.week_next)) }
+private fun DayHeader(date: java.time.LocalDate, today: java.time.LocalDate) {
+    val long = date.formatLong().replaceFirstChar { it.lowercase() }
+    val text = when (dayRelation(date, today)) {
+        DayRelation.TODAY -> stringResource(R.string.agenda_day_today, long)
+        DayRelation.TOMORROW -> stringResource(R.string.agenda_day_tomorrow, long)
+        DayRelation.OTHER -> long
+    }
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text, style = MaterialTheme.typography.titleSmall,
+            color = if (date == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(vertical = 8.dp).semantics { heading() },
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun LessonRow(l: ScheduleLine, date: java.time.LocalDate, state: SchoolUiState) {
+    var detail by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val events = (state.agenda as? Section.Content)?.items.orEmpty()
+    val addTest = l.test?.let { t -> { context.startAddTest(testSpec(state.studentId.orEmpty(), state.studentName.orEmpty(), t, events)) } }
+    val subject = l.subject ?: stringResource(R.string.school_event)
+    val desc = buildString {
+        append(timeRange(l.start, l.end)).append(". ").append(subject)
+        l.teacher?.let { append(". ").append(it) }
+        if (l.hasTest) append(". ").append(stringResource(R.string.badge_test))
+        l.absence?.let { append(". ").append(stringResource(if (it.justified == true) R.string.badge_absence_justified else R.string.badge_absence_unjustified)) }
+    }
+    val addLabel = stringResource(R.string.test_add_to_calendar)
+    Surface(
+        color = if (l.hasTest) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
+            contentDescription = desc
+            if (addTest != null) customActions = listOf(CustomAccessibilityAction(addLabel) { addTest(); true })
+        },
+    ) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .combinedClickable(role = Role.Button, onClick = { detail = true }, onLongClick = addTest)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                l.start.localTime().formatTime() + "\n" + l.end.localTime().formatTime(),
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.width(44.dp),
+            )
+            Column(Modifier.weight(1f)) {
+                Text(subject, style = MaterialTheme.typography.bodyLarge)
+                l.teacher?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+            if (l.hasTest) TestBadge()
+            l.absence?.let { AbsenceBadge(it.justified) }
+            if (addTest != null) {
+                IconButton(onClick = addTest, Modifier.clearAndSetSemantics { }) {
+                    Icon(Icons.Outlined.EventAvailable, null)
+                }
+            }
+        }
+    }
+    if (detail) {
+        ModalBottomSheet(onDismissRequest = { detail = false }) {
+            LessonDetail(l, Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp), onAddTest = addTest)
+        }
     }
 }
 
