@@ -165,3 +165,18 @@ próprias do SIGE. API do SIGE por mapear.
 - Confirmado num browser real (2026-12-05): o botão "sige" do Consulta → o portal devolve 500 neste agrupamento.
   O Consulta web não tem nenhuma página de acessos (rotas verificadas).
 - Por confirmar: que credenciais aceita `LoginEncarregadoEducacao` e o formato das respostas.
+
+### 8.2 Entradas/saídas e saldo via SIGE — fluxo exato da app (análise estática + teste real 2026-12-05)
+Servidor SIGE do agrupamento: `https://<agrupamento>.unicard.pt/PortalUnicard/`.
+Cabeçalho fixo da app em todos os pedidos SIGE: `Token: <chave embutida>` (constante `GlobalSetting.TOKEN_SIGE`).
+- **Login:** `POST magic/Autenticacao/LoginEncarregadoEducacao` com corpo `{"NumeroCartao","Pin"}` (modelo `PlayLoadLogin`).
+  Resposta `{Ok, Message, Value, NeedsUserConfirmation}`; em `Value` vêm `Token` (JWT), `RefreshToken`, `Processo`, `Nome`,
+  `Escola{uID,...}`, `Turma`, `ID` (=IDAlunoSige), `TipoRefeicoes`, `ValidadeCartao`.
+- **Entradas/saídas:** `GET magic/Acessos/ByUtilizadorID?utilizadorID={IDAlunoSige}&linesPerPage={n}&page={p}` com `Authorization: Bearer <Token do login>`.
+- **Saldo/contas:** `GET magic/Utilizador/GetContasByUtilizadorID?utilizadorID={IDAlunoSige}`; movimentos em `magic/Carregamento/*`.
+- **Refresh:** `GET magic/Autenticacao/RefreshJwt?refreshToken=`.
+
+⚠️ **Teste real:** `LoginEncarregadoEducacao` com o email+password do Inovar devolve `Ok=false, "Número de cartão ou pin errado"`.
+Ou seja, o SIGE **não** aceita as credenciais do Inovar: exige o **nº do cartão** (refeições) e um **PIN do SIGE**, distintos do login do Inovar.
+O `schoolappapi.inovarmais.com` (OAuth `api/schoolapp/token`) está atrás de Cloudflare e recusa clientes sem os cabeçalhos exatos da app (403).
+Conclusão: para entradas/saídas + saldo é preciso o par (nº cartão, PIN SIGE) do educando. A app guarda-o em SecureStorage após o 1.º registo.
