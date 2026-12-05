@@ -61,6 +61,11 @@ data class Student(
     val id: String,
     val displayName: String,
     val links: List<PlatformStudent>,
+    /**
+     * Pares de ligações (chaves [PlatformStudent.key] ordenadas, ver [pairKey]) que o encarregado separou à mão:
+     * a app nunca os volta a juntar automaticamente.
+     */
+    val apart: Set<String> = emptySet(),
 ) {
     /** Fotografia a mostrar: a do Inovar, senão a do SIGA (base64). */
     val photoBase64: String?
@@ -77,3 +82,6 @@ data class Student(
 
     fun withoutLink(key: String): Student = copy(links = links.filterNot { it.key == key })
 }
+
+/** Chave estável de um par de ligações (independente da ordem). */
+fun pairKey(a: String, b: String): String = if (a <= b) "$a~$b" else "$b~$a"

@@ -1,5 +1,6 @@
 package pt.escolapais.app.ui.shell
 
+import pt.escolapais.core.model.Source
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -84,6 +85,7 @@ fun MainShell(
     onOpenSettings: () -> Unit,
     onAddAccount: () -> Unit,
     onLinkPending: () -> Unit,
+    onLinkProfile: (String, Source) -> Unit,
     onOpenMessage: (String) -> Unit,
 ) {
     val deps = LocalAppDependencies.current
@@ -186,14 +188,15 @@ fun MainShell(
                                         onOpenMeals = { go(MainTab.MEALS) }, onOpenSchool = { go(MainTab.SCHOOL) },
                                         onOpenFinance = { go(MainTab.FINANCE) }, onOpenMessages = { go(MainTab.MESSAGES) },
                                         onSelectStudent = selectionVm::select, onAddAccount = onAddAccount,
+                                        accounts = deps.repository.accounts(), onLinkProfile = onLinkProfile,
                                     ),
                                 )
                             }
                             composable(MainTab.MEALS.route) {
-                                MealsScreen(student.id, student.displayName, refreshTick, onAddAccount)
+                                MealsScreen(student.id, student.displayName, refreshTick, onAddAccount, { onLinkProfile(student.id, it) })
                             }
-                            composable(MainTab.SCHOOL.route) { SchoolScreen(student.id, refreshTick, onAddAccount) }
-                            composable(MainTab.FINANCE.route) { FinanceScreen(student.id, refreshTick, onAddAccount) }
+                            composable(MainTab.SCHOOL.route) { SchoolScreen(student.id, refreshTick, onAddAccount, { onLinkProfile(student.id, it) }) }
+                            composable(MainTab.FINANCE.route) { FinanceScreen(student.id, refreshTick, onAddAccount, { onLinkProfile(student.id, it) }) }
                             composable(MainTab.MESSAGES.route) {
                                 InboxScreen(selection.targets(true), selection, refreshTick, onOpenMessage)
                             }

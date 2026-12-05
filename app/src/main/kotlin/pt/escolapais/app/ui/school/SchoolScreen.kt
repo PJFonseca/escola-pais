@@ -1,5 +1,6 @@
 package pt.escolapais.app.ui.school
 
+import pt.escolapais.app.ui.common.GapEmptyState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -73,13 +74,14 @@ fun SchoolScreen(
     studentId: String,
     refreshTick: Int,
     onAddAccount: () -> Unit,
+    onLink: (Source) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val vm = appViewModel { SchoolViewModel(it.repository, it.clock) }
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(studentId) { vm.load(studentId) }
     LaunchedEffect(refreshTick) { if (refreshTick > 0) vm.refresh() }
-    SchoolContent(state, vm::selectTab, vm::refresh, vm::changeWeek, vm::selectDay, onAddAccount, modifier)
+    SchoolContent(state, vm::selectTab, vm::refresh, vm::changeWeek, vm::selectDay, onAddAccount, onLink, modifier)
 }
 
 @Composable
@@ -102,13 +104,12 @@ fun SchoolContent(
     onWeek: (Int) -> Unit,
     onDay: (java.time.LocalDate) -> Unit,
     onAddAccount: () -> Unit,
+    onLink: (Source) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     if (!state.hasSchoolAccount) {
-        EmptyState(
-            Icons.Outlined.School, stringResource(R.string.invite_inovar_title), modifier.padding(16.dp),
-            text = stringResource(R.string.invite_inovar_text),
-            actionLabel = stringResource(R.string.action_add_account), onAction = onAddAccount,
+        GapEmptyState(
+            state.gap, Source.INOVAR, Icons.Outlined.School, R.string.invite_inovar_title, R.string.invite_inovar_text, onAddAccount, onLink, modifier.padding(16.dp),
         )
         return
     }

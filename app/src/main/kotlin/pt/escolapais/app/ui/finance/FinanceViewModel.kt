@@ -19,6 +19,9 @@ import pt.escolapais.core.model.InvoiceStatus
 import pt.escolapais.core.model.Money
 import pt.escolapais.app.data.invalidateCache
 import pt.escolapais.core.repository.SchoolRepository
+import pt.escolapais.app.ui.common.PlatformGap
+import pt.escolapais.app.ui.common.platformGap
+import pt.escolapais.core.model.Source
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -26,6 +29,7 @@ import java.time.LocalDate
 data class FinanceUiState(
     val studentId: String? = null,
     val hasFinance: Boolean = true,
+    val gap: PlatformGap = PlatformGap.NONE,
     val today: LocalDate,
     val balance: Section<Balance> = Section.Loading,
     val invoices: Section<Invoice> = Section.Loading,
@@ -69,6 +73,7 @@ class FinanceViewModel(
         _state.update {
             it.copy(
                 hasFinance = Capability.FINANCE in repository.capabilities(id),
+                gap = platformGap(Source.SIGA, Capability.FINANCE in repository.capabilities(id), repository.accounts(), repository.students.value.firstOrNull { s -> s.id == id }),
                 today = LocalDate.now(clock), isRefreshing = true,
             )
         }

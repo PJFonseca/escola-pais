@@ -1,5 +1,6 @@
 package pt.escolapais.app.ui.meals
 
+import pt.escolapais.app.ui.common.GapEmptyState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -85,13 +86,14 @@ fun MealsScreen(
     studentName: String,
     refreshTick: Int,
     onAddAccount: () -> Unit,
+    onLink: (Source) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val vm = appViewModel { MealsViewModel(it.repository, it.clock) }
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(studentId) { vm.load(studentId) }
     LaunchedEffect(refreshTick) { if (refreshTick > 0) vm.refresh() }
-    MealsContent(state, studentName, vm::refresh, vm::changeMonth, vm::selectDay, onAddAccount, modifier)
+    MealsContent(state, studentName, vm::refresh, vm::changeMonth, vm::selectDay, onAddAccount, onLink, modifier = modifier)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -103,13 +105,12 @@ fun MealsContent(
     onMonth: (Int) -> Unit,
     onSelectDay: (LocalDate?) -> Unit,
     onAddAccount: () -> Unit,
+    onLink: (Source) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     if (!state.hasMeals) {
-        EmptyState(
-            Icons.Outlined.Restaurant, stringResource(R.string.invite_siga_title), modifier.padding(16.dp),
-            text = stringResource(R.string.invite_siga_text),
-            actionLabel = stringResource(R.string.action_add_account), onAction = onAddAccount,
+        GapEmptyState(
+            state.gap, Source.SIGA, Icons.Outlined.Restaurant, R.string.invite_siga_title, R.string.invite_siga_text, onAddAccount, onLink, modifier.padding(16.dp),
         )
         return
     }

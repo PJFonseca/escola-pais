@@ -86,7 +86,10 @@ class SigaConnector(
         val children: List<Child>,
     )
 
-    private class Child(val id: String, val encryptedId: String, val name: String, val school: String? = null, val photo: String? = null)
+    private class Child(
+        val id: String, val encryptedId: String, val name: String, val school: String? = null, val photo: String? = null,
+        val grade: String? = null, val className: String? = null,
+    )
 
     @Volatile private var session: Session? = null
     @Volatile private var credentials: Credentials? = null
@@ -178,6 +181,8 @@ class SigaConnector(
                 d?.name ?: "Educando ${i + 1}",
                 school = d?.school,
                 photo = d?.photoRef?.let { loadPhoto(node, token, it) },
+                grade = d?.grade,
+                className = d?.className,
             )
         }
         val nodeLabel = redirect.host.substringBefore('.')
@@ -197,11 +202,13 @@ class SigaConnector(
         return s
     }
 
-    private class ChildData(val name: String?, val school: String?, val photoRef: String?)
+    private class ChildData(
+        val name: String?, val school: String?, val photoRef: String?, val grade: String?, val className: String?,
+    )
 
     /**
-     * `GET_UserData` com o `IdUserEncrypted` do encarregado: `ResponseObject.ChildUsers[]` (estrutura inferida do
-     * frontend). Qualquer falha devolve vazio: o login não depende disto (ficam os nomes provisórios).
+     * `GET_UserData` com o `IdUserEncrypted` do encarregado: `ResponseObject.ChildUsers[]` (campos confirmados pelo frontend:
+     * `UserName` = nome completo, `ShortUserName`, `School`, `SchoolGrade`/`Grade`, `Class`; nunca se usa o `NIF`). Qualquer falha devolve vazio: o login não depende disto (ficam os nomes provisórios).
      */
     private suspend fun fetchChildUsers(node: HttpUrl, token: String, info: JsonObject): Map<String, ChildData> = try {
         val parentEnc = info.str("IdUserEncrypted") ?: info["UserExtra"].obj()?.str("IdUserEncrypted")
@@ -216,9 +223,12 @@ class SigaConnector(
                 obj?.get("ChildUsers").arr().orEmpty().mapNotNull { it.obj() }.mapNotNull { o ->
                     val id = o.str("IdUser") ?: return@mapNotNull null
                     id to ChildData(
-                        name = listOf(o.str("Name"), o.str("ShortName")).firstNotNullOfOrNull { it?.trim()?.ifEmpty { null } },
+                        name = listOf(o.str("UserName"), o.str("ShortUserName"), o.str("Name"), o.str("ShortName"))
+                            .firstNotNullOfOrNull { it?.trim()?.ifEmpty { null } },
                         school = o.str("School")?.trim()?.ifEmpty { null },
                         photoRef = o.str("Photo")?.trim()?.ifEmpty { null },
+                        grade = listOf(o.str("SchoolGrade"), o.str("Grade")).firstNotNullOfOrNull { it?.trim()?.ifEmpty { null } },
+                        className = o.str("Class")?.trim()?.ifEmpty { null },
                     )
                 }.toMap()
             }
@@ -267,6 +277,8 @@ class SigaConnector(
                 schoolName = c.school,
                 photoBase64 = c.photo,
                 schoolYear = s.schoolYearLabel,
+                gradeLabel = c.grade,
+                className = c.className,
                 attributes = mapOf(
                     PlatformStudent.Keys.SIGA_ENCRYPTED_ID to c.encryptedId,
                     PlatformStudent.Keys.SIGA_SCHOOL_ID to s.idSchool,

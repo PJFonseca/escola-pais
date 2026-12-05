@@ -83,7 +83,24 @@ class AppContainer(context: Context) : AppDependencies {
     /** Credenciais cifradas com o Keystore (abre só ao primeiro uso). */
     override val credentialVault: CredentialVault = LazyCredentialVault { PrefsCredentialVault.create(app) }
 
-    private val coreRepository = DefaultSchoolRepository(JsonStudentStore(File(app.filesDir, "students.json")))
+    /** Educando fundido noutro: a seleção, a cor e as chaves de avisos já vistos passam para o que ficou. */
+    private fun migrateMerged(removed: String, kept: String) {
+        scope.launch {
+            settings.update { st ->
+                st.copy(
+                    selectedStudentId = if (st.selectedStudentId == removed) kept else st.selectedStudentId,
+                    studentColors = (st.studentColors[removed]?.takeIf { kept !in st.studentColors }?.let { st.studentColors + (kept to it) }
+                        ?: st.studentColors) - removed,
+                )
+            }
+        }
+        scope.launch(Dispatchers.IO) {
+            seenStore.save(seenStore.load().mapTo(LinkedHashSet()) { it.replace("|$removed|", "|$kept|") })
+            runCatching { cache.clear() }
+        }
+    }
+
+    private val coreRepository = DefaultSchoolRepository(JsonStudentStore(File(app.filesDir, "students.json")), onMerged = ::migrateMerged)
     val sessions = AccountSessions(coreRepository, credentialVault, connectors, clock)
     private val cache = FileDataCache(File(app.filesDir, "cache"))
     private val cachingRepository = CachingSchoolRepository(coreRepository, cache, sessions, clock)

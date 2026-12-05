@@ -1,5 +1,6 @@
 package pt.escolapais.app.ui.finance
 
+import pt.escolapais.app.ui.common.GapEmptyState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -66,13 +67,14 @@ fun FinanceScreen(
     studentId: String,
     refreshTick: Int,
     onAddAccount: () -> Unit,
+    onLink: (Source) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val vm = appViewModel { FinanceViewModel(it.repository, it.clock) }
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(studentId) { vm.load(studentId) }
     LaunchedEffect(refreshTick) { if (refreshTick > 0) vm.refresh() }
-    FinanceContent(state, vm::refresh, onAddAccount, modifier)
+    FinanceContent(state, vm::refresh, onAddAccount, onLink, modifier)
 }
 
 @Composable
@@ -84,13 +86,12 @@ fun FinanceContent(
     state: FinanceUiState,
     onRefresh: () -> Unit,
     onAddAccount: () -> Unit,
+    onLink: (Source) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     if (!state.hasFinance) {
-        EmptyState(
-            Icons.Outlined.Payments, stringResource(R.string.invite_siga_finance_title), modifier.padding(16.dp),
-            text = stringResource(R.string.invite_siga_finance_text),
-            actionLabel = stringResource(R.string.action_add_account), onAction = onAddAccount,
+        GapEmptyState(
+            state.gap, Source.SIGA, Icons.Outlined.Payments, R.string.invite_siga_finance_title, R.string.invite_siga_finance_text, onAddAccount, onLink, modifier.padding(16.dp),
         )
         return
     }

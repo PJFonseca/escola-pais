@@ -79,6 +79,8 @@ data class TodayNav(
     val onOpenMessages: () -> Unit = {},
     val onSelectStudent: (String) -> Unit = {},
     val onAddAccount: () -> Unit = {},
+    val accounts: Map<String, Source> = emptyMap(),
+    val onLinkProfile: (String, Source) -> Unit = { _, _ -> },
 )
 
 @Composable
@@ -149,8 +151,19 @@ private fun androidx.compose.foundation.lazy.LazyListScope.singleStudent(s: Toda
     }
     if (s.has(Capability.ABSENCES)) item("absences") { AbsencesCard(s, nav, onRefresh) }
     if (s.has(Capability.MESSAGES)) item("notices") { NoticesCard(s, nav) }
-    if (!s.has(Capability.MEALS)) item("invite_siga") { InviteCard(R.string.invite_siga_today, nav.onAddAccount) }
-    if (!s.has(Capability.AGENDA)) item("invite_inovar") { InviteCard(R.string.invite_inovar_today, nav.onAddAccount) }
+    gapInvite(s, nav, Source.SIGA, Capability.MEALS, R.string.invite_siga_today, R.string.not_linked_siga_today)
+    gapInvite(s, nav, Source.INOVAR, Capability.AGENDA, R.string.invite_inovar_today, R.string.not_linked_inovar_today)
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.gapInvite(
+    s: TodaySummary, nav: TodayNav, source: Source, cap: Capability, addText: Int, linkText: Int,
+) {
+    when (pt.escolapais.app.ui.common.platformGap(source, s.has(cap), nav.accounts, s.student)) {
+        pt.escolapais.app.ui.common.PlatformGap.NO_ACCOUNT -> item("invite_$source") { InviteCard(addText, nav.onAddAccount) }
+        pt.escolapais.app.ui.common.PlatformGap.NOT_LINKED ->
+            item("invite_$source") { InviteCard(linkText) { nav.onLinkProfile(s.student.id, source) } }
+        pt.escolapais.app.ui.common.PlatformGap.NONE -> Unit
+    }
 }
 
 @Composable

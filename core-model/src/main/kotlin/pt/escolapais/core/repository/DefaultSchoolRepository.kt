@@ -37,6 +37,7 @@ import pt.escolapais.core.model.Message
 import pt.escolapais.core.model.PlatformStudent
 import pt.escolapais.core.model.Source
 import pt.escolapais.core.model.Student
+import pt.escolapais.core.model.pairKey
 import pt.escolapais.core.result.ConnectorError
 import pt.escolapais.core.result.ConnectorResult
 import pt.escolapais.core.result.Feature
@@ -52,6 +53,8 @@ import java.util.UUID
 class DefaultSchoolRepository(
     private val store: StudentStore,
     private val newId: () -> String = { UUID.randomUUID().toString() },
+    /** Chamado quando um educando é fundido noutro: (id removido, id que ficou). Para migrar cores, seleção, avisos. */
+    private val onMerged: (removedId: String, keptId: String) -> Unit = { _, _ -> },
 ) : SchoolRepository {
 
     private val mutex = Mutex()
@@ -115,12 +118,12 @@ class DefaultSchoolRepository(
             is ConnectorResult.Success -> r.value
         }
         mutex.withLock {
-            val result = StudentMatcher.reconcile(_students.value, fetched)
-            commit(result.students)
             val others = _pending.value.filterNot { it.candidate.accountKey == accountKey }
-            // Recalcula sugestões dos restantes pendentes, pois a lista de educandos pode ter mudado.
-            _pending.value = (others.map { PendingLink(it.candidate, StudentMatcher.suggest(result.students, it.candidate)) } +
-                result.pending)
+            // Os pendentes das outras contas entram na reconciliação para poderem juntar-se a estes.
+            val result = StudentMatcher.reconcile(_students.value, fetched + others.map { it.candidate }, newId)
+            commit(result.students)
+            _pending.value = result.pending
+            result.merged.forEach { (removed, kept) -> onMerged(removed, kept) }
         }
         return null
     }
@@ -149,6 +152,26 @@ class DefaultSchoolRepository(
         else _students.value.map { if (it.id == studentId) remaining else it }
         commit(updated)
         _pending.value = _pending.value + PendingLink(link, StudentMatcher.suggest(updated, link))
+    }
+
+    override suspend fun merge(studentId: String, otherId: String) = mutex.withLock {
+        val keep = _students.value.firstOrNull { it.id == studentId } ?: return@withLock
+        val other = _students.value.firstOrNull { it.id == otherId } ?: return@withLock
+        if (keep.id == other.id) return@withLock
+        // Decisão manual: levanta separações anteriores entre os dois.
+        val flags = keep.apart + other.apart
+        val cleared = flags.filterNot { f -> keep.links.any { x -> other.links.any { y -> pairKey(x.key, y.key) == f } } }.toSet()
+        val joined = StudentMatcher.join(keep, other).copy(apart = cleared)
+        commit(_students.value.filter { it.id != otherId }.map { if (it.id == studentId) joined else it })
+        onMerged(otherId, studentId)
+        resuggest(exclude = "")
+    }
+
+    override suspend fun split(studentId: String) = mutex.withLock {
+        val st = _students.value.firstOrNull { it.id == studentId } ?: return@withLock
+        val parts = StudentMatcher.split(st, newId)
+        if (parts.size < 2) return@withLock
+        commit(_students.value.flatMap { if (it.id == studentId) parts else listOf(it) })
     }
 
     override suspend fun rename(studentId: String, displayName: String) = mutex.withLock {

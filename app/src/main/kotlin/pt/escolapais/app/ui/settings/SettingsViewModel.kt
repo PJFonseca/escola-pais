@@ -83,6 +83,12 @@ class SettingsViewModel(
     fun unlink(studentId: String, linkKey: String) {
         viewModelScope.launch { repository.unlink(studentId, linkKey) }
     }
+    fun merge(studentId: String, otherId: String) {
+        viewModelScope.launch { repository.merge(studentId, otherId) }
+    }
+    fun split(studentId: String) {
+        viewModelScope.launch { repository.split(studentId) }
+    }
     fun finishOnboarding() = update { it.copy(onboardingDone = true) }
 
     private fun update(change: (AppSettings) -> AppSettings) {

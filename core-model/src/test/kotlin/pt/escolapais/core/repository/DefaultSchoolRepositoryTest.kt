@@ -14,7 +14,9 @@ import pt.escolapais.core.model.Meal
 import pt.escolapais.core.model.MealStatus
 import pt.escolapais.core.model.Money
 import pt.escolapais.core.model.PlatformStudent
+import pt.escolapais.core.matching.StudentMatcher
 import pt.escolapais.core.model.Source
+import pt.escolapais.core.model.Student
 import pt.escolapais.core.result.ConnectorError
 import pt.escolapais.core.result.ConnectorResult
 import java.time.LocalDate
@@ -64,7 +66,7 @@ class DefaultSchoolRepositoryTest {
 
     private val creds = Credentials("utilizador", "segredo")
 
-    @Test fun addAccountCreatesPendingThenConfirmLinksAcrossPlatforms() = runTest {
+    @Test fun addAccountCreatesPendingThenAutoLinksAcrossPlatforms() = runTest {
         val store = InMemoryStudentStore()
         val repo = DefaultSchoolRepository(store, newId = { "s1" })
 
@@ -75,9 +77,8 @@ class DefaultSchoolRepositoryTest {
         assertTrue(repo.pendingLinks.value.isEmpty())
 
         repo.addAccount(FakeInovar(inovarKid), creds)
-        val pending = repo.pendingLinks.value.single()
-        assertEquals("s1", pending.suggestions.first().student.id)
-        repo.confirmLink(inovarKid.key, "s1")
+        // Mesmo nome e escola: ligado automaticamente a um único perfil.
+        assertTrue(repo.pendingLinks.value.isEmpty())
 
         val student = repo.students.value.single()
         assertEquals(setOf(Source.SIGA, Source.INOVAR), student.sources)
@@ -132,5 +133,29 @@ class DefaultSchoolRepositoryTest {
         repo.removeAccount(sigaKid.accountKey)
         assertTrue(repo.students.value.isEmpty())
         assertEquals(setOf(inovarKid.accountKey), repo.accounts().keys)
+    }
+
+    @Test fun manualMergeAndSplitPersistAndSplitIsNotAutoMergedAgain() = runTest {
+        val a = Student("a", "Ana", listOf(sigaKid.copy(fullName = "Educando 1")))
+        val b = Student("b", "Rui", listOf(inovarKid.copy(fullName = "Rui Outro Nome")))
+        val store = InMemoryStudentStore(listOf(a, b))
+        val removed = mutableListOf<Pair<String, String>>()
+        var n = 0
+        val repo = DefaultSchoolRepository(store, newId = { "n${++n}" }, onMerged = { r, k -> removed += r to k })
+        repo.load()
+
+        repo.merge("a", "b")
+        assertEquals(listOf("b" to "a"), removed)
+        assertEquals(setOf(Source.SIGA, Source.INOVAR), store.load().single().sources)
+
+        repo.split("a")
+        val parts = store.load()
+        assertEquals(2, parts.size)
+        assertTrue(parts.all { it.apart.isNotEmpty() })
+
+        // reconciliar com nomes agora iguais não volta a juntar
+        val same = parts.map { it.copy(links = it.links.map { l -> l.copy(fullName = "Ana Exemplo Silva") }) }
+        val again = StudentMatcher.reconcile(same, emptyList())
+        assertEquals(2, again.students.size)
     }
 }

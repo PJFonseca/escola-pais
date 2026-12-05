@@ -126,6 +126,20 @@ class FakeSchoolRepository(
         _pending.update { it + PendingLink(link, emptyList()) }
     }
 
+    override suspend fun merge(studentId: String, otherId: String) {
+        val keep = student(studentId) ?: return
+        val other = student(otherId) ?: return
+        val joined = pt.escolapais.core.matching.StudentMatcher.join(keep, other)
+        _students.update { list -> list.filter { it.id != otherId }.map { if (it.id == studentId) joined else it } }
+    }
+
+    override suspend fun split(studentId: String) {
+        val st = student(studentId) ?: return
+        var n = 0
+        val parts = pt.escolapais.core.matching.StudentMatcher.split(st) { "$studentId-split${++n}" }
+        _students.update { list -> list.flatMap { if (it.id == studentId) parts else listOf(it) } }
+    }
+
     override suspend fun rename(studentId: String, displayName: String) {
         _students.update { list -> list.map { if (it.id == studentId) it.copy(displayName = displayName) else it } }
     }

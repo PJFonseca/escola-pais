@@ -41,23 +41,83 @@ class StudentMatcherTest {
         assertTrue(c == null || c == MatchConfidence.LOW, "irmão não deve ter confiança alta: $s")
     }
 
-    @Test fun reconcileUpdatesKnownAndProposesNew() {
+    @Test fun reconcileUpdatesKnownAndLinksClearMatches() {
         val ana = StudentMatcher.createStudent(siga("Ana Exemplo"), id = "s1")
         val rui = StudentMatcher.createStudent(siga("Rui Exemplo", id = "1000002"), id = "s2")
         val fetched = listOf(inovar("Ana Maria Exemplo", "42"), inovar("Rui Pedro Exemplo", "43"))
 
         val result = StudentMatcher.reconcile(listOf(ana, rui), fetched)
-        assertEquals(2, result.pending.size)
-        val anaPending = result.pending.first { it.candidate.externalId == "42" }
-        assertEquals("s1", anaPending.suggestions.first().student.id)
-        val ruiPending = result.pending.first { it.candidate.externalId == "43" }
-        assertEquals("s2", ruiPending.suggestions.first().student.id)
+        assertTrue(result.pending.isEmpty())
+        assertEquals(setOf(Source.SIGA, Source.INOVAR), result.students.first { it.id == "s1" }.sources)
+        assertEquals("43", result.students.first { it.id == "s2" }.link(Source.INOVAR)?.externalId)
 
-        // depois de ligar, uma nova reconciliação já não tem pendentes e atualiza dados
-        val linked = listOf(StudentMatcher.link(ana, fetched[0]), StudentMatcher.link(rui, fetched[1]))
-        val again = StudentMatcher.reconcile(linked, listOf(inovar("Ana Maria Exemplo", "42").copy(className = "6.º B")))
+        val again = StudentMatcher.reconcile(result.students, listOf(inovar("Ana Maria Exemplo", "42").copy(className = "6.º B")))
         assertTrue(again.pending.isEmpty())
         assertEquals("6.º B", again.students.first { it.id == "s1" }.link(Source.INOVAR)?.className)
+    }
+
+    @Test fun unrelatedCandidateStaysPending() {
+        val ana = StudentMatcher.createStudent(siga("Ana Exemplo"), id = "s1")
+        val r = StudentMatcher.reconcile(listOf(ana), listOf(inovar("Tiago Outro Nome", "50")))
+        assertEquals(1, r.pending.size)
+    }
+
+    @Test fun accentsAndMiddleNamesStillMatch() {
+        val s = StudentMatcher.score(siga("JOÃO PEDRO DA CONCEIÇÃO LOPES"), inovar("Joao Lopes"))
+        assertEquals(MatchConfidence.HIGH, StudentMatcher.confidence(s))
+    }
+
+    @Test fun schoolNamesAreComparedBySignificantTokens() {
+        val a = siga("X", school = "Escola Básica Escultor Francisco dos Santos")
+        val b = inovar("Y", school = "Agrupamento de Escolas Escultor Francisco dos Santos")
+        assertTrue(StudentMatcher.schoolsMatch(a, b))
+        assertTrue(!StudentMatcher.schoolsMatch(a, b.copy(schoolName = "Agrupamento de Escolas Outra Terra")))
+    }
+
+    @Test fun differentGradeLowersScore() {
+        val same = StudentMatcher.score(siga("Ana Exemplo").copy(gradeLabel = "6.º Ano"), inovar("Ana Exemplo").copy(className = "6.º B"))
+        val other = StudentMatcher.score(siga("Ana Exemplo").copy(gradeLabel = "6.º Ano"), inovar("Ana Exemplo").copy(className = "8.º B"))
+        assertTrue(other < same)
+    }
+
+    @Test fun placeholderNamesNeverMatchByName() {
+        assertEquals(0.0, StudentMatcher.nameScore("Educando 1", "Educando 1"))
+    }
+
+    @Test fun placeholderSigaMergesWithInovarWhenSchoolsMatchAndAloneOnEachSide() {
+        val sigaSt = Student("a", "Educando 1", listOf(siga("Educando 1", school = "Escola Básica Escultor Francisco dos Santos")))
+        val ino = Student("b", "Ana Exemplo", listOf(inovar("Ana Maria Exemplo", school = "Agrupamento de Escolas Escultor Francisco dos Santos")))
+        val r = StudentMatcher.mergeStudents(listOf(sigaSt, ino))
+        assertEquals(1, r.students.size)
+        assertEquals("Ana Exemplo", r.students[0].displayName)
+        assertEquals(listOf("b" to "a"), r.merged)
+    }
+
+    @Test fun heuristicDoesNotFireWithTwoCandidatesOnOneSide() {
+        val s1 = Student("a", "Educando 1", listOf(siga("Educando 1", "1")))
+        val s2 = Student("c", "Educando 2", listOf(siga("Educando 2", "2")))
+        val ino = Student("b", "Ana Exemplo", listOf(inovar("Ana Maria Exemplo")))
+        assertEquals(3, StudentMatcher.mergeStudents(listOf(s1, s2, ino)).students.size)
+    }
+
+    @Test fun migratesTwoExistingSeparateProfilesKeepingCustomNameAndPhoto() {
+        val sigaSt = Student("a", "Aninha", listOf(siga("ANA MARIA EXEMPLO")))
+        val ino = Student("b", "Ana Exemplo", listOf(inovar("Ana Maria Exemplo").copy(photoBase64 = "FOTO")))
+        val r = StudentMatcher.reconcile(listOf(sigaSt, ino), emptyList())
+        assertEquals(1, r.students.size)
+        assertEquals("Aninha", r.students[0].displayName)
+        assertEquals("FOTO", r.students[0].photoBase64)
+        assertEquals(listOf("b" to "a"), r.merged)
+    }
+
+    @Test fun splitMarksPairsApartAndIsNotReMerged() {
+        val merged = Student("a", "Ana Exemplo", listOf(siga("Ana Exemplo"), inovar("Ana Maria Exemplo")))
+        var n = 0
+        val parts = StudentMatcher.split(merged) { "n${++n}" }
+        assertEquals(2, parts.size)
+        assertEquals("a", parts[0].id)
+        val r = StudentMatcher.reconcile(parts, emptyList())
+        assertEquals(2, r.students.size)
     }
 
     @Test fun doesNotSuggestStudentAlreadyLinkedToSameAccount() {

@@ -18,6 +18,9 @@ import pt.escolapais.core.model.Meal
 import pt.escolapais.core.model.MenuDocument
 import pt.escolapais.app.data.invalidateCache
 import pt.escolapais.core.repository.SchoolRepository
+import pt.escolapais.app.ui.common.PlatformGap
+import pt.escolapais.app.ui.common.platformGap
+import pt.escolapais.core.model.Source
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -27,6 +30,7 @@ import java.time.YearMonth
 data class MealsUiState(
     val studentId: String? = null,
     val hasMeals: Boolean = true,
+    val gap: PlatformGap = PlatformGap.NONE,
     val today: LocalDate,
     val now: LocalDateTime,
     val month: YearMonth,
@@ -82,6 +86,7 @@ class MealsViewModel(
         _state.update {
             it.copy(
                 hasMeals = Capability.MEALS in repository.capabilities(id),
+                gap = platformGap(Source.SIGA, Capability.MEALS in repository.capabilities(id), repository.accounts(), repository.students.value.firstOrNull { s -> s.id == id }),
                 today = now.toLocalDate(), now = now, isRefreshing = true,
             )
         }

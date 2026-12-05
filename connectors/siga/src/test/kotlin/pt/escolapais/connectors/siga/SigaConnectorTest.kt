@@ -98,7 +98,9 @@ class SigaConnectorTest {
         val students = (c.students() as ConnectorResult.Success).value
         assertEquals(2, students.size)
         assertEquals("Ana Maria Exemplo", students[0].fullName)
-        assertEquals("EB Exemplo", students[0].schoolName)
+        assertEquals("Escola Básica Exemplo de Vila Fictícia", students[0].schoolName)
+        assertEquals("6.º Ano", students[0].gradeLabel)
+        assertEquals("B", students[0].className)
         assertTrue(students[0].photoBase64!!.startsWith("iVBOR"))
         assertEquals("Rui Teste", students[1].fullName)
         assertEquals("encA", students[0].attributes[PlatformStudent.Keys.SIGA_ENCRYPTED_ID])

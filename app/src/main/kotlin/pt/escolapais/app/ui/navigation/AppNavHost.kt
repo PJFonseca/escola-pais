@@ -66,7 +66,9 @@ object Routes {
     const val SETTINGS = "settings"
     const val SETTINGS_ADD = "settings/add"
     const val SETTINGS_LINKING = "settings/linking"
-    const val SETTINGS_STUDENTS = "settings/students"
+    const val SETTINGS_STUDENTS = "settings/students?join={join}&source={source}"
+    const val SETTINGS_STUDENTS_PLAIN = "settings/students"
+    fun studentsJoin(id: String, source: Source) = "settings/students?join=${Uri.encode(id)}&source=${source.name}"
     const val SETTINGS_NOTIFICATIONS = "settings/notifications"
     const val SETTINGS_PRIVACY = "settings/privacy"
     const val SETTINGS_ABOUT = "settings/about"
@@ -178,6 +180,7 @@ fun AppNavHost(startDestination: String, nav: NavHostController = rememberNavCon
                     onOpenSettings = { nav.navigate(Routes.SETTINGS) },
                     onAddAccount = { nav.navigate(Routes.SETTINGS_ADD) },
                     onLinkPending = { nav.navigate(Routes.SETTINGS_LINKING) },
+                    onLinkProfile = { id, source -> nav.navigate(Routes.studentsJoin(id, source)) },
                     onOpenMessage = { nav.navigate(Routes.message(it)) },
                 )
             }
@@ -190,7 +193,7 @@ fun AppNavHost(startDestination: String, nav: NavHostController = rememberNavCon
                 SettingsScreen(
                     onBack = { nav.popBackStack() },
                     onAddAccount = { nav.navigate(Routes.SETTINGS_ADD) },
-                    onStudents = { nav.navigate(Routes.SETTINGS_STUDENTS) },
+                    onStudents = { nav.navigate(Routes.SETTINGS_STUDENTS_PLAIN) },
                     onNotifications = { nav.navigate(Routes.SETTINGS_NOTIFICATIONS) },
                     onPrivacy = { nav.navigate(Routes.SETTINGS_PRIVACY) },
                     onAbout = { nav.navigate(Routes.SETTINGS_ABOUT) },
@@ -216,8 +219,17 @@ fun AppNavHost(startDestination: String, nav: NavHostController = rememberNavCon
                     showSteps = false,
                 )
             }
-            composable(Routes.SETTINGS_STUDENTS) {
-                StudentsSettingsScreen(onBack = { nav.popBackStack() }, onLinkPending = { nav.navigate(Routes.SETTINGS_LINKING) })
+            composable(
+                Routes.SETTINGS_STUDENTS,
+                arguments = listOf(
+                    navArgument("join") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument("source") { type = NavType.StringType; nullable = true; defaultValue = null },
+                ),
+            ) { entry ->
+                StudentsSettingsScreen(
+                    joinStudentId = entry.arguments?.getString("join"),
+                    joinSource = entry.arguments?.getString("source")?.let { n -> Source.entries.firstOrNull { it.name == n } },
+                    onBack = { nav.popBackStack() }, onLinkPending = { nav.navigate(Routes.SETTINGS_LINKING) })
             }
             composable(Routes.SETTINGS_NOTIFICATIONS) { NotificationSettingsScreen(onBack = { nav.popBackStack() }) }
             composable(Routes.SETTINGS_PRIVACY) {

@@ -239,11 +239,28 @@ private val colorNames = listOf(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun StudentsSettingsScreen(onBack: () -> Unit, onLinkPending: () -> Unit) {
+fun StudentsSettingsScreen(
+    onBack: () -> Unit,
+    onLinkPending: () -> Unit,
+    joinStudentId: String? = null,
+    joinSource: pt.escolapais.core.model.Source? = null,
+) {
     val vm = appViewModel(activityScoped = true) { SettingsViewModel(it.repository, it.settings, it.credentialVault, it::onDataDeleted) }
     val state by vm.state.collectAsStateWithLifecycle()
     val dark = LocalDarkTheme.current
     var renaming by remember { mutableStateOf<pt.escolapais.core.model.Student?>(null) }
+    var joining by remember { mutableStateOf<pt.escolapais.core.model.Student?>(null) }
+    var joinFilter by remember { mutableStateOf<pt.escolapais.core.model.Source?>(null) }
+    var confirmJoin by remember { mutableStateOf<Pair<pt.escolapais.core.model.Student, pt.escolapais.core.model.Student>?>(null) }
+    var splitting by remember { mutableStateOf<pt.escolapais.core.model.Student?>(null) }
+    var joinHandled by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(joinStudentId, state.students) {
+        if (!joinHandled && joinStudentId != null) {
+            state.students.firstOrNull { it.id == joinStudentId }?.let {
+                joining = it; joinFilter = joinSource; joinHandled = true
+            }
+        }
+    }
     var unlinking by remember { mutableStateOf<Pair<pt.escolapais.core.model.Student, pt.escolapais.core.model.PlatformStudent>?>(null) }
 
     SettingsScaffold(stringResource(R.string.settings_students), onBack) {
@@ -270,6 +287,12 @@ fun StudentsSettingsScreen(onBack: () -> Unit, onLinkPending: () -> Unit) {
                         )
                         if (s.links.size > 1) TextButton(onClick = { unlinking = s to l }) { Text(stringResource(R.string.students_unlink)) }
                     }
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (state.students.size > 1) {
+                        TextButton(onClick = { joining = s; joinFilter = null }) { Text(stringResource(R.string.students_join)) }
+                    }
+                    if (s.links.size > 1) TextButton(onClick = { splitting = s }) { Text(stringResource(R.string.students_split)) }
                 }
                 Text(stringResource(R.string.students_color), style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -311,6 +334,49 @@ fun StudentsSettingsScreen(onBack: () -> Unit, onLinkPending: () -> Unit) {
             },
             confirmButton = { TextButton(onClick = { vm.rename(s.id, name); renaming = null }, enabled = name.isNotBlank()) { Text(stringResource(R.string.action_save)) } },
             dismissButton = { TextButton(onClick = { renaming = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+    joining?.let { s ->
+        val options = state.students.filter { o ->
+            o.id != s.id && (joinFilter == null || o.links.any { it.source == joinFilter })
+        }
+        AlertDialog(
+            onDismissRequest = { joining = null },
+            title = { Text(stringResource(R.string.students_join_title, s.displayName)) },
+            text = {
+                Column {
+                    if (options.isEmpty()) Text(stringResource(R.string.students_join_none))
+                    options.forEach { o ->
+                        val platforms = o.links.map { it.source }.distinct().map { stringResource(it.portalRes()) }.joinToString(", ")
+                        TextButton(onClick = { confirmJoin = s to o; joining = null }, modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                o.displayName + " (" + platforms + ")",
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { joining = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+    confirmJoin?.let { (a, b) ->
+        AlertDialog(
+            onDismissRequest = { confirmJoin = null },
+            title = { Text(stringResource(R.string.students_join_confirm_title, a.displayName, b.displayName)) },
+            text = { Text(stringResource(R.string.students_join_confirm_text)) },
+            confirmButton = { TextButton(onClick = { vm.merge(a.id, b.id); confirmJoin = null }) { Text(stringResource(R.string.students_join_action)) } },
+            dismissButton = { TextButton(onClick = { confirmJoin = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+    splitting?.let { s ->
+        AlertDialog(
+            onDismissRequest = { splitting = null },
+            title = { Text(stringResource(R.string.students_split_title, s.displayName)) },
+            text = { Text(stringResource(R.string.students_split_text)) },
+            confirmButton = { TextButton(onClick = { vm.split(s.id); splitting = null }) { Text(stringResource(R.string.students_split)) } },
+            dismissButton = { TextButton(onClick = { splitting = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
     unlinking?.let { (s, l) ->

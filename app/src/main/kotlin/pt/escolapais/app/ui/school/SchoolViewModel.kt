@@ -19,6 +19,9 @@ import pt.escolapais.core.model.Evaluation
 import pt.escolapais.core.model.ImportantDate
 import pt.escolapais.app.data.invalidateCache
 import pt.escolapais.core.repository.SchoolRepository
+import pt.escolapais.app.ui.common.PlatformGap
+import pt.escolapais.app.ui.common.platformGap
+import pt.escolapais.core.model.Source
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Instant
@@ -31,6 +34,7 @@ data class SchoolUiState(
     val studentId: String? = null,
     /** O educando tem conta de escola (Inovar) ligada. */
     val hasSchoolAccount: Boolean = true,
+    val gap: PlatformGap = PlatformGap.NONE,
     val tab: SchoolTab = SchoolTab.SCHEDULE,
     val today: LocalDate,
     val weekStart: LocalDate,
@@ -97,7 +101,13 @@ class SchoolViewModel(
         val s = _state.value
         val id = s.studentId ?: return
         val caps = repository.capabilities(id)
-        _state.update { it.copy(hasSchoolAccount = Capability.AGENDA in caps || Capability.ABSENCES in caps) }
+        val has = Capability.AGENDA in caps || Capability.ABSENCES in caps
+        _state.update {
+            it.copy(
+                hasSchoolAccount = has,
+                gap = platformGap(Source.INOVAR, has, repository.accounts(), repository.students.value.firstOrNull { st -> st.id == id }),
+            )
+        }
         val loaded = when (tab) {
             SchoolTab.SCHEDULE -> s.agenda !is Section.Loading
             SchoolTab.ABSENCES -> s.absenceSummary !is Section.Loading

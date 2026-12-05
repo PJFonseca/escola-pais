@@ -86,6 +86,12 @@ interface SchoolRepository {
     /** Desfaz uma ligação; se o educando ficar sem ligações, é removido e a ligação volta a pendente. */
     suspend fun unlink(studentId: String, linkKey: String)
 
+    /** Junta [otherId] em [studentId] (decisão manual; nunca é desfeita automaticamente). */
+    suspend fun merge(studentId: String, otherId: String)
+
+    /** Separa um educando com várias plataformas num por plataforma (nunca volta a juntar sozinho). */
+    suspend fun split(studentId: String)
+
     suspend fun rename(studentId: String, displayName: String)
 
     /** Capacidades disponíveis para o educando (união das contas ligadas). Para decidir que separadores mostrar. */

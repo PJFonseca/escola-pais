@@ -97,10 +97,13 @@ Notação: `child` = `IdUserChilds[i]`, `childE` = `IdUserChildsEncrypted[i]`, `
 
 ### Dados do utilizador (nomes e fotografias dos educandos)
 `GET_UserData` — `{"IdUserEncrypted": <IdUserEncrypted do encarregado, vindo do AutoLogin>}` (estilo `{Token, Parameters}`, com o `AuthToken`)
-→ `ResponseObject.ChildUsers[]`: `IdUser`, `Name`, `ShortName`, `IdSchool`, `School`, `UserName`, `Photo`
-(base64, com ou sem prefixo `data:image/...;base64,`, ou URL). A app usa `Name` (senão `ShortName`) como nome do educando
-e `Photo`/`School` quando existem. **Estrutura inferida do frontend, por confirmar com conta real.** O AutoLogin
-não traz os nomes dos educandos (só `IdUserChilds`); se o `GET_UserData` falhar, a app usa "Educando N".
+→ `ResponseObject.ChildUsers[]` (campos confirmados pelo frontend): `IdUser`, `ShortUserName`, `UserName`, `UserDescription`,
+`IdUserType`, `Photo`, `Login`, `IdSchool`, `School`, `IdSchoolGrade`, `SchoolGrade`, `IdGrade`, `Grade`, `IdClass`, `Class`,
+`ClassStartDate`, `ClassEndDate` (e `NIF`, que a app **nunca** guarda nem usa). **Não existe `Name`**: `UserName` é o nome
+completo e `ShortUserName` o nome curto. A app usa `UserName` (senão `ShortUserName`) como nome do educando, `Photo` (base64,
+com ou sem prefixo `data:image/...;base64,`, ou URL), `School`, `SchoolGrade`/`Grade` (ano de escolaridade) e `Class` (turma);
+escola, ano e turma ajudam a associar o mesmo educando ao Inovar. O AutoLogin não traz os nomes (só `IdUserChilds`);
+se o `GET_UserData` falhar, a app usa "Educando N".
 
 ### Serviços/unidades do educando
 `GET_UserUnits` — `{"IdUserEncrypted": childE, "UserToken": ut}`

@@ -106,6 +106,8 @@ class CachingSchoolRepository(
     override suspend fun confirmLink(candidateKey: String, studentId: String) = delegate.confirmLink(candidateKey, studentId)
     override suspend fun createStudent(candidateKey: String): Student? = delegate.createStudent(candidateKey)
     override suspend fun unlink(studentId: String, linkKey: String) = delegate.unlink(studentId, linkKey)
+    override suspend fun merge(studentId: String, otherId: String) { delegate.merge(studentId, otherId); invalidate() }
+    override suspend fun split(studentId: String) { delegate.split(studentId); invalidate() }
     override suspend fun rename(studentId: String, displayName: String) = delegate.rename(studentId, displayName)
 
     // --- Capacidades (guardadas, para o modo offline) ---
