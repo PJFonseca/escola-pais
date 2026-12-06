@@ -148,16 +148,17 @@ internal class SigeSchoolAppClient(
 
     private fun loadSessions(creds: Credentials, feature: Feature): List<Sige> {
         val u = schoolUrls()
-        SigeShapeLog.log("step=schoolapp url=" + u.schoolApp + " unicard=" + (u.unicard ?: "-"))
-        // Passo 2: autenticação no schoolapp (como a app: só UA + Accept, sem apikey/Token).
+        // Passo 2: autenticação no schoolapp (api/schoolapp/token → bearer + nº de processo).
         val auth = send(
-            Request.Builder().url(u.schoolApp.newBuilder().addEncodedPathSegments("api/schoolapp/token").build())
-                .header("User-Agent", OKHTTP_UA).header("Accept", "application/json")
+            base(u.schoolApp.newBuilder().addEncodedPathSegments("api/schoolapp/token").build())
                 .post(buildBody(creds.username, creds.password)).build(),
             "token",
         )
-        val processos = if (auth.code in 200..299) extractProcessos(parseTolerant(auth.body)) else emptyList()
-        // Passo 3: alunos (ponte SIGE). Com Basic auth o servidor pode devolver os educandos mesmo sem a lista de processos.
+        // O backend do Inovar está protegido por Cloudflare, que recusa (403) clientes que não sejam a app oficial;
+        // não há forma legítima de o contornar, por isso a funcionalidade aparece como indisponível nesta escola.
+        if (auth.code !in 200..299) throw ConnectorException(ConnectorError.NotAvailableAtSchool(feature))
+        val processos = extractProcessos(parseTolerant(auth.body))
+        // Passo 3: alunos (ponte SIGE).
         val basic = "Basic " + Base64.getEncoder().encodeToString("${creds.username}:${creds.password}".toByteArray())
         val alunos = send(
             base(u.schoolApp.newBuilder().addEncodedPathSegments("api/schoolapp/alunos/V2/").build())

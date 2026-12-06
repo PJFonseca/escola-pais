@@ -197,3 +197,12 @@ Instalada a app e lido o `logcat` (tag `SigeShape`), com a conta real:
   User-Agent por omissão do Android (Dalvik). **Replicar esse User-Agent seria fazer passar o nosso cliente pela app oficial para
   contornar um controlo de acesso do fornecedor — não é feito.** Logo, entradas/saídas e saldo ficam indisponíveis para um cliente
   independente, por decisão do servidor do Inovar, não por limitação da app. (Só a `escolas/comsige`, pública, responde a terceiros.)
+
+
+**Confirmado no dispositivo (2026-12-06):** os 403 de `token` e `alunos/V2` vêm do **Cloudflare** (`Server: cloudflare`,
+`CF-Ray`, corpo vazio, HTTP/2), não do servidor de origem. O Cloudflare (gestão de bots do Inovar) distingue o cliente pela
+impressão digital TLS/HTTP2, por isso mudar o User-Agent **não** resolve. Só a app oficial passa. Contornar essa proteção
+(forjar impressões digitais, ou encaminhar por um motor de browser só para a enganar) seria **circunvenção de um controlo de
+segurança do fornecedor** — não é feito, mesmo com a escola a autorizar o uso dos dados (a escola autoriza o acesso aos dados;
+não é dona do Cloudflare do Inovar). Caminho legítimo: pedir ao **Inovar** acesso oficial/autorizado (whitelist ou API). Até lá,
+entradas/saídas e saldo ficam indisponíveis num cliente independente. Tudo o resto (API Consulta) continua a funcionar.
