@@ -29,6 +29,8 @@ import pt.escolapais.app.R
 import pt.escolapais.app.ui.components.StatusPill
 import pt.escolapais.app.ui.components.Tone
 import pt.escolapais.app.ui.components.TodayCard
+import pt.escolapais.core.model.AssessmentKind
+import pt.escolapais.core.model.Evaluation
 import pt.escolapais.core.model.PeriodAssessment
 import pt.escolapais.core.model.Source
 import pt.escolapais.core.model.SubjectGrade
@@ -56,36 +58,92 @@ internal fun gradeTone(grade: String?, description: String?): Tone {
     }
 }
 
-/** Períodos com pelo menos uma nota, do mais recente para o mais antigo. */
-internal fun periodsWithGrades(items: List<PeriodAssessment>): List<PeriodAssessment> =
-    items.filter { it.hasGrades }.sortedByDescending { it.sortKey }
-
 @Composable
-internal fun PeriodAssessmentCard(p: PeriodAssessment) {
-    val graded = p.grades.filter { !it.grade.isNullOrBlank() }
-    TodayCard(
-        p.periodName, sources = listOf(Source.INOVAR),
-        description = p.periodName + ". " + graded.joinToString(". ") { gradeDescription(it) },
-    ) {
-        graded.forEach { SubjectGradeRow(it) }
-        p.appreciation?.let { TextBlock(stringResource(R.string.period_appreciation), it) }
-        p.measures?.let { TextBlock(stringResource(R.string.period_measures), it) }
+private fun TextBlock(title: String, text: String) {
+    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(title, style = MaterialTheme.typography.titleSmall)
+        Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
-private fun gradeDescription(g: SubjectGrade) =
-    "${g.subject}: ${listOfNotNull(g.gradeDescription, g.grade?.let { "($it)" }).joinToString(" ")}"
+// ---------- Por disciplina ----------
+
+/**
+ * Uma nota de uma disciplina: de um período ([kind] e [periodName]) ou do resumo do ano ([term], ex.: "S1", "CIF").
+ * [sortKey]: períodos pela ordem cronológica; as do resumo do ano vêm depois.
+ */
+internal data class SubjectEntry(
+    val kind: AssessmentKind?,
+    val periodName: String?,
+    val term: String?,
+    val grade: String?,
+    val gradeDescription: String?,
+    val teacherNote: String?,
+    val sortKey: Int,
+)
+
+internal data class SubjectCardData(val subject: String, val entries: List<SubjectEntry>)
+
+private fun subjectKey(s: String) =
+    java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").trim().lowercase()
+
+/**
+ * Pivot período -> disciplina. Só entram termos com valor. As classificações de [evaluations] (resumo do ano) juntam-se à
+ * mesma disciplina, exceto se o valor já aparecer numa nota de período (não duplicar). Disciplinas por ordem alfabética.
+ */
+internal fun gradesBySubject(periods: List<PeriodAssessment>, evaluations: List<Evaluation>): List<SubjectCardData> {
+    val names = linkedMapOf<String, String>()
+    val entries = linkedMapOf<String, MutableList<SubjectEntry>>()
+    fun add(subject: String, e: SubjectEntry) {
+        val k = subjectKey(subject)
+        names.getOrPut(k) { subject.trim() }
+        entries.getOrPut(k) { mutableListOf() } += e
+    }
+    periods.forEach { p ->
+        p.grades.filter { !it.grade.isNullOrBlank() }.forEach { g ->
+            add(g.subject, SubjectEntry(p.kind, p.periodName, null, g.grade, g.gradeDescription, g.teacherNote, p.sortKey))
+        }
+    }
+    evaluations.forEach { ev ->
+        val k = subjectKey(ev.subject)
+        val known = entries[k].orEmpty().flatMap { listOfNotNull(it.grade?.trim()?.lowercase(), it.gradeDescription?.trim()?.lowercase()) }.toSet()
+        ev.grades.forEachIndexed { i, g ->
+            if (g.value.isBlank() || g.value.trim().lowercase() in known) return@forEachIndexed
+            add(ev.subject, SubjectEntry(null, null, g.term, g.value, null, null, 10_000 + i))
+        }
+    }
+    return entries.map { (k, list) -> SubjectCardData(names.getValue(k), list.sortedBy { it.sortKey }) }
+        .sortedBy { subjectKey(it.subject) }
+}
 
 @Composable
-private fun SubjectGradeRow(g: SubjectGrade) {
-    val note = g.teacherNote
-    var open by rememberSaveable(g.subject, note) { mutableStateOf(false) }
-    val tone = gradeTone(g.grade, g.gradeDescription)
+internal fun SubjectCard(c: SubjectCardData) {
+    val descriptions = c.entries.map { e -> "${entryLabel(e)}: " + listOfNotNull(e.gradeDescription, e.grade?.let { "($it)" }).joinToString(" ") }
+    TodayCard(c.subject, sources = listOf(Source.INOVAR), description = c.subject + ". " + descriptions.joinToString(". ")) {
+        c.entries.forEach { SubjectEntryRow(it) }
+    }
+}
+
+/** Rótulo do termo: período com o tipo (Intercalar/Final) se o nome não o disser, ou o termo do resumo do ano. */
+@Composable
+private fun entryLabel(e: SubjectEntry): String {
+    if (e.term != null) return termLabel(e.term)
+    val kindWord = stringResource(if (e.kind == AssessmentKind.FINAL) R.string.assessment_final else R.string.assessment_intercalar)
+    val name = e.periodName.orEmpty()
+    return if (name.contains(kindWord, ignoreCase = true)) name else if (name.isBlank()) kindWord else "$kindWord · $name"
+}
+
+@Composable
+private fun SubjectEntryRow(e: SubjectEntry) {
+    val note = e.teacherNote
+    var open by rememberSaveable(e.sortKey, e.grade, note) { mutableStateOf(false) }
+    val tone = gradeTone(e.grade, e.gradeDescription)
     val icon = when (tone) {
         Tone.Warning, Tone.Danger -> Icons.Outlined.Warning
         Tone.Success -> Icons.Outlined.CheckCircle
         else -> Icons.Outlined.Info
     }
+    val label = entryLabel(e)
     Column(
         Modifier.fillMaxWidth()
             .then(if (note != null) Modifier.clickable(role = Role.Button) { open = !open } else Modifier)
@@ -96,10 +154,10 @@ private fun SubjectGradeRow(g: SubjectGrade) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(g.subject, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             StatusPill(
-                icon, listOfNotNull(g.grade, g.gradeDescription).joinToString(" · "), tone,
-                description = gradeDescription(g),
+                icon, listOfNotNull(e.grade, e.gradeDescription).joinToString(" · "), tone,
+                description = "$label: " + listOfNotNull(e.gradeDescription, e.grade?.let { "($it)" }).joinToString(" "),
             )
         }
         if (note != null) {
@@ -111,10 +169,14 @@ private fun SubjectGradeRow(g: SubjectGrade) {
     }
 }
 
+/** "Apreciação global" de um período: a apreciação e as medidas são do período, não de uma disciplina. */
 @Composable
-private fun TextBlock(title: String, text: String) {
-    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(title, style = MaterialTheme.typography.titleSmall)
-        Text(text, style = MaterialTheme.typography.bodyMedium)
+internal fun PeriodTextCard(p: PeriodAssessment) {
+    TodayCard(
+        p.periodName, sources = listOf(Source.INOVAR),
+        description = listOfNotNull(p.periodName, p.appreciation, p.measures).joinToString(". "),
+    ) {
+        p.appreciation?.takeIf { it.isNotBlank() }?.let { TextBlock(stringResource(R.string.period_appreciation), it) }
+        p.measures?.takeIf { it.isNotBlank() }?.let { TextBlock(stringResource(R.string.period_measures), it) }
     }
 }

@@ -18,9 +18,14 @@ data class NotificationPrefs(
     val payments: Boolean = true,
     val messages: Boolean = true,
     val grades: Boolean = true,
+    /** Educandos (ids) com aviso de entrada/saída da escola (desligado por omissão). */
+    val accessStudents: Set<String> = emptySet(),
+    /** Avisar quando o saldo do cartão fica abaixo de [LOW_BALANCE_CENTS] (desligado por omissão). */
+    val lowBalance: Boolean = false,
 ) {
     companion object {
         val LEAD_OPTIONS = listOf(30, 60, 120, 180)
+        const val LOW_BALANCE_CENTS = 300L
     }
 }
 

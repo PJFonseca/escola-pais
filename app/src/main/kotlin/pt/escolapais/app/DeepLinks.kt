@@ -46,11 +46,32 @@ object DeepLinks {
     /** Tab de [tabIntent] que abre Escola > Avaliações. */
     const val TAB_EVALUATIONS = "school/evaluations"
 
+    /** Tab de [tabIntent] que abre Escola > Acessos. */
+    const val TAB_ACCESS = "school/access"
+
+    private val _access = MutableStateFlow(false)
+    /** Pedido para o ecrã Escola abrir o separador Acessos. */
+    val openAccess: StateFlow<Boolean> = _access.asStateFlow()
+    fun requestAccess() { _access.value = true }
+    fun consumeAccess() { _access.value = false }
+
     private val _evaluations = MutableStateFlow(false)
     /** Pedido para o ecrã Escola abrir o separador Avaliações. */
     val openEvaluations: StateFlow<Boolean> = _evaluations.asStateFlow()
     fun requestEvaluations() { _evaluations.value = true }
     fun consumeEvaluations() { _evaluations.value = false }
+
+    private val _schoolTab = MutableStateFlow<String?>(null)
+    /** Pedido para o ecrã Escola abrir um separador (nome de `SchoolTab`: ABSENCES, EVENTS, ...). */
+    val openSchoolTab: StateFlow<String?> = _schoolTab.asStateFlow()
+    fun requestSchoolTab(tab: String) { _schoolTab.value = tab }
+    fun consumeSchoolTab() { _schoolTab.value = null }
+
+    private val _financeTab = MutableStateFlow<String?>(null)
+    /** Pedido para o ecrã Finanças abrir um separador (nome de `FinanceTab`: CARD, MEALS, INVOICES). */
+    val openFinanceTab: StateFlow<String?> = _financeTab.asStateFlow()
+    fun requestFinanceTab(tab: String) { _financeTab.value = tab }
+    fun consumeFinanceTab() { _financeTab.value = null }
 
     fun consumeMessage() { _message.value = null }
     fun consumeTab() { _tab.value = null }

@@ -186,3 +186,24 @@ já pronto (ponte feita no servidor). O utilizador só escreve o email+password 
 Nota: o caminho `magic/Autenticacao/LoginEncarregadoEducacao {NumeroCartao,Pin}` (modelo `PlayLoadLogin`) é só para quem
 regista o cartão à mão; rejeita o email do Inovar. O caminho normal (acima) **não precisa de cartão nem PIN**, só do login
 do Inovar. Formato exato das respostas de `magic/Acessos` e `GetContas` por confirmar em runtime (parsing defensivo na app).
+
+### 8.3 Teste no dispositivo (2026-12-05) — o backend bloqueia clientes não oficiais
+Instalada a app e lido o `logcat` (tag `SigeShape`), com a conta real:
+- `escolas/comsige`: **200** em `https://schoolappapi.inovarmais.com/api/schoolapp/escolas/comsige` com `apikey` **e** `Token` = `22984ebe-790b-4dd4-97a9-04fbb0e0eac4`.
+  Para este agrupamento devolve `uriInovarAlunos=https://aeescultorfsa.inovarmais.com/alunos/` e `uriUnicard=https://inovar.escultorfsa.pt/portalunicard/`
+  (ou seja, o SIGE real é `inovar.escultorfsa.pt`, não `aeescultorfs.unicard.pt`).
+- `POST {uriInovarAlunos}api/schoolapp/token` e `POST {uriInovarAlunos}api/schoolapp/alunos/V2/`: **403 com corpo vazio**, com o User-Agent `okhttp`.
+  O servidor do agrupamento (`*.inovarmais.com`) rejeita pedidos que não venham da app oficial. A app oficial (.NET MAUI) usa o
+  User-Agent por omissão do Android (Dalvik). **Replicar esse User-Agent seria fazer passar o nosso cliente pela app oficial para
+  contornar um controlo de acesso do fornecedor — não é feito.** Logo, entradas/saídas e saldo ficam indisponíveis para um cliente
+  independente, por decisão do servidor do Inovar, não por limitação da app. (Só a `escolas/comsige`, pública, responde a terceiros.)
+
+
+**Confirmado no dispositivo (2026-12-07):** os 403 de `token` e `alunos/V2` vêm do **Cloudflare** (`Server: cloudflare`,
+`CF-Ray`, corpo vazio, HTTP/2), não do servidor de origem. O Cloudflare (gestão de bots do Inovar) distingue o cliente pela
+impressão digital TLS/HTTP2, por isso mudar o User-Agent (Dalvik ou navegador mobile) **não resolve**. A app oficial (.NET MAUI)
+passa porque usa o Android System WebView que tem a impressão digital correta; o OkHttp da app escola-pais tem uma fingerprint
+diferente e é bloqueado. Contornar essa proteção (forjar impressões digitais, usar WebView para enganar) seria **circunvenção
+de um controlo de segurança do fornecedor** — não é feito, mesmo com a escola a autorizar o uso dos dados. Caminho legítimo:
+pedir ao **Inovar** acesso oficial/autorizado (whitelist ou API). Até lá, entradas/saídas e saldo ficam indisponíveis num cliente
+independente. Tudo o resto (API Consulta) continua a funcionar.

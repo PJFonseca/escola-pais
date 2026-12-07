@@ -158,9 +158,10 @@ class FakeSchoolRepository(
     override fun capabilities(studentId: String): Set<Capability> =
         student(studentId)?.sources.orEmpty().flatMapTo(mutableSetOf()) { src ->
             when (src) {
-                Source.SIGA -> listOf(Capability.MEALS, Capability.MEAL_BOOKING, Capability.MENUS, Capability.MESSAGES, Capability.FINANCE)
+                Source.SIGA -> listOf(Capability.MEALS, Capability.MEAL_BOOKING, Capability.MENUS, Capability.MESSAGES, Capability.FINANCE,
+                    Capability.MEAL_ACCOUNT, Capability.CARD_TOPUP)
                 Source.INOVAR -> listOf(
-                    Capability.AGENDA, Capability.ABSENCES, Capability.EVALUATIONS, Capability.PERIOD_ASSESSMENTS, Capability.SCHOOL_INFO, Capability.MESSAGES,
+                    Capability.AGENDA, Capability.ABSENCES, Capability.EVALUATIONS, Capability.PERIOD_ASSESSMENTS, Capability.SCHOOL_INFO, Capability.MESSAGES, Capability.SCHOOL_ACCESS, Capability.CARD_BALANCE, Capability.CARD_STATEMENT,
                 )
             }
         }
@@ -305,6 +306,61 @@ class FakeSchoolRepository(
     override suspend fun balance(studentId: String): Aggregate<Balance> =
         aggregate(studentId, Feature.BALANCE, Source.SIGA) {
             listOf(Balance(Source.SIGA, Money.ofEuros("12.40"), available = Money.ofEuros("12.40"), hasWallet = true))
+        }
+
+    override suspend fun schoolAccess(studentId: String): Aggregate<pt.escolapais.core.model.SchoolAccessEvent> =
+        aggregate(studentId, Feature.SCHOOL_ACCESS, Source.INOVAR) {
+            val d = today
+            fun at(day: LocalDate, h: Int, m: Int) = day.atTime(h, m).atZone(pt.escolapais.core.model.SCHOOL_ZONE).toInstant()
+            listOf(
+                pt.escolapais.core.model.SchoolAccessEvent(Source.INOVAR, at(d, 8, 12), pt.escolapais.core.model.AccessKind.IN),
+                pt.escolapais.core.model.SchoolAccessEvent(Source.INOVAR, at(d.minusDays(1), 8, 5), pt.escolapais.core.model.AccessKind.IN),
+                pt.escolapais.core.model.SchoolAccessEvent(Source.INOVAR, at(d.minusDays(1), 13, 20), pt.escolapais.core.model.AccessKind.OUT),
+            )
+        }
+
+    override suspend fun cardAccounts(studentId: String): Aggregate<pt.escolapais.core.model.CardAccount> =
+        aggregate(studentId, Feature.CARD_BALANCE, Source.INOVAR) {
+            listOf(pt.escolapais.core.model.CardAccount(Source.INOVAR, "Normal", 1000, java.time.LocalDate.of(2027, 7, 31)))
+        }
+
+    override suspend fun cardStatement(studentId: String, page: Int): Aggregate<pt.escolapais.core.model.CardStatementEntry> =
+        aggregate(studentId, Feature.CARD_STATEMENT, Source.INOVAR) {
+            fun at(day: LocalDate, h: Int, m: Int) = day.atTime(h, m).atZone(pt.escolapais.core.model.SCHOOL_ZONE).toInstant()
+            listOf(
+                pt.escolapais.core.model.CardStatementEntry(
+                    Source.INOVAR, at(today.minusDays(1), 12, 30), "Factura Simplificada FS2024/000123", "Compra", -200, 1000, 502,
+                ),
+                pt.escolapais.core.model.CardStatementEntry(
+                    Source.INOVAR, at(today.minusDays(8), 10, 0), "Carregamento CARR/000045", "Carregamento", 1000, 1200, 501,
+                ),
+            )
+        }
+
+    override suspend fun cardStatementDetails(studentId: String, documentId: Int): Aggregate<pt.escolapais.core.model.CardStatementLine> =
+        aggregate(studentId, Feature.CARD_STATEMENT, Source.INOVAR) {
+            listOf(pt.escolapais.core.model.CardStatementLine(Source.INOVAR, "Almoço", 1.0, 200))
+        }
+
+    override suspend fun mealAccount(studentId: String): Aggregate<pt.escolapais.core.model.MealAccount> =
+        aggregate(studentId, Feature.MEAL_ACCOUNT, Source.SIGA) {
+            listOf(
+                pt.escolapais.core.model.MealAccount(
+                    Source.SIGA, -1000,
+                    listOf(
+                        pt.escolapais.core.model.MealAccountUnit(
+                            1, "Almoço", "Escalão A", mealPriceCents = 200, monthlyFeeCents = 0, estimateCents = 4000,
+                            balanceCents = -1000, enrolled = true,
+                        ),
+                        pt.escolapais.core.model.MealAccountUnit(2, "Prolongamento", enrolled = false),
+                    ),
+                ),
+            )
+        }
+
+    override suspend fun topupReferences(studentId: String): Aggregate<pt.escolapais.core.model.CardTopupReference> =
+        aggregate(studentId, Feature.CARD_TOPUP, Source.SIGA) {
+            listOf(pt.escolapais.core.model.CardTopupReference(Source.SIGA, "21000", "123 456 789", 500, "Multibanco"))
         }
 
     override suspend fun invoices(studentId: String): Aggregate<Invoice> =

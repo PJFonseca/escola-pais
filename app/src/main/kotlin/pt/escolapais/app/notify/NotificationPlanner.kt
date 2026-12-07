@@ -12,6 +12,10 @@ import pt.escolapais.core.model.Money
 import pt.escolapais.core.model.AssessmentKind
 import pt.escolapais.core.model.PeriodAssessment
 import pt.escolapais.app.ui.inbox.inboxKey
+import pt.escolapais.core.model.AccessKind
+import pt.escolapais.core.model.CardAccount
+import pt.escolapais.core.model.SchoolAccessEvent
+import pt.escolapais.core.model.SCHOOL_ZONE
 import pt.escolapais.core.model.Source
 import pt.escolapais.core.model.Student
 import pt.escolapais.core.result.ConnectorError
@@ -21,12 +25,12 @@ import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 
 enum class NotifChannel(val id: String) {
-    LUNCH("lunch"), TESTS("tests"), ABSENCES("absences"), PAYMENTS("payments"), GRADES("grades"), NOTICES("notices"), ACCOUNT("account"), UPDATES("updates"),
+    LUNCH("lunch"), TESTS("tests"), ABSENCES("absences"), PAYMENTS("payments"), GRADES("grades"), NOTICES("notices"), ACCOUNT("account"), UPDATES("updates"), ACCESS("access"), CARD("card"),
 }
 
 enum class NotifKind {
     LUNCH_REMINDER, TEST_TOMORROW, NEW_ABSENCE, NEW_INVOICE, NEW_REFERENCE, REFERENCE_READY, INVOICE_DUE, NEW_MESSAGES, NEW_GRADES_INTERCALAR, NEW_GRADES_FINAL,
-    ACCOUNT_AUTH, ACCOUNT_CAPTCHA, ACCOUNT_ACTION,
+    ACCOUNT_AUTH, ACCOUNT_CAPTCHA, ACCOUNT_ACTION, ACCESS_IN, ACCESS_OUT, LOW_BALANCE,
 }
 
 /**
@@ -61,6 +65,8 @@ data class StudentData(
     val messages: List<Message>? = null,
     val invoices: List<Invoice>? = null,
     val periods: List<PeriodAssessment>? = null,
+    val access: List<SchoolAccessEvent>? = null,
+    val cardAccounts: List<CardAccount>? = null,
 )
 
 data class Plan(val drafts: List<NotifDraft>, val seen: Set<String>)
@@ -175,6 +181,31 @@ object NotificationPlanner {
                             )
                         }
                     }
+                }
+            }
+
+            if (sid in prefs.accessStudents && d.access != null) {
+                // Só avisa do acesso mais recente de entre os novos (a primeira leitura é linha de base silenciosa).
+                val keyed = d.access.associateBy { "acc|$sid|${it.at.epochSecond}|${it.kind}" }
+                newItems(keyed.keys, "acc", sid, out, quiet)?.let { fresh ->
+                    val latest = fresh.mapNotNull { keyed[it] }.maxByOrNull { it.at }
+                    if (latest != null) {
+                        drafts += NotifDraft(
+                            NotifChannel.ACCESS, if (latest.kind == AccessKind.IN) NotifKind.ACCESS_IN else NotifKind.ACCESS_OUT,
+                            "acc|$sid", name, detail = latest.at.atZone(SCHOOL_ZONE).toLocalTime().withSecond(0).withNano(0).toString(),
+                            studentId = sid,
+                        )
+                    }
+                }
+            }
+
+            if (prefs.lowBalance && !d.cardAccounts.isNullOrEmpty()) {
+                val total = d.cardAccounts.sumOf { it.balanceCents }
+                val key = "lowbal|$sid"
+                if (total >= NotificationPrefs.LOW_BALANCE_CENTS) out -= key
+                else if (key !in out && !quiet) {
+                    out += key
+                    drafts += NotifDraft(NotifChannel.CARD, NotifKind.LOW_BALANCE, key, name, amount = Money(total).format(), studentId = sid)
                 }
             }
 

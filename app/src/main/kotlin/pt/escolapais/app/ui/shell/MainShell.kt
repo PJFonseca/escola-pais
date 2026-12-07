@@ -157,7 +157,8 @@ fun MainShell(
         val target = link.studentId?.takeIf { id -> selection.students.any { it.id == id } }
         if (target != null && selection.selected?.id != target) selectionVm.select(target)
         if (link.tab == pt.escolapais.app.DeepLinks.TAB_EVALUATIONS) pt.escolapais.app.DeepLinks.requestEvaluations()
-        val route = if (link.tab == pt.escolapais.app.DeepLinks.TAB_EVALUATIONS) MainTab.SCHOOL.route else link.tab
+        if (link.tab == pt.escolapais.app.DeepLinks.TAB_ACCESS) pt.escolapais.app.DeepLinks.requestAccess()
+        val route = if (link.tab == pt.escolapais.app.DeepLinks.TAB_EVALUATIONS || link.tab == pt.escolapais.app.DeepLinks.TAB_ACCESS) MainTab.SCHOOL.route else link.tab
         MainTab.entries.firstOrNull { it.route == route }?.let { runCatching { go(it) } }
         pt.escolapais.app.DeepLinks.consumeTab()
     }
@@ -233,6 +234,10 @@ fun MainShell(
                                         onOpenMeals = { go(MainTab.MEALS) }, onOpenSchool = { go(MainTab.SCHOOL) },
                                         onOpenEvaluations = { pt.escolapais.app.DeepLinks.requestEvaluations(); go(MainTab.SCHOOL) },
                                         onOpenFinance = { go(MainTab.FINANCE) }, onOpenMessages = { go(MainTab.MESSAGES) },
+                                        onOpenAccess = { pt.escolapais.app.DeepLinks.requestSchoolTab("ACCESS"); go(MainTab.SCHOOL) },
+                                        onOpenAbsences = { pt.escolapais.app.DeepLinks.requestSchoolTab("ABSENCES"); go(MainTab.SCHOOL) },
+                                        onOpenTests = { pt.escolapais.app.DeepLinks.requestSchoolTab("EVENTS"); go(MainTab.SCHOOL) },
+                                        onOpenCard = { pt.escolapais.app.DeepLinks.requestFinanceTab("CARD"); go(MainTab.FINANCE) },
                                         onSelectStudent = selectionVm::select, onAddAccount = onAddAccount,
                                         accounts = deps.repository.accounts(), onLinkProfile = onLinkProfile,
                                     ),

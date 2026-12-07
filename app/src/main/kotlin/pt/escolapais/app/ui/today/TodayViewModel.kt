@@ -7,6 +7,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pt.escolapais.app.ui.common.ScheduleLine
@@ -69,7 +70,25 @@ data class TodaySummary(
     val invoices: Section<Invoice> = Section.Loading,
     /** Períodos cujas notas saíram nos últimos 7 dias (cartão "Novas avaliações"). */
     val newGrades: List<PeriodAssessment> = emptyList(),
+    /** Acessos de hoje à escola (Unicard), por ordem; vazio = nada hoje. */
+    val todayAccess: List<pt.escolapais.core.model.SchoolAccessEvent> = emptyList(),
+    /** Saldo do cartão NORMAL (Unicard/Inovar) em cêntimos; `null` se o educando não tem saldo de cartão. */
+    val cardBalanceCents: Long? = null,
 ) {
+    /** Primeira entrada de hoje. */
+    val firstEntry: pt.escolapais.core.model.SchoolAccessEvent? get() =
+        todayAccess.filter { it.kind == pt.escolapais.core.model.AccessKind.IN }.minByOrNull { it.at }
+
+    /** Última saída de hoje (depois da primeira entrada, se esta existir). */
+    val lastExit: pt.escolapais.core.model.SchoolAccessEvent? get() {
+        val entry = firstEntry
+        return todayAccess.filter { it.kind == pt.escolapais.core.model.AccessKind.OUT && (entry == null || it.at >= entry.at) }
+            .maxByOrNull { it.at }
+    }
+
+    /** Almoço de hoje marcado e que ainda se pode desmarcar (prazo não passado). */
+    val cancellableLunch: Meal? get() = todayMeal?.takeIf { it.booked && it.canChange(now) }
+
     fun has(c: Capability) = c in capabilities
 
     val todayMeal: Meal? get() = meals.itemsOrEmpty().filter { it.date == today }
@@ -137,6 +156,12 @@ class TodayViewModel(
 ) : ViewModel() {
     private val _state = MutableStateFlow(TodayUiState())
     val state: StateFlow<TodayUiState> = _state.asStateFlow()
+
+    init {
+        // No arranque as contas ligam-se uma a uma: quando o conjunto de conectores muda (ou termina de ligar), recarrega
+        // tudo como um pull-to-refresh, senão as secções que dependem de capacidades ainda em falta ficam por carregar.
+        viewModelScope.launch { repository.connectorsVersion.drop(1).collect { refresh() } }
+    }
 
     private var job: Job? = null
     private var current: Targets? = null
@@ -211,6 +236,16 @@ class TodayViewModel(
                     .filter { it.hasGrades && "${it.kind}|${it.periodId}" in recent }
                 update(id) { it.copy(newGrades = items) }
             }
+        }
+        if (Capability.SCHOOL_ACCESS in caps) launch {
+            val todays = repository.schoolAccess(id).items
+                .filter { it.at.atZone(SCHOOL_ZONE).toLocalDate() == today }.sortedBy { it.at }
+            update(id) { it.copy(todayAccess = todays) }
+        }
+        // Só o cartão (Unicard/Inovar): as contas do SIGA são das refeições, não do cartão.
+        if (Capability.CARD_BALANCE in caps || Capability.CARD_STATEMENT in caps) launch {
+            val accounts = repository.cardAccounts(id).items.filter { it.source == Source.INOVAR }
+            update(id) { it.copy(cardBalanceCents = if (accounts.isEmpty()) null else accounts.sumOf { a -> a.balanceCents }) }
         }
         if (Capability.FINANCE in caps) launch {
             val r = repository.invoices(id).toSection()

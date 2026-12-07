@@ -60,6 +60,11 @@ class AppContainer(context: Context) : AppDependencies {
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
 
+    init {
+        // Diagnóstico estrutural do SIGE (só nomes/tipos de campos, nunca valores).
+        pt.escolapais.connectors.inovar.SigeShapeLog.sink = { android.util.Log.i("SigeShape", it) }
+    }
+
     val updater = pt.escolapais.app.update.Updater(app, httpClient, environment.userAgent, BuildConfig.VERSION_CODE)
     val updates = pt.escolapais.app.update.UpdateController(updater, scope)
 

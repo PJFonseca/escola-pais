@@ -20,18 +20,26 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.MediaType.Companion.toMediaType
+import pt.escolapais.core.connector.CardBalanceProvider
+import pt.escolapais.core.connector.CardTopupProvider
 import pt.escolapais.core.connector.ConnectorEnvironment
 import pt.escolapais.core.connector.Credentials
 import pt.escolapais.core.connector.FinanceProvider
+import pt.escolapais.core.connector.InvoiceDocumentProvider
+import pt.escolapais.core.connector.MealAccountProvider
 import pt.escolapais.core.connector.LoginInfo
 import pt.escolapais.core.connector.MealBookingProvider
 import pt.escolapais.core.connector.MenusProvider
 import pt.escolapais.core.connector.MessagesProvider
 import pt.escolapais.core.model.Balance
+import pt.escolapais.core.model.CardAccount
+import pt.escolapais.core.model.CardTopupReference
 import pt.escolapais.core.model.DateRange
 import pt.escolapais.core.model.Invoice
+import pt.escolapais.core.model.InvoiceDocument
 import pt.escolapais.core.model.InvoiceStatus
 import pt.escolapais.core.model.Meal
+import pt.escolapais.core.model.MealAccount
 import pt.escolapais.core.model.MealLockReason
 import pt.escolapais.core.model.MealPlate
 import pt.escolapais.core.model.MealStatus
@@ -71,7 +79,8 @@ class SigaConnector(
     private val centralUrl: HttpUrl = DEFAULT_CENTRAL_URL.toHttpUrl(),
     client: OkHttpClient = OkHttpClient(),
     private val nodeUrlOverride: HttpUrl? = null,
-) : MealBookingProvider, MenusProvider, MessagesProvider, FinanceProvider {
+) : MealBookingProvider, MenusProvider, MessagesProvider, FinanceProvider, CardBalanceProvider,
+    MealAccountProvider, CardTopupProvider, InvoiceDocumentProvider {
 
     override val source: Source = Source.SIGA
 
@@ -85,6 +94,11 @@ class SigaConnector(
         val idSchoolYear: String,
         val schoolYearLabel: String?,
         val children: List<Child>,
+        /** `IdUserEncrypted` do encarregado (para `GET_UserData`). */
+        val parentEncryptedId: String? = null,
+        /** `IdUserType` e `IdLanguage` do login (para `GET_ConsultaMovimentos`, a conta das refeições). */
+        val idUserType: String = "",
+        val idLanguage: String = "",
     )
 
     private class Child(
@@ -197,6 +211,9 @@ class SigaConnector(
             idSchoolYear = info.str("IdSchoolYear").orEmpty(),
             schoolYearLabel = info.str("SchoolYearDescription"),
             children = children,
+            parentEncryptedId = info.str("IdUserEncrypted") ?: info["UserExtra"].obj()?.str("IdUserEncrypted"),
+            idUserType = info.str("IdUserType").orEmpty(),
+            idLanguage = info.str("IdLanguage").orEmpty(),
         )
         credentials = creds
         session = s
@@ -591,7 +608,12 @@ class SigaConnector(
                     .addQueryParameter("IdUser", enc).build().let { microGet(s, it) }
             }
             val o = unwrapMicro(text).obj()
-            o?.dbl("TotalBalance")?.let { Balance(Source.SIGA, Money.ofEuros(it), hasWallet = o.bool("HasWallet") == true) }
+            o?.dbl("TotalBalance")?.let {
+                Balance(
+                    Source.SIGA, Money.ofEuros(it), reserved = userDataChild(student)?.let(SigaCard::reserved),
+                    hasWallet = o.bool("HasWallet") == true,
+                )
+            }
         } catch (e: ConnectorException) {
             if (e.error is ConnectorError.NotAvailableAtSchool || e.error is ConnectorError.SessionExpired) throw e
             null
@@ -605,6 +627,178 @@ class SigaConnector(
                 ?: unexpected("Saldo: sem dados")
             Balance(Source.SIGA, Money.ofEuros(row.dbl("Saldo") ?: unexpected("Saldo: sem valor")), hasWallet = true)
         }
+    }
+
+    /**
+     * Saldos do cartão do educando: um por `BalanceTypes[]` de `GET_UserData` (saldo enriquecido) e, se existir, o
+     * saldo da escola do `GET_MicroIO_Balance` (entradas/saídas; só devolve um valor, não eventos com hora).
+     * Cada fonte é melhor esforço; só falha se nenhuma responder (e pelo menos uma deu erro).
+     */
+    override suspend fun cardAccounts(student: PlatformStudent): ConnectorResult<List<CardAccount>> = connectorCatching {
+        checkStudent(student)
+        val out = mutableListOf<CardAccount>()
+        var failure: ConnectorException? = null
+        suspend fun source(block: suspend () -> List<CardAccount>) {
+            try {
+                out += block()
+            } catch (e: ConnectorException) {
+                if (e.error is ConnectorError.SessionExpired) throw e
+                failure = failure ?: e
+            }
+        }
+        source { userDataChild(student, strict = true)?.let(SigaCard::typeAccounts).orEmpty() }
+        source {
+            val id = student.externalId.toLongOrNull() ?: return@source emptyList()
+            val text = authed(Feature.CARD_BALANCE) { s -> wsRequest(s, "GET_MicroIO_Balance", SigaCard.microIoParams(id)) }
+            listOfNotNull(SigaCard.microIoAccount(unwrapWs(text, allowNoData = true), student.externalId))
+        }
+        if (out.isEmpty()) failure?.let { throw it }
+        out
+    }
+
+    /**
+     * Carregamentos/carteira PayShop CTT: `GET apis/payshopctt/Wallet/GET_WalletAccountCollection?IdUser=<cifrado>`.
+     * Devolve o `ResponseObject` tal como vem (formato ainda não confirmado: por isso não entra em [cardAccounts]).
+     */
+    suspend fun walletAccounts(student: PlatformStudent): ConnectorResult<JsonElement?> = walletGet(student, "GET_WalletAccountCollection")
+
+    /**
+     * `GET apis/payshopctt/Wallet/GET_UserWalletCreate?IdUser=<cifrado>` (dados da carteira do utilizador). O nome sugere
+     * criação, mas é um GET (capturado da app oficial); nunca é chamado automaticamente. `ResponseObject` tal como vem.
+     */
+    suspend fun userWalletCreate(student: PlatformStudent): ConnectorResult<JsonElement?> = walletGet(student, "GET_UserWalletCreate")
+
+    private suspend fun walletGet(student: PlatformStudent, method: String): ConnectorResult<JsonElement?> = connectorCatching {
+        checkStudent(student)
+        val enc = student.enc()
+        val text = authed(Feature.CARD_BALANCE) { s ->
+            s.node.newBuilder().addPathSegments("apis/payshopctt/Wallet/$method")
+                .addQueryParameter("IdUser", enc).build().let { microGet(s, it) }
+        }
+        // ResponseCode 4 / NODATA = sem dados: sucesso vazio (não um erro).
+        if (parse(text).obj()?.int("ResponseCode") == 4) null else unwrapMicro(text)
+    }
+
+    /**
+     * `GET_UserData` (com o `IdUserEncrypted` do encarregado) → o educando de [student] em `ChildUsers[]`.
+     * Com [strict] os erros propagam-se; senão (enriquecimento do saldo) qualquer falha dá `null`.
+     */
+    private suspend fun userDataChild(student: PlatformStudent, strict: Boolean = false): JsonObject? = try {
+        val parentEnc = session?.parentEncryptedId ?: unexpected("GET_UserData: sem IdUserEncrypted do encarregado")
+        val text = authed(Feature.BALANCE) { s -> wsRequest(s, "GET_UserData", buildJsonObject { put("IdUserEncrypted", parentEnc) }) }
+        SigaCard.childOf(unwrapWs(text, allowNoData = true), student.externalId)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        if (strict) throw e else null
+    }
+
+    // ---------------------------------------------------------------- movimentos, faturas e documentos
+
+    /**
+     * Conta das refeições (`GET_ConsultaMovimentos`; NÃO é um extrato do cartão): `SaldoTotal` e as `Unidade[]` (escalão,
+     * preço, mensalidade, estimativa, saldo). `IdSchoolGrade` e `IdSchool` vêm do educando em `GET_UserData` (o login só tem os
+     * do encarregado); `IdUserType`/`Language` do login. `NODATA` = conta vazia.
+     * Fora de âmbito (existem; não implementados): `GET_Pagamentos {IdUser,IdSchoolYear,IdProject,IdSchoolGrade}` e
+     * `GET_MapaConsumos {IdUserEncrypted,IdSchool,IdProject,IdUnidade,IdSchoolYear}`; `GET_Referencias` já é usado em [topupReferences].
+     */
+    override suspend fun mealAccount(student: PlatformStudent): ConnectorResult<MealAccount> = connectorCatching {
+        checkStudent(student)
+        val child = userDataChild(student, strict = true)
+        val s0 = session ?: throw ConnectorException(ConnectorError.SessionExpired("Sem sessão SIGA"))
+        val params = SigaCard.mealAccountParams(
+            idUser = student.externalId,
+            idSchoolYear = s0.idSchoolYear, idProject = s0.idProject, idUserType = s0.idUserType,
+            idSchool = child?.str("IdSchool") ?: s0.idSchool,
+            language = s0.idLanguage,
+            idSchoolGrade = child?.str("IdSchoolGrade").orEmpty(),
+        )
+        val text = authed(Feature.MEAL_ACCOUNT) { s -> wsRequest(s, "GET_ConsultaMovimentos", params) }
+        SigaCard.mealAccount(unwrapWs(text, allowNoData = true)) ?: MealAccount(Source.SIGA, 0L, emptyList())
+    }
+
+    /**
+     * Referência(s) Multibanco/Payshop para carregar o cartão, SÓ LEITURA (o pagamento é feito fora da app).
+     * Fonte principal: `GET_Referencias {IdUser, IdSchoolYear, IdProject}` (no dispositivo devolve NODATA = lista vazia);
+     * secundária (melhor esforço): campos `PayShopReference`/`MinimumPayshopLoad` de [walletAccounts].
+     * TODO(confirmar no dispositivo): parsing tolerante; cada resultado leva o JSON original em `raw`. Só falha se nenhuma
+     * fonte responder e pelo menos uma deu erro.
+     */
+    override suspend fun topupReferences(student: PlatformStudent): ConnectorResult<List<CardTopupReference>> = connectorCatching {
+        checkStudent(student)
+        val s0 = session ?: throw ConnectorException(ConnectorError.SessionExpired("Sem sessão SIGA"))
+        val out = mutableListOf<CardTopupReference>()
+        var failure: ConnectorException? = null
+        suspend fun source(block: suspend () -> List<CardTopupReference>) {
+            try {
+                out += block()
+            } catch (e: ConnectorException) {
+                if (e.error is ConnectorError.SessionExpired) throw e
+                failure = failure ?: e
+            }
+        }
+        source {
+            val params = SigaCard.referencesParams(
+                student.externalId, student.attributes[PlatformStudent.Keys.SIGA_SCHOOL_YEAR_ID] ?: s0.idSchoolYear,
+                student.attributes[PlatformStudent.Keys.SIGA_PROJECT_ID] ?: s0.idProject,
+            )
+            val text = authed(Feature.CARD_TOPUP) { s -> wsRequest(s, "GET_Referencias", params) }
+            SigaCard.topupReferences(unwrapWs(text, allowNoData = true))
+        }
+        source {
+            val wallet = (walletAccounts(student) as? ConnectorResult.Success)?.value
+            SigaCard.topupReferences(wallet, defaultMethod = "Payshop")
+                .filter { it.reference != null } // da carteira só interessa o que traz referência Payshop
+        }
+        if (out.isEmpty()) failure?.let { throw it }
+        out.distinctBy { it.entity to it.reference }
+    }
+
+    /**
+     * Fatura/documento: `GET_Faturas` com `IdComprovativoHeader` = [receiptId] (`Invoice.receiptId`).
+     * Mesmo `Documento[]` de [invoices], mas só o documento pedido. Campos por confirmar no dispositivo.
+     */
+    suspend fun invoiceDocuments(student: PlatformStudent, receiptId: String): ConnectorResult<List<Invoice>> = connectorCatching {
+        checkStudent(student)
+        val s0 = session ?: throw ConnectorException(ConnectorError.SessionExpired("Sem sessão SIGA"))
+        val params = SigaCard.invoiceParams(
+            student.externalId, student.attributes[PlatformStudent.Keys.SIGA_SCHOOL_YEAR_ID] ?: s0.idSchoolYear,
+            student.attributes[PlatformStudent.Keys.SIGA_PROJECT_ID] ?: s0.idProject, receiptId,
+        )
+        val text = authed(Feature.INVOICES) { s -> wsRequest(s, "GET_Faturas", params) }
+        val today = LocalDate.now(env.clock)
+        unwrapWs(text, allowNoData = true).obj()?.get("Documento").arr().orEmpty()
+            .mapNotNull { it.obj() }.mapNotNull { invoiceOf(it, today) }
+    }
+
+    /** [InvoiceDocumentProvider]: o PDF da fatura/recibo para a app abrir. Falha se a resposta não trouxer conteúdo. */
+    override suspend fun invoiceDocument(student: PlatformStudent, receiptId: String): ConnectorResult<InvoiceDocument> =
+        when (val r = invoiceDocumentRaw(student, receiptId)) {
+            is ConnectorResult.Failure -> r
+            is ConnectorResult.Success -> {
+                val b64 = r.value.base64?.takeIf { it.isNotBlank() }
+                if (b64 == null) ConnectorResult.failure(ConnectorError.Unexpected("SIGA: documento sem conteúdo"))
+                else ConnectorResult.success(InvoiceDocument(b64, r.value.fileName, r.value.mimeType))
+            }
+        }
+
+    /**
+     * PDF da fatura/recibo (`GET_MICROIO_Document`; alternativa `GET_MICROIO_DOC` via [method]). Devolve o conteúdo base64
+     * e o `ResponseObject` original, sem o desenhar nem guardar. TODO(confirmar no dispositivo): nome do método, corpo do
+     * pedido (palpite, ver [SigaCard.documentParams]) e campos da resposta.
+     */
+    suspend fun invoiceDocumentRaw(
+        student: PlatformStudent, receiptId: String, method: String = "GET_MICROIO_Document",
+    ): ConnectorResult<SigaDocument> = connectorCatching {
+        checkStudent(student)
+        require(method == "GET_MICROIO_Document" || method == "GET_MICROIO_DOC") { "Método inválido: $method" }
+        val s0 = session ?: throw ConnectorException(ConnectorError.SessionExpired("Sem sessão SIGA"))
+        val params = SigaCard.documentParams(
+            student.externalId, student.attributes[PlatformStudent.Keys.SIGA_SCHOOL_YEAR_ID] ?: s0.idSchoolYear,
+            student.attributes[PlatformStudent.Keys.SIGA_PROJECT_ID] ?: s0.idProject, receiptId,
+        )
+        val text = authed(Feature.DOCUMENTS) { s -> wsRequest(s, method, params) }
+        SigaCard.document(unwrapWs(text, allowNoData = true))
     }
 
     override suspend fun invoices(student: PlatformStudent): ConnectorResult<List<Invoice>> = connectorCatching {
@@ -639,13 +833,20 @@ class SigaConnector(
         invoices.sortedWith(compareByDescending<Invoice> { it.issueDate }.thenByDescending { it.number })
     }
 
+    /**
+     * `GET_Faturas` → `Documento[]` (formato confirmado no dispositivo): `Codigo`, `DataEmissao`, `DataLimitePagamento`,
+     * `DataPagamento`, `Descricao`, `Estado` (int, significado por confirmar), `IdComprovativoHeader`, `TipoNumerario`,
+     * `PeriodoFaturacaoInit/End`, `ValorTotal`/`ValorAPagar`/`ValorFinal`/`ValorMulta` (texto decimal em euros),
+     * `Detalhes.Unidade[]` (`Descricao`, `Valor`, `ValorFinal`), `OutrosDocumentos[]`. Não há referência de pagamento no documento.
+     */
     private fun invoiceOf(o: JsonObject, today: LocalDate): Invoice? {
         val code = o.str("Codigo") ?: return null
-        val total = o.dbl("ValorTotal") ?: return null
+        val total = o.dbl("ValorFinal") ?: o.dbl("ValorTotal") ?: o.dbl("ValorAPagar") ?: return null
         val due = o.dbl("ValorAPagar")
         val paid = o.str("DataPagamento")?.let(::parseDate)
         val dueDate = o.str("DataLimitePagamento")?.let(::parseDate)
-        val label = o.str("Estado")
+        // `Estado` é um inteiro (sem tabela conhecida): só serve de rótulo se vier como texto.
+        val label = o.str("Estado")?.trim()?.takeIf { it.isNotEmpty() && it.toIntOrNull() == null }
         val status = when {
             label?.contains("anulad", true) == true -> InvoiceStatus.CANCELLED
             paid != null || (due != null && due <= 0.0) -> InvoiceStatus.PAID
@@ -655,14 +856,17 @@ class SigaConnector(
         }
         val start = o.str("PeriodoFaturacaoInit")?.let(::parseDate)
         val end = o.str("PeriodoFaturacaoEnd")?.let(::parseDate)
+        val description = o.str("Descricao")?.trim()?.ifEmpty { null }
         val lines = o["Detalhes"].obj()?.get("Unidade").arr().orEmpty().mapNotNull { it.obj() }
             .mapNotNull { it.str("Descricao") ?: it.str("Unidade") ?: it.str("Nome") }
+            .ifEmpty { listOfNotNull(description) }
         return Invoice(
             source = Source.SIGA, externalId = code, number = code,
             issueDate = o.str("DataEmissao")?.let(::parseDate), dueDate = dueDate, paidDate = paid,
             billingPeriod = if (start != null && end != null && !end.isBefore(start)) DateRange(start, end) else null,
             total = Money.ofEuros(total), amountDue = due?.let { Money.ofEuros(it) },
             status = status, statusLabel = label, paymentMethod = o.str("TipoNumerario"), lines = lines,
+            description = description, receiptId = o.str("IdComprovativoHeader"),
         )
     }
 
@@ -777,7 +981,8 @@ class SigaConnector(
         return when (val code = root.int("ResponseCode")) {
             1 -> root["ResponseObject"]?.let(::decodeNested)
             4 -> if (allowNoData) null else unexpected("SIGA: sem dados")
-            else -> unexpected("SIGA: ResponseCode $code (${root.str("ResponseMessage")})")
+            else -> if (allowNoData && root.str("ResponseMessage")?.trim().equals("NODATA", ignoreCase = true)) null
+            else unexpected("SIGA: ResponseCode $code (${root.str("ResponseMessage")})")
         }
     }
 

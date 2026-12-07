@@ -66,7 +66,6 @@ import pt.escolapais.app.ui.common.openUrl
 import pt.escolapais.app.ui.common.weekdayLong
 import pt.escolapais.app.ui.components.EmptyState
 import pt.escolapais.app.ui.components.SectionBody
-import pt.escolapais.app.ui.components.SourceChip
 import pt.escolapais.app.ui.components.StaleBanner
 import pt.escolapais.app.ui.components.StatusPill
 import pt.escolapais.app.ui.components.TodayCard
@@ -163,7 +162,6 @@ fun MealsContent(
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item("stale") { StaleBanner(listOf(state.meals, state.balance, state.menus), state.loadedAt, onRefresh) }
             item("balance") { BalanceLine(state, onRefresh) }
-            if (state.month == java.time.YearMonth.from(state.today)) item("today") { TodayMealCard(state, studentName, onRefresh) }
             item("calendar") { CalendarCard(state, onMonth, onSelectDay, onRefresh) }
             item("menu") { MenuButton(state, onRefresh) { context.openUrl(it) } }
             item("hint") {
@@ -338,24 +336,6 @@ private fun BalanceLine(state: MealsUiState, onRefresh: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            SourceChip(Source.SIGA)
-        }
-    }
-}
-
-@Composable
-private fun TodayMealCard(state: MealsUiState, name: String, onRefresh: () -> Unit) {
-    val title = stringResource(R.string.meals_today)
-    TodayCard(title, sources = listOf(Source.SIGA)) {
-        SectionBody(state.meals, "meals", onRefresh, unavailableSource = Source.SIGA, compact = true, empty = {
-            Text(stringResource(R.string.lunch_none_today), style = MaterialTheme.typography.bodyLarge)
-        }) {
-            val meal = state.mealsByDay[state.today]
-            if (meal == null || meal.status == MealStatus.UNAVAILABLE) {
-                Text(stringResource(R.string.lunch_none_today), style = MaterialTheme.typography.bodyLarge)
-            } else {
-                MealSummary(meal, state.now, name)
-            }
         }
     }
 }
@@ -415,7 +395,10 @@ private fun symbolFor(meal: Meal?, today: LocalDate): DaySymbol? = when {
     meal == null || meal.status == MealStatus.UNAVAILABLE -> null
     meal.fine?.isZero == false -> DaySymbol(Icons.Outlined.Warning, Tone.Warning, R.string.cal_fine)
     meal.booked && meal.attended == false -> DaySymbol(Icons.Outlined.Close, Tone.Danger, R.string.cal_not_attended)
-    meal.booked && meal.locked && !meal.date.isBefore(today) -> DaySymbol(Icons.Outlined.Lock, Tone.Success, R.string.cal_locked)
+    // Dias passados ficam fechados (cadeado), marcados ou não.
+    meal.date.isBefore(today) ->
+        if (meal.booked) DaySymbol(Icons.Outlined.Lock, Tone.Success, R.string.cal_past_booked) else DaySymbol(Icons.Outlined.Lock, Tone.Neutral, R.string.cal_past)
+    meal.booked && meal.locked -> DaySymbol(Icons.Outlined.Lock, Tone.Success, R.string.cal_locked)
     meal.booked -> DaySymbol(Icons.Outlined.CheckCircle, Tone.Success, R.string.cal_booked)
     else -> DaySymbol(Icons.Outlined.Remove, Tone.Neutral, R.string.cal_not_booked)
 }

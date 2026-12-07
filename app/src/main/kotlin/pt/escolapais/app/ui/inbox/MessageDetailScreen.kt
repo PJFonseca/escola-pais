@@ -30,7 +30,6 @@ import pt.escolapais.app.di.appViewModel
 import pt.escolapais.app.ui.common.formatLong
 import pt.escolapais.app.ui.common.localDate
 import pt.escolapais.app.ui.components.EmptyState
-import pt.escolapais.app.ui.components.SourceChip
 
 /** Detalhe de uma mensagem. Abrir marca-a como lida só neste telemóvel. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,7 +59,6 @@ fun MessageDetailScreen(key: String, onBack: () -> Unit) {
                 Text(m.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
                 val meta = listOfNotNull(m.sender, m.sentAt?.localDate()?.formatLong(), item.student.displayName).joinToString(" · ")
                 Text(meta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                SourceChip(m.source)
                 Text(m.body ?: stringResource(R.string.message_no_body), style = MaterialTheme.typography.bodyLarge)
             }
         }

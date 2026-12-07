@@ -118,11 +118,11 @@
     <string name="today_attention">Precisa de atenção</string>
     <string name="today_lunch">Almoço</string>
     <string name="today_school">Hoje na escola</string>
+    <string name="today_card">Saldo do cartão</string>
+    <string name="today_cancel_lunch">Cancelar almoço</string>
     <string name="today_tests">Próximos testes</string>
     <string name="today_absences">Faltas</string>
     <string name="today_notices">Avisos novos (%1$d)</string>
-    <string name="today_notices_empty">Avisos</string>
-    <string name="notices_none">Sem avisos novos.</string>
     <string name="day_today">Hoje</string>
     <string name="lunch_booked">Almoço marcado</string>
     <string name="lunch_not_booked">Sem almoço marcado hoje</string>
@@ -151,13 +151,11 @@
     <string name="school_event">Evento</string>
     <string name="school_legend">Legenda: Teste = teste marcado; Falta por justificar = falta ainda sem justificação.</string>
     <string name="test_for">Teste de %1$s</string>
-    <string name="tests_none">Sem testes nos próximos 7 dias.</string>
     <plurals name="absences_to_justify">
         <item quantity="one">%1$d falta por justificar</item>
         <item quantity="many">%1$d faltas por justificar</item>
         <item quantity="other">%1$d faltas por justificar</item>
     </plurals>
-    <string name="absences_none">Sem faltas por justificar. Tudo em ordem.</string>
     <string name="absence_justified_desc">Falta justificada</string>
     <string name="absence_unjustified_desc">Falta por justificar</string>
     <string name="all_in_order">Tudo em ordem</string>
@@ -172,7 +170,6 @@
     <string name="badge_cancelled">Anulada</string>
 
     <!-- Refeições -->
-    <string name="meals_today">Hoje</string>
     <string name="meals_balance">Saldo disponível: %1$s</string>
     <string name="meals_price">Preço: %1$s</string>
     <string name="meals_read_only_hint">Para alterar um almoço, use o portal da câmara.</string>
@@ -182,6 +179,8 @@
     <string name="cal_next_month">Mês seguinte</string>
     <string name="cal_booked">almoço marcado</string>
     <string name="cal_not_booked">sem almoço marcado</string>
+    <string name="cal_past">dia passado, fechado</string>
+    <string name="cal_past_booked">almoço marcado, dia passado</string>
     <string name="cal_locked">almoço marcado, já fechado</string>
     <string name="cal_not_attended">almoço marcado, não utilizado</string>
     <string name="cal_fine">almoço com multa</string>
@@ -229,7 +228,9 @@
     <string name="period_appreciation">Apreciação</string>
     <string name="period_measures">Medidas</string>
     <string name="period_note_show">Toque para ler a observação do professor</string>
-    <string name="evaluations_year_summary">Resumo do ano</string>
+    <string name="evaluations_global">Apreciação global</string>
+    <string name="assessment_intercalar">Intercalar</string>
+    <string name="assessment_final">Final</string>
     <string name="channel_grades">Avaliações</string>
     <string name="channel_grades_desc">Quando saem novas avaliações intercalares ou de fim de período.</string>
     <string name="notif_grades_intercalar_title">Saíram as avaliações intercalares da %1$s (%2$s)</string>
@@ -243,6 +244,27 @@
     <string name="tab_evaluations">Avaliações</string>
     <string name="tab_behavior">Comportamento</string>
     <string name="tab_events">Eventos</string>
+    <string name="tab_access">Entradas e saídas</string>
+    <string name="access_empty">Sem registos de acessos</string>
+    <string name="access_empty_hint">Depende de a escola ter o sistema de torniquetes/cartão ligado ao Inovar.</string>
+    <string name="access_in_at">Entrou %1$s</string>
+    <string name="access_out_at">Saiu %1$s</string>
+    <string name="today_access_in">Entrou às %1$s</string>
+    <string name="today_access_out">Saiu às %1$s</string>
+    <string name="channel_access">Entradas e saídas</string>
+    <string name="channel_access_desc">Quando o educando entra ou sai da escola.</string>
+    <string name="channel_card">Cartão da escola</string>
+    <string name="channel_card_desc">Saldo do cartão de refeições baixo.</string>
+    <string name="notif_access_title">Escola</string>
+    <string name="notif_access_in">%1$s entrou na escola às %2$s</string>
+    <string name="notif_access_out">%1$s saiu da escola às %2$s</string>
+    <string name="notif_low_balance_title">Saldo do cartão baixo</string>
+    <string name="notif_low_balance_text">%1$s: saldo do cartão de %2$s</string>
+    <string name="notif_pref_access_header">Entradas e saídas da escola</string>
+    <string name="notif_pref_access_desc">A app só verifica de tempos a tempos (no mínimo de 15 em 15 minutos, limite do Android), por isso o aviso pode chegar com algum atraso.</string>
+    <string name="notif_pref_access_child">Avisar quando %1$s entra/sai</string>
+    <string name="notif_pref_low_balance">Avisar saldo do cartão baixo</string>
+    <string name="notif_pref_low_balance_desc">Quando o saldo desce abaixo de 3,00 €.</string>
     <string name="events_upcoming">Próximos eventos</string>
     <string name="events_past">Eventos anteriores</string>
     <string name="events_past_show">Mostrar eventos anteriores (%1$d)</string>
@@ -302,7 +324,6 @@
     <string name="state_expanded">aberto</string>
     <string name="state_collapsed">fechado</string>
     <string name="evaluations_empty">Ainda não há avaliações.</string>
-    <string name="evaluations_no_grades">Sem classificações.</string>
     <string name="term_period">%1$d.º período</string>
     <string name="term_semester">%1$d.º semestre</string>
     <string name="term_trimester">%1$d.º trimestre</string>
@@ -326,12 +347,28 @@
     <string name="finance_copied">Referência copiada.</string>
     <string name="finance_all_paid">Está tudo pago</string>
     <string name="finance_all_paid_text">Obrigado! Não há nada a pagar.</string>
+    <string name="finance_card_valid">Válido até %1$s</string>
     <string name="finance_balance">Saldo: %1$s</string>
     <string name="finance_invoices">Faturas</string>
     <string name="finance_issued">Emitida a %1$s</string>
     <string name="finance_due_on">Vence a %1$s</string>
     <string name="finance_paid_on">Paga a %1$s</string>
     <string name="finance_method">Método: %1$s</string>
+    <string name="finance_statement">Extrato</string>
+    <string name="finance_statement_empty">Ainda não há movimentos no cartão.</string>
+    <string name="finance_card">Cartão</string>
+    <string name="finance_meals">Refeições</string>
+    <string name="finance_meals_empty">Ainda não há dados da conta das refeições.</string>
+    <string name="finance_meal_price">Refeição %1$s</string>
+    <string name="finance_monthly_fee">Mensalidade %1$s</string>
+    <string name="finance_estimate">Estimativa %1$s</string>
+    <string name="finance_not_enrolled">Não inscrito</string>
+    <string name="finance_references">Referências a pagar</string>
+    <string name="finance_min_amount">Valor mínimo %1$s</string>
+    <string name="finance_open_pdf">Transferir fatura</string>
+    <string name="finance_pdf_loading">A obter a fatura…</string>
+    <string name="finance_pdf_failed">Não foi possível obter a fatura.</string>
+    <string name="finance_pdf_chooser">Abrir fatura</string>
     <string name="invoice_number">Fatura n.º %1$s</string>
 
     <!-- Mensagens -->

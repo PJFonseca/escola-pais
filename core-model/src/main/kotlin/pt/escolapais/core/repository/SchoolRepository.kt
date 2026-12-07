@@ -10,12 +10,19 @@ import pt.escolapais.core.model.AbsenceRecord
 import pt.escolapais.core.model.AbsenceSummary
 import pt.escolapais.core.model.AgendaEvent
 import pt.escolapais.core.model.Balance
+import pt.escolapais.core.model.CardAccount
+import pt.escolapais.core.model.CardStatementEntry
+import pt.escolapais.core.model.CardStatementLine
+import pt.escolapais.core.model.CardTopupReference
+import pt.escolapais.core.model.SchoolAccessEvent
 import pt.escolapais.core.model.BehaviorRecord
 import pt.escolapais.core.model.Evaluation
 import pt.escolapais.core.model.PeriodAssessment
 import pt.escolapais.core.model.ImportantDate
 import pt.escolapais.core.model.Invoice
+import pt.escolapais.core.model.InvoiceDocument
 import pt.escolapais.core.model.Meal
+import pt.escolapais.core.model.MealAccount
 import pt.escolapais.core.model.MenuDocument
 import pt.escolapais.core.model.Message
 import pt.escolapais.core.model.Source
@@ -65,6 +72,13 @@ data class Aggregate<out T>(
 interface SchoolRepository {
     val students: StateFlow<List<Student>>
     val pendingLinks: StateFlow<List<PendingLink>>
+
+    /**
+     * Sobe sempre que uma conta é ligada ou removida (conectores e capacidades mudaram). No arranque a app liga as contas
+     * guardadas uma a uma, por isso os ecrãs que carregaram antes de todas estarem ligadas voltam a carregar quando isto muda.
+     * Por omissão nunca muda (repositórios de demo/testes).
+     */
+    val connectorsVersion: StateFlow<Int> get() = kotlinx.coroutines.flow.MutableStateFlow(0)
 
     /** Autentica [connector], regista a conta e atualiza os educandos dessa conta. */
     suspend fun addAccount(connector: SchoolConnector, credentials: Credentials): ConnectorResult<LoginInfo>
@@ -119,6 +133,38 @@ interface SchoolRepository {
     suspend fun messages(studentId: String, since: LocalDate? = null): Aggregate<Message>
     suspend fun balance(studentId: String): Aggregate<Balance>
     suspend fun invoices(studentId: String): Aggregate<Invoice>
+
+    /** Entradas e saídas da escola, mais recentes primeiro. */
+    suspend fun schoolAccess(studentId: String): Aggregate<SchoolAccessEvent> =
+        Aggregate(emptyList(), emptyMap())
+
+    /** Contas do cartão escolar (saldo). */
+    suspend fun cardAccounts(studentId: String): Aggregate<CardAccount> =
+        Aggregate(emptyList(), emptyMap())
+
+    /** Conta das refeições (saldo total e serviços); no máximo um item por plataforma. Distinta do cartão ([cardAccounts]). */
+    suspend fun mealAccount(studentId: String): Aggregate<MealAccount> =
+        Aggregate(emptyList(), emptyMap())
+
+    /** Extrato do cartão NORMAL (página [page], 1 = mais recentes), mais recentes primeiro. */
+    suspend fun cardStatement(studentId: String, page: Int = 1): Aggregate<CardStatementEntry> =
+        Aggregate(emptyList(), emptyMap())
+
+    /** Linhas de um movimento do extrato ([CardStatementEntry.documentId]). */
+    suspend fun cardStatementDetails(studentId: String, documentId: Int): Aggregate<CardStatementLine> =
+        Aggregate(emptyList(), emptyMap())
+
+    /** PDF da fatura de um movimento do extrato. Só leitura; por omissão não disponível. */
+    suspend fun cardStatementDocument(studentId: String, documentId: Int): ConnectorResult<InvoiceDocument> =
+        ConnectorResult.failure(ConnectorError.NotAvailableAtSchool(pt.escolapais.core.result.Feature.CARD_STATEMENT))
+
+    /** Referências (Multibanco/Payshop) para carregar o cartão. Só leitura: o pagamento é feito fora da app. */
+    suspend fun topupReferences(studentId: String): Aggregate<CardTopupReference> =
+        Aggregate(emptyList(), emptyMap())
+
+    /** PDF da fatura/recibo [receiptId] ([Invoice.receiptId]). Só leitura; por omissão não disponível. */
+    suspend fun invoiceDocument(studentId: String, receiptId: String): ConnectorResult<InvoiceDocument> =
+        ConnectorResult.failure(ConnectorError.NotAvailableAtSchool(pt.escolapais.core.result.Feature.DOCUMENTS))
 
     // --- Escrita (só por ação explícita do encarregado; nunca em segundo plano) ---
 

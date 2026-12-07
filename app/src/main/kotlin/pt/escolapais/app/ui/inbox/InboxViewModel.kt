@@ -9,6 +9,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.update
@@ -77,6 +78,11 @@ class InboxViewModel(
 
     private var current: Targets? = null
     private var job: Job? = null
+
+    init {
+        // Contas ligadas uma a uma no arranque: recarrega quando o conjunto de conectores muda.
+        viewModelScope.launch { repository.connectorsVersion.drop(1).collect { refresh() } }
+    }
 
     fun load(targets: Targets) {
         if (targets == current) return

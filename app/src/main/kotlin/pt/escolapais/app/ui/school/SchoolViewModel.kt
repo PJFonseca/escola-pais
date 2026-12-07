@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pt.escolapais.app.ui.common.Section
@@ -30,7 +31,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.TemporalAdjusters
 
-enum class SchoolTab { SCHEDULE, EVENTS, ABSENCES, EVALUATIONS, BEHAVIOR }
+enum class SchoolTab { SCHEDULE, EVENTS, ABSENCES, EVALUATIONS, BEHAVIOR, ACCESS }
 
 /** Horário em agenda contínua por dias ou em mês (com marcas nos dias de testes). */
 enum class ScheduleView { AGENDA, MONTH }
@@ -56,6 +57,10 @@ data class SchoolUiState(
     val periodAssessments: Section<PeriodAssessment> = Section.Loading,
     val behavior: Section<BehaviorRecord> = Section.Loading,
     val dates: Section<ImportantDate> = Section.Loading,
+    /** Entradas e saídas da escola (SIGE), mais recentes primeiro. */
+    val access: Section<pt.escolapais.core.model.SchoolAccessEvent> = Section.Loading,
+    /** Contas do cartão (saldo); vazio se indisponível. */
+    val cardAccounts: List<pt.escolapais.core.model.CardAccount> = emptyList(),
     val isRefreshing: Boolean = false,
     val loadedAt: Instant? = null,
 ) {
@@ -75,6 +80,12 @@ class SchoolViewModel(
 ) : ViewModel() {
     private val _state = MutableStateFlow(initial())
     val state: StateFlow<SchoolUiState> = _state.asStateFlow()
+
+    init {
+        // No arranque as contas ligam-se uma a uma: quando o conjunto de conectores muda (ou termina de ligar), recarrega
+        // tudo como um pull-to-refresh, senão as secções que dependem de capacidades ainda em falta ficam por carregar.
+        viewModelScope.launch { repository.connectorsVersion.drop(1).collect { refresh() } }
+    }
 
     private fun initial(): SchoolUiState {
         return SchoolUiState(today = LocalDate.now(clock))
@@ -124,6 +135,7 @@ class SchoolViewModel(
             SchoolTab.EVALUATIONS -> s.evaluations !is Section.Loading
             SchoolTab.BEHAVIOR -> s.behavior !is Section.Loading
             SchoolTab.EVENTS -> s.dates !is Section.Loading && s.agenda !is Section.Loading
+            SchoolTab.ACCESS -> s.access !is Section.Loading
         }
         if (loaded && !force) return
         viewModelScope.launch {
@@ -146,6 +158,12 @@ class SchoolViewModel(
                 SchoolTab.BEHAVIOR -> {
                     val r = repository.behavior(id).toSection()
                     _state.update { it.copy(behavior = it.behavior.refreshedWith(r)) }
+                }
+                SchoolTab.ACCESS -> {
+                    val r = repository.schoolAccess(id).toSection()
+                    // Só o cartão (Unicard/Inovar): as contas do SIGA são das refeições e não entram no saldo do cartão.
+                    val card = repository.cardAccounts(id).items.filter { it.source == Source.INOVAR }
+                    _state.update { it.copy(access = it.access.refreshedWith(r), cardAccounts = card) }
                 }
                 SchoolTab.EVENTS -> {
                     val a = repository.agendaYear(id).toSection()

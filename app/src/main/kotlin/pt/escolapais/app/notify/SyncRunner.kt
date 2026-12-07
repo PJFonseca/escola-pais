@@ -54,7 +54,7 @@ class SyncRunner(
         val repo: SchoolRepository = if (refresh) repository.also { it.invalidate() } else repository.cacheOnlyView()
         val now = LocalDateTime.now(clock)
 
-        val data = repo.students.value.map { loadData(repo, it, now.toLocalDate()) }
+        val data = repo.students.value.map { loadData(repo, it, now.toLocalDate(), prefs.notifications) }
 
         if (widget) writeWidget(data, now)
         // Calendário do telemóvel (opcional): depois de atualizar os dados; nunca falha a sincronização.
@@ -75,7 +75,7 @@ class SyncRunner(
         if (next != null) scheduler.scheduleLunchReminder(next, now) else scheduler.cancelLunchReminder()
     }
 
-    private suspend fun loadData(repo: SchoolRepository, student: Student, today: LocalDate): StudentData = coroutineScope {
+    private suspend fun loadData(repo: SchoolRepository, student: Student, today: LocalDate, notif: pt.escolapais.app.data.NotificationPrefs): StudentData = coroutineScope {
         val id = student.id
         val caps = repo.capabilities(id)
         fun <T> Aggregate<T>.usable(): List<T>? = if (items.isEmpty() && visibleFailures.isNotEmpty()) null else items
@@ -91,7 +91,14 @@ class SyncRunner(
         val messages = async { if (Capability.MESSAGES in caps) repo.messages(id, today.minusDays(30)).usable() else null }
         val invoices = async { if (Capability.FINANCE in caps) repo.invoices(id).usable() else null }
         val periods = async { if (Capability.PERIOD_ASSESSMENTS in caps) repo.periodAssessments(id).usable() else null }
-        StudentData(student, meals.await(), agenda.await(), messages.await(), invoices.await(), periods.await())
+        // Acessos e saldo só se pedidos nas Definições (poupa pedidos ao SIGE).
+        val access = async {
+            if (Capability.SCHOOL_ACCESS in caps && id in notif.accessStudents) repo.schoolAccess(id).usable() else null
+        }
+        val card = async {
+            if (Capability.CARD_BALANCE in caps && notif.lowBalance) repo.cardAccounts(id).usable()?.filter { it.source == pt.escolapais.core.model.Source.INOVAR } else null
+        }
+        StudentData(student, meals.await(), agenda.await(), messages.await(), invoices.await(), periods.await(), access.await(), card.await())
     }
 
     private suspend fun writeWidget(data: List<StudentData>, now: LocalDateTime) = withContext(Dispatchers.IO) {

@@ -19,6 +19,13 @@ import pt.escolapais.core.model.AbsenceRecord
 import pt.escolapais.core.model.AbsenceSummary
 import pt.escolapais.core.model.AgendaEvent
 import pt.escolapais.core.model.Balance
+import pt.escolapais.core.model.CardAccount
+import pt.escolapais.core.model.CardStatementEntry
+import pt.escolapais.core.model.CardStatementLine
+import pt.escolapais.core.model.CardTopupReference
+import pt.escolapais.core.model.InvoiceDocument
+import pt.escolapais.core.model.MealAccount
+import pt.escolapais.core.model.SchoolAccessEvent
 import pt.escolapais.core.model.BehaviorRecord
 import pt.escolapais.core.model.Evaluation
 import pt.escolapais.core.model.PeriodAssessment
@@ -73,6 +80,10 @@ class CachingSchoolRepository(
 ) : SchoolRepository, Invalidatable {
     private val json = Json { ignoreUnknownKeys = true }
     @Volatile private var invalidatedAt = 0L
+    // Arranque do processo: entradas gravadas numa sessão anterior (em disco) contam como obsoletas,
+    // por isso a primeira abertura de cada secção vai à rede (pull-to-refresh automático ao abrir).
+    // A navegação dentro da mesma sessão continua a usar a cache.
+    private val startedAt = clock.millis()
 
     /** Vista que só lê a cache (sem rede), para lembretes e widget. */
     fun cacheOnlyView(): SchoolRepository = CachingSchoolRepository(delegate, cache, health, clock, ttlMillis, cacheOnly = true)
@@ -81,6 +92,7 @@ class CachingSchoolRepository(
 
     override val students: StateFlow<List<Student>> get() = delegate.students
     override val pendingLinks: StateFlow<List<PendingLink>> get() = delegate.pendingLinks
+    override val connectorsVersion: StateFlow<Int> get() = delegate.connectorsVersion
 
     override suspend fun addAccount(connector: SchoolConnector, credentials: Credentials): ConnectorResult<LoginInfo> {
         val r = delegate.addAccount(connector, credentials)
@@ -195,6 +207,39 @@ class CachingSchoolRepository(
     override suspend fun balance(studentId: String) =
         cached("balance", studentId, "", Balance.serializer(), { it.source }) { delegate.balance(studentId) }
 
+    override suspend fun schoolAccess(studentId: String) =
+        cached("access", studentId, "", SchoolAccessEvent.serializer(), { it.source }, { l -> l.sortedByDescending { it.at } }, ttl = ACCESS_TTL_MILLIS) {
+            delegate.schoolAccess(studentId)
+        }
+
+    override suspend fun cardAccounts(studentId: String) =
+        cached("cardAcc", studentId, "", CardAccount.serializer(), { it.source }, ttl = ACCESS_TTL_MILLIS) { delegate.cardAccounts(studentId) }
+
+    override suspend fun mealAccount(studentId: String) =
+        cached("mealAcc", studentId, "", MealAccount.serializer(), { it.source }) { delegate.mealAccount(studentId) }
+
+    override suspend fun cardStatement(studentId: String, page: Int) =
+        cached("cardStmt", studentId, page.toString(), CardStatementEntry.serializer(), { it.source }, { l -> l.sortedByDescending { it.at } }) {
+            delegate.cardStatement(studentId, page)
+        }
+
+    override suspend fun cardStatementDetails(studentId: String, documentId: Int) =
+        cached("cardStmtLines", studentId, documentId.toString(), CardStatementLine.serializer(), { it.source }) {
+            delegate.cardStatementDetails(studentId, documentId)
+        }
+
+    override suspend fun cardStatementDocument(studentId: String, documentId: Int): ConnectorResult<InvoiceDocument> =
+        delegate.cardStatementDocument(studentId, documentId)
+
+    /** Ficheiros não se guardam em cache: vai sempre à rede. */
+    override suspend fun invoiceDocument(studentId: String, receiptId: String): ConnectorResult<InvoiceDocument> =
+        delegate.invoiceDocument(studentId, receiptId)
+
+    override suspend fun topupReferences(studentId: String) =
+        cached("topup", studentId, "", CardTopupReference.serializer(), { it.source }, ttl = ACCESS_TTL_MILLIS) {
+            delegate.topupReferences(studentId)
+        }
+
     override suspend fun invoices(studentId: String) =
         cached("invoices", studentId, "", Invoice.serializer(), { it.source }, { l -> l.sortedByDescending { it.issueDate } }) {
             delegate.invoices(studentId)
@@ -248,7 +293,7 @@ class CachingSchoolRepository(
         val problems = problemFailures(studentId)
         val now = clock.millis()
         if (entry != null && items != null && entry.complete && problems.isEmpty() &&
-            now - entry.fetchedAtMillis < ttl && entry.fetchedAtMillis > invalidatedAt
+            now - entry.fetchedAtMillis < ttl && entry.fetchedAtMillis > invalidatedAt && entry.fetchedAtMillis >= startedAt
         ) {
             return Aggregate(items, decodeNotAvailable(entry))
         }
@@ -295,6 +340,8 @@ class CachingSchoolRepository(
 
     private companion object {
         /** Prazo da cache da agenda anual (grande): poucas atualizações por dia. */
+        /** Acessos e saldo do cartão: prazo curto (as entradas/saídas mudam várias vezes ao dia). */
+        const val ACCESS_TTL_MILLIS = 5 * 60_000L
         const val YEAR_TTL_MILLIS = 6 * 3_600_000L
     }
 }

@@ -31,6 +31,8 @@ class Notifier(private val context: Context) {
                 channel(NotifChannel.GRADES, R.string.channel_grades, R.string.channel_grades_desc, NotificationManager.IMPORTANCE_DEFAULT),
                 channel(NotifChannel.NOTICES, R.string.channel_notices, R.string.channel_notices_desc, NotificationManager.IMPORTANCE_LOW),
                 channel(NotifChannel.ACCOUNT, R.string.channel_account, R.string.channel_account_desc, NotificationManager.IMPORTANCE_DEFAULT),
+                channel(NotifChannel.ACCESS, R.string.channel_access, R.string.channel_access_desc, NotificationManager.IMPORTANCE_DEFAULT),
+                channel(NotifChannel.CARD, R.string.channel_card, R.string.channel_card_desc, NotificationManager.IMPORTANCE_DEFAULT),
                 channel(NotifChannel.UPDATES, R.string.channel_updates, R.string.channel_updates_desc, NotificationManager.IMPORTANCE_LOW),
             ),
         )
@@ -51,6 +53,9 @@ class Notifier(private val context: Context) {
                 draft.kind == NotifKind.INVOICE_DUE -> pt.escolapais.app.DeepLinks.tabIntent(app, "finance", draft.studentId)
             draft.kind == NotifKind.NEW_GRADES_INTERCALAR || draft.kind == NotifKind.NEW_GRADES_FINAL ->
                 pt.escolapais.app.DeepLinks.tabIntent(app, pt.escolapais.app.DeepLinks.TAB_EVALUATIONS, draft.studentId)
+            draft.kind == NotifKind.ACCESS_IN || draft.kind == NotifKind.ACCESS_OUT ->
+                pt.escolapais.app.DeepLinks.tabIntent(app, pt.escolapais.app.DeepLinks.TAB_ACCESS, draft.studentId)
+            draft.kind == NotifKind.LOW_BALANCE -> pt.escolapais.app.DeepLinks.tabIntent(app, pt.escolapais.app.DeepLinks.TAB_ACCESS, draft.studentId)
             else -> Intent(app, MainActivity::class.java)
         }
         val open = PendingIntent.getActivity(
@@ -139,6 +144,9 @@ class Notifier(private val context: Context) {
                 app.getString(if (d.kind == NotifKind.NEW_GRADES_FINAL) R.string.notif_grades_final_title else R.string.notif_grades_intercalar_title, name, period) to
                     d.detail.orEmpty()
             }
+            NotifKind.ACCESS_IN -> app.getString(R.string.notif_access_title) to app.getString(R.string.notif_access_in, name, d.detail.orEmpty())
+            NotifKind.ACCESS_OUT -> app.getString(R.string.notif_access_title) to app.getString(R.string.notif_access_out, name, d.detail.orEmpty())
+            NotifKind.LOW_BALANCE -> app.getString(R.string.notif_low_balance_title) to app.getString(R.string.notif_low_balance_text, name, d.amount.orEmpty())
             NotifKind.ACCOUNT_AUTH -> app.getString(R.string.notif_account_auth_title, source()) to app.getString(R.string.notif_account_auth_text)
             NotifKind.ACCOUNT_CAPTCHA -> app.getString(R.string.notif_account_captcha_title) to app.getString(R.string.notif_account_captcha_text, source())
             NotifKind.ACCOUNT_ACTION -> app.getString(R.string.notif_account_action_title, source()) to app.getString(R.string.notif_account_action_text)

@@ -17,6 +17,10 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.Grade
+import androidx.compose.material.icons.filled.MeetingRoom
+import androidx.compose.material.icons.outlined.MeetingRoom
+import androidx.compose.material.icons.outlined.Login
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.EventBusy
@@ -125,6 +129,17 @@ fun SchoolScreen(
     LaunchedEffect(wantEvaluations, studentId) {
         if (wantEvaluations) { vm.selectTab(SchoolTab.EVALUATIONS); pt.escolapais.app.DeepLinks.consumeEvaluations() }
     }
+    val wantAccess by pt.escolapais.app.DeepLinks.openAccess.collectAsStateWithLifecycle()
+    LaunchedEffect(wantAccess, studentId) {
+        if (wantAccess) { vm.selectTab(SchoolTab.ACCESS); pt.escolapais.app.DeepLinks.consumeAccess() }
+    }
+    val wantSchoolTab by pt.escolapais.app.DeepLinks.openSchoolTab.collectAsStateWithLifecycle()
+    LaunchedEffect(wantSchoolTab, studentId) {
+        wantSchoolTab?.let { name ->
+            SchoolTab.entries.firstOrNull { it.name == name }?.let(vm::selectTab)
+            pt.escolapais.app.DeepLinks.consumeSchoolTab()
+        }
+    }
     LaunchedEffect(refreshTick) { if (refreshTick > 0) vm.refresh() }
     SchoolContent(
         state, vm::selectTab, vm::refresh, onAddAccount, onLink, modifier,
@@ -138,6 +153,7 @@ private fun tabIcon(tab: SchoolTab, selected: Boolean): androidx.compose.ui.grap
     SchoolTab.EVALUATIONS -> if (selected) Icons.Filled.Grade else Icons.Outlined.Grade
     SchoolTab.BEHAVIOR -> if (selected) Icons.Filled.Psychology else Icons.Outlined.Psychology
     SchoolTab.EVENTS -> if (selected) Icons.AutoMirrored.Filled.EventNote else Icons.AutoMirrored.Outlined.EventNote
+    SchoolTab.ACCESS -> if (selected) Icons.Filled.MeetingRoom else Icons.Outlined.MeetingRoom
 }
 
 @Composable
@@ -148,6 +164,7 @@ private fun tabTitle(tab: SchoolTab) = stringResource(
         SchoolTab.EVALUATIONS -> R.string.tab_evaluations
         SchoolTab.BEHAVIOR -> R.string.tab_behavior
         SchoolTab.EVENTS -> R.string.tab_events
+        SchoolTab.ACCESS -> R.string.tab_access
     },
 )
 
@@ -240,7 +257,7 @@ fun SchoolContent(
             LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item("stale") {
                     StaleBanner(
-                        listOf(state.agenda, state.absenceSummary, state.evaluations, state.periodAssessments, state.behavior, state.dates),
+                        listOf(state.agenda, state.absenceSummary, state.evaluations, state.periodAssessments, state.behavior, state.dates, state.access),
                         state.loadedAt, onRefresh,
                     )
                 }
@@ -250,6 +267,7 @@ fun SchoolContent(
                     SchoolTab.EVALUATIONS -> evaluationsTab(state, onRefresh)
                     SchoolTab.BEHAVIOR -> behaviorTab(state, onRefresh)
                     SchoolTab.EVENTS -> eventsTab(state, onRefresh, onOpenDay)
+                    SchoolTab.ACCESS -> accessTab(state, onRefresh)
                 }
             }
             if (showAgenda && awayFromToday) {
@@ -549,7 +567,7 @@ private fun AbsenceSubjectCard(s: AbsenceSummary, records: List<AbsenceRecord>) 
 // ---------- Avaliações ----------
 
 @Composable
-private fun termLabel(term: String): String {
+internal fun termLabel(term: String): String {
     val t = term.uppercase()
     val n = t.drop(1).toIntOrNull()
     return when {
@@ -563,44 +581,33 @@ private fun termLabel(term: String): String {
     }
 }
 
+/**
+ * Avaliações organizadas por DISCIPLINA: um cartão por disciplina com as notas intercalares e finais de cada período
+ * (cronológico) e, se existirem, as classificações do resumo do ano que ainda não estão lá. A apreciação e as medidas são
+ * do período (não da disciplina) e ficam numa secção "Apreciação global" por baixo.
+ */
 private fun LazyListScope.evaluationsTab(state: SchoolUiState, onRefresh: () -> Unit) {
-    val periods = (state.periodAssessments as? Section.Content)?.items?.let(::periodsWithGrades).orEmpty()
+    val allPeriods = (state.periodAssessments as? Section.Content)?.items.orEmpty()
     val periodsDone = state.periodAssessments !is Section.Loading
     val summary = (state.evaluations as? Section.Content)?.items.orEmpty()
-    // Avaliações por período (intercalares e finais), mais recentes primeiro.
-    periods.forEach { p -> item("period-${p.kind}-${p.periodId}") { PeriodAssessmentCard(p) } }
+    val cards = gradesBySubject(allPeriods, summary)
+    cards.forEach { c -> item("subject-${c.subject}") { SubjectCard(c) } }
     if (state.periodAssessments is Section.Loading) item("periods-loading") { SkeletonCard() }
-    if (periods.isNotEmpty() && summary.isNotEmpty()) item("summary-title") {
-        Text(stringResource(R.string.evaluations_year_summary), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-    }
-    item("evaluations") {
-        // Se há avaliações por período, o resumo do ano só aparece quando existe; senão mostra o estado vazio/indisponível.
-        if (periods.isNotEmpty() && state.evaluations !is Section.Content) return@item
-        if (periods.isNotEmpty() && summary.isEmpty()) return@item
-        if (!periodsDone) return@item
-        SectionBody(
-            state.evaluations, "evaluations", onRefresh, unavailableSource = Source.INOVAR,
-            empty = { Text(stringResource(R.string.evaluations_empty), style = MaterialTheme.typography.bodyLarge) },
-        ) { list ->
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                list.forEach { e ->
-                    val grades = e.grades.map { termLabel(it.term) to it.value }
-                    TodayCard(
-                        e.subject, sources = listOf(Source.INOVAR),
-                        description = e.subject + ". " + grades.joinToString(". ") { "${it.first}: ${it.second}" } + (e.status?.let { ". $it" } ?: ""),
-                    ) {
-                        if (grades.isEmpty()) Text(stringResource(R.string.evaluations_no_grades), style = MaterialTheme.typography.bodyMedium)
-                        grades.forEach { (label, value) ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(label, style = MaterialTheme.typography.bodyLarge)
-                                Text(value, style = MaterialTheme.typography.titleMedium)
-                            }
-                        }
-                        e.status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    }
-                }
-            }
+    if (cards.isEmpty() && periodsDone) {
+        // Sem notas por disciplina: o resumo do ano trata do vazio, do indisponível e dos erros.
+        item("evaluations") {
+            SectionBody(
+                state.evaluations, "evaluations", onRefresh, unavailableSource = Source.INOVAR,
+                empty = { Text(stringResource(R.string.evaluations_empty), style = MaterialTheme.typography.bodyLarge) },
+            ) { _ -> Text(stringResource(R.string.evaluations_empty), style = MaterialTheme.typography.bodyLarge) }
         }
+    }
+    val withText = allPeriods.filter { !it.appreciation.isNullOrBlank() || !it.measures.isNullOrBlank() }.sortedByDescending { it.sortKey }
+    if (withText.isNotEmpty()) {
+        item("global-title") {
+            Text(stringResource(R.string.evaluations_global), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        }
+        withText.forEach { p -> item("global-${p.kind}-${p.periodId}") { PeriodTextCard(p) } }
     }
 }
 
@@ -622,6 +629,44 @@ private fun LazyListScope.behaviorTab(state: SchoolUiState, onRefresh: () -> Uni
                         Text(b.description, style = MaterialTheme.typography.bodyLarge)
                         val who = listOfNotNull(b.subject, b.teacher).joinToString(" · ")
                         if (who.isNotBlank()) Text(who, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------- Acessos ----------
+
+private fun LazyListScope.accessTab(state: SchoolUiState, onRefresh: () -> Unit) {
+    item("access") {
+        SectionBody(
+            state.access, "access", onRefresh, unavailableSource = Source.INOVAR,
+            empty = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.access_empty), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.access_empty_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+        ) { events ->
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                events.groupBy { it.at.atZone(pt.escolapais.core.model.SCHOOL_ZONE).toLocalDate() }.toSortedMap(compareByDescending { it }).forEach { (day, list) ->
+                    val lines = list.sortedBy { it.at }
+                    val title = "${day.weekdayLong()}, ${day.formatShort()}"
+                    val lineTexts = lines.map { e ->
+                        stringResource(if (e.kind == pt.escolapais.core.model.AccessKind.IN) R.string.access_in_at else R.string.access_out_at, e.at.localTime().formatTime())
+                    }
+                    TodayCard(title, sources = listOf(Source.INOVAR), description = title + ". " + lineTexts.joinToString(". ")) {
+                        lines.forEachIndexed { i, e ->
+                            val isIn = e.kind == pt.escolapais.core.model.AccessKind.IN
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                androidx.compose.material3.Icon(
+                                    if (isIn) Icons.Outlined.Login else Icons.AutoMirrored.Outlined.Logout, null,
+                                    tint = if (isIn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
+                                )
+                                Text(lineTexts[i] + (e.place?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodyLarge)
+                            }
+                        }
                     }
                 }
             }
