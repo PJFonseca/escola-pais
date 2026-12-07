@@ -44,15 +44,15 @@ e a partir daí vê **tudo consolidado por educando**:
 
 O encarregado não precisa de saber de onde vem cada informação — vê *a vida escolar do filho*.
 
-### Funcionalidades previstas
+### Funcionalidades
 
-- **Ecrã "Hoje"** por educando: horário, refeição, ementa, faltas, sumários, avisos.
+- **Ecrã "Hoje"** por educando: mostra só os blocos que importam hoje — horário, entradas/saídas, saldo do cartão, faltas por justificar, próximos testes e desmarcar almoço — e cada bloco leva ao sítio certo. Os dados são obtidos da rede logo ao abrir a app.
 - **Refeições**: calendário do mês com dias marcados, preço, prazos; **marcar/desmarcar almoços (beta)**, sempre com confirmação, aviso de multa e verificação no calendário da câmara.
 - **Lembretes inteligentes**: "Ainda podes desmarcar o almoço de hoje até às 10:00", "Falta marcar refeições para a próxima semana".
 - **Ementas**: ementa do dia/semana, com widget no ecrã inicial.
-- **Escola**: horário do ano letivo (vista de semana e de mês, com os testes marcados), faltas, sumários, **avaliações intercalares e de fim de período** (nota e descrição por disciplina, observação do professor, apreciação e medidas; aviso quando saem), comportamento, documentos, e um separador **Eventos** com testes, atividades e datas importantes (próximos por semana, anteriores recolhidos, distintivo com os dos próximos 7 dias). Navegação só com ícones (com nome ao premir longamente).
-- **Entradas e saídas** (separador «Acessos» em Escola): horas a que o educando entrou/saiu da escola, por dia, e o saldo do cartão de refeições, só com o login do Inovar (depende de a escola ter o sistema SIGE/torniquetes). Aviso opcional por educando ao entrar/sair e aviso opcional de saldo baixo (desligados por omissão).
-- **Finanças**: saldo, faturas, recibos, referências Multibanco, prazos de pagamento.
+- **Escola**: horário do ano letivo (vista de semana e de mês, com os testes marcados), faltas, sumários, **avaliações organizadas por disciplina** (notas intercalares e nota final do semestre, com descrição, observação do professor, e apreciação/medidas por período; aviso quando saem), comportamento, documentos, e um separador **Eventos** com testes, atividades e datas importantes (próximos por semana, anteriores recolhidos, distintivo com os dos próximos 7 dias). Navegação só com ícones (com nome ao premir longamente).
+- **Entradas e saídas** (separador «Acessos» em Escola): horas a que o educando entrou/saiu da escola, por dia, só com o login do Inovar (depende de a escola ter o sistema SIGE/torniquetes). Aviso opcional por educando ao entrar/sair (desligado por omissão).
+- **Finanças** (por separadores): **Cartão da escola** (cartão NORMAL via Inovar SIGE/Unicard — saldo, extrato de movimentos, detalhe de cada compra e carregamento, fatura em PDF e validade do cartão), **Refeições** (saldo e referências da câmara) e **Faturas** (faturas, recibos, referências Multibanco, prazos). Aviso opcional de saldo baixo (desligado por omissão).
 - **Mensagens**: notificações da câmara e avisos da escola numa só caixa, com aviso (e toque para abrir) quando chega uma nova.
 - **Referências Multibanco**: aviso quando surge uma referência nova (com a nota de que normalmente só se pode pagar a partir do dia seguinte), lembrete na manhã seguinte e dois dias antes do prazo.
 - **Calendário do telemóvel (opcional)**: botão "Adicionar ao calendário" em cada teste e sincronização opcional com um calendário à sua escolha; a app só mexe nos eventos que criou.
@@ -118,8 +118,7 @@ app (Android · Kotlin · Jetpack Compose)
  ├─ core-model/ Educando, Aula, Refeição, Ementa, Falta, Avaliação, Sumário, Documento, Mensagem, Pagamento
  └─ connectors/
      ├─ siga/      SIGA (Edubox)        → docs/siga-api.md
-     ├─ inovar/    Inovar Consulta      → docs/inovar-api.md
-     └─ sige/      Inovar SIGE (futuro)
+     └─ inovar/    Inovar Consulta + SIGE/Unicard (cartão, acessos) → docs/inovar-api.md, docs/sige-sistema-referencia.md
 ```
 
 - Cada **conector** trata do login e da comunicação com uma plataforma e converte os dados para o
@@ -131,23 +130,23 @@ app (Android · Kotlin · Jetpack Compose)
 
 ## 🗺️ Estado e roadmap
 
-Projeto em **pré-lançamento**: o código existe, mas ainda falta validação manual com contas reais
-e a primeira versão publicada.
+Projeto **lançado**: validado em dispositivo com contas reais e publicado nas *Releases* (versão atual: **v0.5.0**). Continua a crescer em cobertura de concelhos/agrupamentos e funcionalidades.
 
 | Fase | Estado |
 |---|---|
 | Mapeamento da API do SIGA (leitura) | ✅ [docs/siga-api.md](docs/siga-api.md) |
 | Mapeamento do Inovar Consulta (leitura) | ✅ [docs/inovar-api.md](docs/inovar-api.md) |
 | Modelo de dados comum (`core-model`) | ✅ |
-| Conectores SIGA e Inovar (Kotlin, com testes com dados fictícios) | 🟡 implementados; falta validar com contas reais |
-| App: login, ecrã "Hoje", refeições, escola, finanças, mensagens | 🟡 implementada; falta teste manual |
+| Conectores SIGA e Inovar (Kotlin, com testes com dados fictícios) | ✅ implementados e validados com contas reais |
+| App: login, ecrã "Hoje", refeições, escola, finanças, mensagens | ✅ implementada e validada em dispositivo |
 | Notificações e widget | 🟡 implementados; falta afinar textos e agrupamento por educando |
 | Guia para pais e política de privacidade | 🟡 [guia](docs/guia-pais.md) e [PRIVACY.md](PRIVACY.md) |
-| Primeira versão (APK) publicada nas *Releases* | ⏳ |
+| Versões (APK) publicadas nas *Releases* (atual v0.5.0) | ✅ |
 | Marcar/desmarcar refeições (SIGA) | 🟡 beta na v0.2.0: implementado a partir do frontend oficial; falta validar com conta real ([#7](https://github.com/PJFonseca/escola-pais/issues/7)) |
 | Justificar faltas | ⏳ fase 2 |
 | Acessibilidade (tipos de letra grandes, TalkBack, tema escuro) | ⏳ por verificar |
-| Inovar SIGE, outras plataformas (ex.: GIAE, E360) | 💭 ideias |
+| Cartão da escola (Inovar SIGE/Unicard): saldo, extrato, detalhe, fatura PDF, entradas/saídas | ✅ v0.5.0 |
+| Outras plataformas (ex.: GIAE, E360) | 💭 ideias |
 
 ## 🧪 Ferramentas de exploração
 
