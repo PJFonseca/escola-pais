@@ -26,3 +26,7 @@ keystore.properties
 dist/
 
 .DS_Store
+/screen.png
+*.mitm
+*.pcap
+/*.png

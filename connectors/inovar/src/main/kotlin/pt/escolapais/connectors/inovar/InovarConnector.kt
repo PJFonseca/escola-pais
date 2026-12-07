@@ -11,16 +11,25 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import okhttp3.Call
+import okhttp3.ConnectionSpec
+import okhttp3.EventListener
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import pt.escolapais.core.connector.AbsencesProvider
 import pt.escolapais.core.connector.CardBalanceProvider
+import pt.escolapais.core.connector.CardStatementProvider
 import pt.escolapais.core.connector.SchoolAccessProvider
 import pt.escolapais.core.model.CardAccount
+import pt.escolapais.core.model.CardStatementEntry
+import pt.escolapais.core.model.CardStatementLine
+import pt.escolapais.core.model.InvoiceDocument
 import pt.escolapais.core.model.SchoolAccessEvent
 import pt.escolapais.core.connector.AgendaProvider
 import pt.escolapais.core.connector.ConnectorEnvironment
@@ -64,19 +73,21 @@ import java.util.UUID
  * @param env versão/User-Agent/relógio.
  * @param baseUrl URL da API do agrupamento, ex.: `https://<agr>.inovarmais.com/consulta/api/`
  *   (testes: URL do MockWebServer). Use [baseUrlFor] para construir a partir do que o utilizador escreve.
- * @param client OkHttpClient partilhado pela app.
+ * @param client OkHttpClient partilhado pela app. Se null, cria-se um customizado para SIGE.
  */
 class InovarConnector(
     private val env: ConnectorEnvironment,
     private val baseUrl: HttpUrl,
-    private val client: OkHttpClient = OkHttpClient(),
+    client: OkHttpClient? = null,
     /** Backends do schoolapp/SIGE (entradas/saídas e saldo). Testes: URLs do MockWebServer. */
     identityUrl: HttpUrl = SigeSchoolAppClient.DEFAULT_IDENTITY_URL.toHttpUrl(),
     fallbackSchoolAppUrl: HttpUrl = SigeSchoolAppClient.DEFAULT_SCHOOLAPP_URL.toHttpUrl(),
 ) : AgendaProvider, AbsencesProvider, EvaluationsProvider, PeriodAssessmentsProvider, SchoolInfoProvider, MessagesProvider,
-    SchoolAccessProvider, CardBalanceProvider {
+    SchoolAccessProvider, CardBalanceProvider, CardStatementProvider {
 
-    private val sige = SigeSchoolAppClient(env, client, identityUrl, fallbackSchoolAppUrl, baseUrl.host.substringBefore('.'))
+    // OkHttpClient customizado para o SIGE que imita a app oficial
+    private val sigeClient = client ?: SigeSchoolAppClient.createOfficialClient()
+    private val sige = SigeSchoolAppClient(env, sigeClient, identityUrl, fallbackSchoolAppUrl, baseUrl.host.substringBefore('.'))
 
     /** Entradas/saídas via SIGE (login Inovar -> schoolapp). Sem SIGE nesta escola = `NotAvailableAtSchool(SCHOOL_ACCESS)`. */
     override suspend fun schoolAccess(student: PlatformStudent): ConnectorResult<List<SchoolAccessEvent>> = io {
@@ -87,6 +98,22 @@ class InovarConnector(
     override suspend fun cardAccounts(student: PlatformStudent): ConnectorResult<List<CardAccount>> = io {
         requireOwn(student)
         sige.accounts(student, credentials ?: throw ConnectorException(ConnectorError.SessionExpired()))
+    }
+
+    /** Extrato do cartão NORMAL (Unicard `Movimentos/ByUtilizadorID`), mais recentes primeiro. */
+    override suspend fun cardStatement(student: PlatformStudent, page: Int): ConnectorResult<List<CardStatementEntry>> = io {
+        requireOwn(student)
+        sige.statement(student, credentials ?: throw ConnectorException(ConnectorError.SessionExpired()), page.coerceAtLeast(1))
+    }
+
+    override suspend fun cardStatementDetails(student: PlatformStudent, documentId: Int): ConnectorResult<List<CardStatementLine>> = io {
+        requireOwn(student)
+        sige.statementDetails(student, credentials ?: throw ConnectorException(ConnectorError.SessionExpired()), documentId)
+    }
+
+    override suspend fun cardStatementDocument(student: PlatformStudent, documentId: Int): ConnectorResult<InvoiceDocument> = io {
+        requireOwn(student)
+        sige.statementDocument(student, credentials ?: throw ConnectorException(ConnectorError.SessionExpired()), documentId)
     }
 
     override val source: Source = Source.INOVAR
@@ -390,7 +417,7 @@ class InovarConnector(
             .post(json.toRequestBody("application/json".toMediaType())).build()
 
     private fun send(request: Request): Reply =
-        client.newCall(request).execute().use { Reply(it.code, it.body?.string().orEmpty()) }
+        sigeClient.newCall(request).execute().use { Reply(it.code, it.body?.string().orEmpty()) }
 
     companion object {
         private const val RETRY_MILLIS = 60_000L

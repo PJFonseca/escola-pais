@@ -96,7 +96,7 @@ class SyncRunner(
             if (Capability.SCHOOL_ACCESS in caps && id in notif.accessStudents) repo.schoolAccess(id).usable() else null
         }
         val card = async {
-            if (Capability.CARD_BALANCE in caps && notif.lowBalance) repo.cardAccounts(id).usable() else null
+            if (Capability.CARD_BALANCE in caps && notif.lowBalance) repo.cardAccounts(id).usable()?.filter { it.source == pt.escolapais.core.model.Source.INOVAR } else null
         }
         StudentData(student, meals.await(), agenda.await(), messages.await(), invoices.await(), periods.await(), access.await(), card.await())
     }

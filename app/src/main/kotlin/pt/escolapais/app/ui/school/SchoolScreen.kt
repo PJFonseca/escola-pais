@@ -133,6 +133,13 @@ fun SchoolScreen(
     LaunchedEffect(wantAccess, studentId) {
         if (wantAccess) { vm.selectTab(SchoolTab.ACCESS); pt.escolapais.app.DeepLinks.consumeAccess() }
     }
+    val wantSchoolTab by pt.escolapais.app.DeepLinks.openSchoolTab.collectAsStateWithLifecycle()
+    LaunchedEffect(wantSchoolTab, studentId) {
+        wantSchoolTab?.let { name ->
+            SchoolTab.entries.firstOrNull { it.name == name }?.let(vm::selectTab)
+            pt.escolapais.app.DeepLinks.consumeSchoolTab()
+        }
+    }
     LaunchedEffect(refreshTick) { if (refreshTick > 0) vm.refresh() }
     SchoolContent(
         state, vm::selectTab, vm::refresh, onAddAccount, onLink, modifier,
@@ -560,7 +567,7 @@ private fun AbsenceSubjectCard(s: AbsenceSummary, records: List<AbsenceRecord>) 
 // ---------- Avaliações ----------
 
 @Composable
-private fun termLabel(term: String): String {
+internal fun termLabel(term: String): String {
     val t = term.uppercase()
     val n = t.drop(1).toIntOrNull()
     return when {
@@ -574,44 +581,33 @@ private fun termLabel(term: String): String {
     }
 }
 
+/**
+ * Avaliações organizadas por DISCIPLINA: um cartão por disciplina com as notas intercalares e finais de cada período
+ * (cronológico) e, se existirem, as classificações do resumo do ano que ainda não estão lá. A apreciação e as medidas são
+ * do período (não da disciplina) e ficam numa secção "Apreciação global" por baixo.
+ */
 private fun LazyListScope.evaluationsTab(state: SchoolUiState, onRefresh: () -> Unit) {
-    val periods = (state.periodAssessments as? Section.Content)?.items?.let(::periodsWithGrades).orEmpty()
+    val allPeriods = (state.periodAssessments as? Section.Content)?.items.orEmpty()
     val periodsDone = state.periodAssessments !is Section.Loading
     val summary = (state.evaluations as? Section.Content)?.items.orEmpty()
-    // Avaliações por período (intercalares e finais), mais recentes primeiro.
-    periods.forEach { p -> item("period-${p.kind}-${p.periodId}") { PeriodAssessmentCard(p) } }
+    val cards = gradesBySubject(allPeriods, summary)
+    cards.forEach { c -> item("subject-${c.subject}") { SubjectCard(c) } }
     if (state.periodAssessments is Section.Loading) item("periods-loading") { SkeletonCard() }
-    if (periods.isNotEmpty() && summary.isNotEmpty()) item("summary-title") {
-        Text(stringResource(R.string.evaluations_year_summary), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-    }
-    item("evaluations") {
-        // Se há avaliações por período, o resumo do ano só aparece quando existe; senão mostra o estado vazio/indisponível.
-        if (periods.isNotEmpty() && state.evaluations !is Section.Content) return@item
-        if (periods.isNotEmpty() && summary.isEmpty()) return@item
-        if (!periodsDone) return@item
-        SectionBody(
-            state.evaluations, "evaluations", onRefresh, unavailableSource = Source.INOVAR,
-            empty = { Text(stringResource(R.string.evaluations_empty), style = MaterialTheme.typography.bodyLarge) },
-        ) { list ->
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                list.forEach { e ->
-                    val grades = e.grades.map { termLabel(it.term) to it.value }
-                    TodayCard(
-                        e.subject, sources = listOf(Source.INOVAR),
-                        description = e.subject + ". " + grades.joinToString(". ") { "${it.first}: ${it.second}" } + (e.status?.let { ". $it" } ?: ""),
-                    ) {
-                        if (grades.isEmpty()) Text(stringResource(R.string.evaluations_no_grades), style = MaterialTheme.typography.bodyMedium)
-                        grades.forEach { (label, value) ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(label, style = MaterialTheme.typography.bodyLarge)
-                                Text(value, style = MaterialTheme.typography.titleMedium)
-                            }
-                        }
-                        e.status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    }
-                }
-            }
+    if (cards.isEmpty() && periodsDone) {
+        // Sem notas por disciplina: o resumo do ano trata do vazio, do indisponível e dos erros.
+        item("evaluations") {
+            SectionBody(
+                state.evaluations, "evaluations", onRefresh, unavailableSource = Source.INOVAR,
+                empty = { Text(stringResource(R.string.evaluations_empty), style = MaterialTheme.typography.bodyLarge) },
+            ) { _ -> Text(stringResource(R.string.evaluations_empty), style = MaterialTheme.typography.bodyLarge) }
         }
+    }
+    val withText = allPeriods.filter { !it.appreciation.isNullOrBlank() || !it.measures.isNullOrBlank() }.sortedByDescending { it.sortKey }
+    if (withText.isNotEmpty()) {
+        item("global-title") {
+            Text(stringResource(R.string.evaluations_global), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        }
+        withText.forEach { p -> item("global-${p.kind}-${p.periodId}") { PeriodTextCard(p) } }
     }
 }
 
@@ -643,17 +639,6 @@ private fun LazyListScope.behaviorTab(state: SchoolUiState, onRefresh: () -> Uni
 // ---------- Acessos ----------
 
 private fun LazyListScope.accessTab(state: SchoolUiState, onRefresh: () -> Unit) {
-    if (state.cardAccounts.isNotEmpty()) item("card") {
-        val total = pt.escolapais.core.model.Money(state.cardAccounts.sumOf { it.balanceCents }).format()
-        val text = stringResource(R.string.access_card_balance, total)
-        TodayCard(text, sources = listOf(Source.INOVAR), description = text) {
-            if (state.cardAccounts.size > 1) {
-                state.cardAccounts.forEach {
-                    Text("${it.name}: ${pt.escolapais.core.model.Money(it.balanceCents).format()}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-    }
     item("access") {
         SectionBody(
             state.access, "access", onRefresh, unavailableSource = Source.INOVAR,

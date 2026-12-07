@@ -60,6 +60,15 @@ enum class Capability {
 
     /** Saldo do cartão escolar ([CardBalanceProvider]). */
     CARD_BALANCE,
+
+    /** Conta das refeições: saldo e serviços ([MealAccountProvider]). */
+    MEAL_ACCOUNT,
+
+    /** Referências para carregar o cartão ([CardTopupProvider]). */
+    CARD_TOPUP,
+
+    /** Extrato do cartão NORMAL ([CardStatementProvider]). */
+    CARD_STATEMENT,
 }
 
 /** Capacidades implementadas por este conector (derivadas das interfaces). */
@@ -77,4 +86,7 @@ val SchoolConnector.capabilities: Set<Capability>
         if (this@capabilities is FinanceProvider) add(Capability.FINANCE)
         if (this@capabilities is SchoolAccessProvider) add(Capability.SCHOOL_ACCESS)
         if (this@capabilities is CardBalanceProvider) add(Capability.CARD_BALANCE)
+        if (this@capabilities is MealAccountProvider) add(Capability.MEAL_ACCOUNT)
+        if (this@capabilities is CardTopupProvider) add(Capability.CARD_TOPUP)
+        if (this@capabilities is CardStatementProvider) add(Capability.CARD_STATEMENT)
     }

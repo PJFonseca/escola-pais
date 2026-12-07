@@ -79,6 +79,14 @@ data class TodayNav(
     val onOpenEvaluations: () -> Unit = {},
     val onOpenFinance: () -> Unit = {},
     val onOpenMessages: () -> Unit = {},
+    /** Escola > Entradas e saídas. */
+    val onOpenAccess: () -> Unit = {},
+    /** Escola > Faltas. */
+    val onOpenAbsences: () -> Unit = {},
+    /** Escola > Eventos (onde estão os próximos testes). */
+    val onOpenTests: () -> Unit = {},
+    /** Finanças > Cartão. */
+    val onOpenCard: () -> Unit = {},
     val onSelectStudent: (String) -> Unit = {},
     val onAddAccount: () -> Unit = {},
     val accounts: Map<String, Source> = emptyMap(),
@@ -149,19 +157,22 @@ private fun androidx.compose.foundation.lazy.LazyListScope.singleStudent(s: Toda
     if (s.has(Capability.MEALS)) item("lunch") { LunchCard(s, nav, onRefresh) }
     if (s.has(Capability.AGENDA)) {
         item("school") { SchoolTodayCard(s, nav, onRefresh) }
-        item("tests") { TestsCard(s, nav) }
+        if (s.upcomingTests.isNotEmpty()) item("tests") { TestsCard(s, nav) }
     }
-    s.lastAccess?.let { a -> item("access") { LastAccessCard(a) } }
+    if (s.todayAccess.isNotEmpty()) item("access") { AccessCard(s, nav) }
+    s.cardBalanceCents?.let { cents -> item("card") { CardBalanceCard(cents, nav) } }
     if (s.newGrades.isNotEmpty()) item("grades") { NewGradesCard(s, nav) }
-    if (s.has(Capability.ABSENCES)) item("absences") { AbsencesCard(s, nav, onRefresh) }
-    if (s.has(Capability.MESSAGES)) item("notices") { NoticesCard(s, nav) }
-    gapInvite(s, nav, Source.SIGA, Capability.MEALS, R.string.invite_siga_today, R.string.not_linked_siga_today)
-    gapInvite(s, nav, Source.INOVAR, Capability.AGENDA, R.string.invite_inovar_today, R.string.not_linked_inovar_today)
+    // Faltas: só quando há injustificadas; sem elas o bloco não aparece.
+    if (s.has(Capability.ABSENCES) && s.absences is Section.Content && s.unjustifiedAbsences > 0) item("absences") { AbsencesCard(s, nav, onRefresh) }
+    if (s.has(Capability.MESSAGES) && s.messages is Section.Content && s.unreadMessages.isNotEmpty()) item("notices") { NoticesCard(s, nav) }
+    gapInvite(s, nav, Source.SIGA, Capability.MEALS, R.string.invite_siga_today, R.string.not_linked_siga_today, s.meals is Section.Loading)
+    gapInvite(s, nav, Source.INOVAR, Capability.AGENDA, R.string.invite_inovar_today, R.string.not_linked_inovar_today, s.agenda is Section.Loading)
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.gapInvite(
-    s: TodaySummary, nav: TodayNav, source: Source, cap: Capability, addText: Int, linkText: Int,
+    s: TodaySummary, nav: TodayNav, source: Source, cap: Capability, addText: Int, linkText: Int, loading: Boolean,
 ) {
+    if (loading) return // enquanto carrega não sabemos se a conta existe — não piscar o convite
     when (pt.escolapais.app.ui.common.platformGap(source, s.has(cap), nav.accounts, s.student)) {
         pt.escolapais.app.ui.common.PlatformGap.NO_ACCOUNT -> item("invite_$source") { InviteCard(addText, nav.onAddAccount) }
         pt.escolapais.app.ui.common.PlatformGap.NOT_LINKED ->
@@ -252,22 +263,21 @@ private fun LunchCard(s: TodaySummary, nav: TodayNav, onRefresh: () -> Unit) {
                     if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else if (meal.booked) {
-                val head = stringResource(R.string.lunch_booked)
-                val canChange = meal.canChange(s.now)
-                val deadline = when {
-                    canChange && meal.bookingDeadline != null -> stringResource(R.string.lunch_can_change, meal.bookingDeadline!!.formatTime())
-                    else -> stringResource(R.string.lunch_cannot_change)
-                }
-                val plate = listOfNotNull(meal.plate, meal.price?.formatEuro()).joinToString(" · ").ifBlank { null }
-                val fine = meal.fine?.takeIf { !it.isZero }?.let { stringResource(R.string.lunch_fine, it.formatEuro()) }
-                TodayCard(
-                    title, sources = source, tone = Tone.Neutral,
-                    description = listOfNotNull(title, head, plate, deadline, fine).joinToString(". "), onClick = nav.onOpenMeals,
-                ) {
-                    StatusPill(Icons.Outlined.CheckCircle, head, Tone.Success)
-                    if (plate != null) Text(plate, style = MaterialTheme.typography.bodyLarge)
-                    Text(deadline, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (fine != null) Text(fine, style = MaterialTheme.typography.bodyMedium, color = Tone.Warning.colors().content)
+                // "Cancelar almoço": só enquanto o prazo não passou; depois o bloco desaparece do Hoje.
+                val cancellable = s.cancellableLunch
+                if (cancellable != null && cancellable.bookingDeadline != null) {
+                    val cancelTitle = stringResource(R.string.today_cancel_lunch)
+                    val deadline = stringResource(R.string.lunch_can_change, cancellable.bookingDeadline!!.formatTime())
+                    val plate = listOfNotNull(cancellable.plate, cancellable.price?.formatEuro()).joinToString(" · ").ifBlank { null }
+                    val fine = cancellable.fine?.takeIf { !it.isZero }?.let { stringResource(R.string.lunch_fine, it.formatEuro()) }
+                    TodayCard(
+                        cancelTitle, sources = source, tone = Tone.Warning,
+                        description = listOfNotNull(cancelTitle, plate, deadline, fine).joinToString(". "), onClick = nav.onOpenMeals,
+                    ) {
+                        if (plate != null) Text(plate, style = MaterialTheme.typography.bodyLarge)
+                        Text(deadline, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (fine != null) Text(fine, style = MaterialTheme.typography.bodyMedium, color = Tone.Warning.colors().content)
+                    }
                 }
             } else {
                 val head = stringResource(R.string.lunch_not_booked)
@@ -352,19 +362,15 @@ private fun TestsCard(s: TodaySummary, nav: TodayNav) {
     if (s.agenda !is Section.Content) return
     val title = stringResource(R.string.today_tests)
     val tests = s.upcomingTests.take(3)
-    if (tests.isEmpty()) {
-        val head = stringResource(R.string.tests_none)
-        TodayCard(title, sources = listOf(Source.INOVAR), description = "$title. $head", onClick = nav.onOpenSchool) {
-            Text(head, style = MaterialTheme.typography.bodyLarge)
-        }
-    } else {
+    if (tests.isEmpty()) return // sem testes nos próximos 7 dias o bloco não aparece
+    run {
         val lines = tests.map { t ->
             val day = if (t.date == s.today) stringResource(R.string.day_today) else t.date.weekdayLong().replaceFirstChar { it.uppercase() }
             day to (t.subject ?: t.title ?: stringResource(R.string.school_event))
         }
         TodayCard(
             title, sources = listOf(Source.INOVAR),
-            description = title + ". " + lines.joinToString(". ") { "${it.first}, ${it.second}" }, onClick = nav.onOpenSchool,
+            description = title + ". " + lines.joinToString(". ") { "${it.first}, ${it.second}" }, onClick = nav.onOpenTests,
         ) {
             lines.forEach { (day, subject) ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -413,7 +419,7 @@ private fun AbsencesCard(s: TodaySummary, nav: TodayNav, onRefresh: () -> Unit) 
                 val recent = s.recentAbsence?.let { "${it.subject.orEmpty()}, ${it.date.weekdayLong()}".trim(' ', ',') }
                 TodayCard(
                     title, tone = Tone.Warning, sources = listOf(Source.INOVAR),
-                    description = listOfNotNull(title, head, recent).joinToString(". "), onClick = nav.onOpenSchool,
+                    description = listOfNotNull(title, head, recent).joinToString(". "), onClick = nav.onOpenAbsences,
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         ToneIcon(Icons.Outlined.Warning, Tone.Warning)
@@ -421,28 +427,36 @@ private fun AbsencesCard(s: TodaySummary, nav: TodayNav, onRefresh: () -> Unit) 
                     }
                     if (recent != null) Text(recent, style = MaterialTheme.typography.bodyMedium)
                 }
-            } else {
-                val head = stringResource(R.string.absences_none)
-                TodayCard(title, sources = listOf(Source.INOVAR), description = "$title. $head", onClick = nav.onOpenSchool) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        ToneIcon(Icons.Outlined.CheckCircle, Tone.Success)
-                        Text(head, style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
             }
         }
     }
 }
 
-// ---------- Último acesso ----------
+// ---------- Entradas e saídas (hoje) ----------
 
+/** Entrada e saída de hoje ("Entrou às 08:03 · Saiu às 14:00"); só a entrada se ainda não saiu. Toque: Escola > Entradas e saídas. */
 @Composable
-private fun LastAccessCard(a: pt.escolapais.core.model.SchoolAccessEvent) {
-    val text = stringResource(
-        if (a.kind == pt.escolapais.core.model.AccessKind.IN) R.string.today_access_in else R.string.today_access_out,
-        a.at.localTime().formatTime(),
+private fun AccessCard(s: TodaySummary, nav: TodayNav) {
+    val parts = listOfNotNull(
+        s.firstEntry?.let { stringResource(R.string.today_access_in, it.at.localTime().formatTime()) },
+        s.lastExit?.let { stringResource(R.string.today_access_out, it.at.localTime().formatTime()) },
     )
-    TodayCard(stringResource(R.string.tab_access), sources = listOf(Source.INOVAR), description = stringResource(R.string.tab_access) + ". " + text) {
+    if (parts.isEmpty()) return
+    val title = stringResource(R.string.tab_access)
+    val text = parts.joinToString(" · ")
+    TodayCard(title, sources = listOf(Source.INOVAR), description = "$title. $text", onClick = nav.onOpenAccess) {
+        Text(text, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+// ---------- Saldo do cartão ----------
+
+/** Saldo do cartão NORMAL (Unicard/Inovar), não o saldo das refeições. Toque: Finanças > Cartão. */
+@Composable
+private fun CardBalanceCard(cents: Long, nav: TodayNav) {
+    val title = stringResource(R.string.today_card)
+    val text = stringResource(R.string.finance_balance, pt.escolapais.core.model.Money(cents).formatEuro())
+    TodayCard(title, sources = listOf(Source.INOVAR), description = "$title. $text", onClick = nav.onOpenCard) {
         Text(text, style = MaterialTheme.typography.bodyLarge)
     }
 }
@@ -452,25 +466,13 @@ private fun LastAccessCard(a: pt.escolapais.core.model.SchoolAccessEvent) {
 @Composable
 private fun NoticesCard(s: TodaySummary, nav: TodayNav) {
     val unread = s.unreadMessages
-    when (s.messages) {
-        Section.Loading -> SkeletonCard()
-        Section.Unavailable, is Section.Failed -> Unit // a caixa de mensagens trata o erro; o Hoje não se enche de avisos de erro
-        is Section.Content -> {
-            if (unread.isEmpty()) {
-                val head = stringResource(R.string.notices_none)
-                TodayCard(stringResource(R.string.today_notices_empty), description = head, onClick = nav.onOpenMessages) {
-                    Text(head, style = MaterialTheme.typography.bodyLarge)
-                }
-            } else {
-                val title = stringResource(R.string.today_notices, unread.size)
-                val sources = unread.map { it.source }.toSet()
-                TodayCard(title, sources = sources, description = title + ". " + unread.first().title, onClick = nav.onOpenMessages) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        ToneIcon(Icons.Outlined.Campaign, Tone.Info)
-                        Text(unread.first().title, style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-            }
+    if (unread.isEmpty()) return // o bloco de avisos só aparece quando há avisos novos
+    val title = stringResource(R.string.today_notices, unread.size)
+    val sources = unread.map { it.source }.toSet()
+    TodayCard(title, sources = sources, description = title + ". " + unread.first().title, onClick = nav.onOpenMessages) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            ToneIcon(Icons.Outlined.Campaign, Tone.Info)
+            Text(unread.first().title, style = MaterialTheme.typography.bodyLarge)
         }
     }
 }

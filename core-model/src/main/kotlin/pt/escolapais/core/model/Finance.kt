@@ -50,4 +50,8 @@ data class Invoice(
     val references: List<PaymentReference> = emptyList(),
     /** Linhas/descrição resumida (ex.: "Refeições — novembro"). */
     val lines: List<String> = emptyList(),
+    /** Descrição do documento (SIGA `Descricao`). */
+    val description: String? = null,
+    /** Identificador do documento (SIGA `IdComprovativoHeader`); ver `SigaConnector.invoiceDocument`. */
+    val receiptId: String? = null,
 )

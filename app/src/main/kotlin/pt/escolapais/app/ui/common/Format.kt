@@ -19,6 +19,7 @@ import java.util.Locale
 val PT_PT: Locale = Locale.forLanguageTag("pt-PT")
 
 private val dayLongFmt = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", PT_PT)
+private val dayFullFmt = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", PT_PT)
 private val dayShortFmt = DateTimeFormatter.ofPattern("d MMM", PT_PT)
 private val weekdayShortFmt = DateTimeFormatter.ofPattern("EEE", PT_PT)
 private val weekdayLongFmt = DateTimeFormatter.ofPattern("EEEE", PT_PT)
@@ -38,6 +39,9 @@ fun LocalDate.formatShort(): String = format(dayShortFmt).removeSuffix(".")
 
 /** "ter" (3 letras, sem ponto) */
 fun LocalDate.weekdayShort(): String = format(weekdayShortFmt).removeSuffix(".").cap()
+
+/** "31 de julho de 2027" */
+fun LocalDate.formatFull(): String = format(dayFullFmt)
 
 /** "terça-feira" */
 fun LocalDate.weekdayLong(): String = format(weekdayLongFmt)

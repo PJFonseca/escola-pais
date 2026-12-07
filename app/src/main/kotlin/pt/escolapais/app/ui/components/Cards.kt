@@ -118,6 +118,7 @@ fun StatusPill(
  * É um único elemento para o TalkBack, lido com [description]. Toda a área é tocável se [onClick] existir.
  *
  * @param sideColor barra lateral de 4 dp na cor do educando (modo "Todos").
+ * @param sources ignorado: os cartões já não mostram a origem (nomes técnicos que os pais não conhecem); fica para não mexer nos chamadores.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -157,7 +158,6 @@ fun TodayCard(
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(top = 4.dp).semantics { heading() },
                     )
-                    Row { sources.forEach { SourceChip(it) } }
                 }
                 content()
             }

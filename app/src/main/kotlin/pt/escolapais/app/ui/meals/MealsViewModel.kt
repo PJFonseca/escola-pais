@@ -7,6 +7,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pt.escolapais.app.ui.common.Section
@@ -103,6 +104,8 @@ class MealsViewModel(
     private var job: Job? = null
 
     init {
+        // Contas ligadas uma a uma no arranque: recarrega quando o conjunto de conectores muda (como um pull-to-refresh).
+        viewModelScope.launch { repository.connectorsVersion.drop(1).collect { refresh() } }
         viewModelScope.launch {
             settings.settings.collect { s ->
                 _state.update { it.copy(bookingSetting = s.mealBooking, bookingIntroSeen = s.mealBookingIntroSeen) }

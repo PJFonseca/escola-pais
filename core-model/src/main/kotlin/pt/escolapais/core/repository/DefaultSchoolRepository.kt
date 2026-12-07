@@ -12,8 +12,17 @@ import pt.escolapais.core.connector.AbsencesProvider
 import pt.escolapais.core.connector.AgendaProvider
 import pt.escolapais.core.connector.SchoolAccessProvider
 import pt.escolapais.core.connector.CardBalanceProvider
+import pt.escolapais.core.connector.CardStatementProvider
+import pt.escolapais.core.connector.CardTopupProvider
+import pt.escolapais.core.connector.InvoiceDocumentProvider
+import pt.escolapais.core.connector.MealAccountProvider
 import pt.escolapais.core.model.SchoolAccessEvent
 import pt.escolapais.core.model.CardAccount
+import pt.escolapais.core.model.CardStatementEntry
+import pt.escolapais.core.model.CardStatementLine
+import pt.escolapais.core.model.CardTopupReference
+import pt.escolapais.core.model.InvoiceDocument
+import pt.escolapais.core.model.MealAccount
 import pt.escolapais.core.connector.Capability
 import pt.escolapais.core.connector.MealBookingProvider
 import pt.escolapais.core.connector.Credentials
@@ -47,6 +56,7 @@ import pt.escolapais.core.model.Student
 import pt.escolapais.core.model.pairKey
 import pt.escolapais.core.result.ConnectorError
 import pt.escolapais.core.result.ConnectorResult
+import pt.escolapais.core.result.map
 import pt.escolapais.core.result.Feature
 import java.time.LocalDate
 import java.time.YearMonth
@@ -73,6 +83,9 @@ class DefaultSchoolRepository(
     override val students: StateFlow<List<Student>> = _students.asStateFlow()
     override val pendingLinks: StateFlow<List<PendingLink>> = _pending.asStateFlow()
 
+    private val _connectorsVersion = MutableStateFlow(0)
+    override val connectorsVersion: StateFlow<Int> = _connectorsVersion.asStateFlow()
+
     private suspend fun ensureLoaded() {
         if (!loaded) {
             _students.value = store.load()
@@ -92,6 +105,7 @@ class DefaultSchoolRepository(
             connectors[info.accountKey] = connector
         }
         refreshAccount(info.accountKey, connector)
+        _connectorsVersion.value++ // conector registado e educandos atualizados: os ecrãs voltam a carregar
         return login
     }
 
@@ -106,6 +120,7 @@ class DefaultSchoolRepository(
             commit(updated)
             _pending.value = _pending.value.filterNot { it.candidate.accountKey == accountKey }
         }
+        _connectorsVersion.value++
     }
 
     override fun accounts(): Map<String, Source> = connectors.mapValues { it.value.source }
@@ -313,6 +328,35 @@ class DefaultSchoolRepository(
 
     override suspend fun cardAccounts(studentId: String) =
         gather<CardBalanceProvider, CardAccount>(studentId, Feature.CARD_BALANCE) { c, s -> c.cardAccounts(s) }
+
+    override suspend fun mealAccount(studentId: String) =
+        gather<MealAccountProvider, MealAccount>(studentId, Feature.MEAL_ACCOUNT) { c, s -> c.mealAccount(s).map { listOf(it) } }
+
+    override suspend fun cardStatement(studentId: String, page: Int) =
+        gather<CardStatementProvider, CardStatementEntry>(studentId, Feature.CARD_STATEMENT) { c, s -> c.cardStatement(s, page) }
+            .sortedByDescending { it.at }
+
+    override suspend fun cardStatementDetails(studentId: String, documentId: Int) =
+        gather<CardStatementProvider, CardStatementLine>(studentId, Feature.CARD_STATEMENT) { c, s -> c.cardStatementDetails(s, documentId) }
+
+    override suspend fun cardStatementDocument(studentId: String, documentId: Int): ConnectorResult<InvoiceDocument> {
+        val r = gather<CardStatementProvider, InvoiceDocument>(studentId, Feature.CARD_STATEMENT) { c, s ->
+            c.cardStatementDocument(s, documentId).map { listOf(it) }
+        }
+        return r.items.firstOrNull()?.let { ConnectorResult.success(it) }
+            ?: ConnectorResult.failure(r.failures.values.firstOrNull() ?: ConnectorError.NotAvailableAtSchool(Feature.CARD_STATEMENT))
+    }
+
+    override suspend fun invoiceDocument(studentId: String, receiptId: String): ConnectorResult<InvoiceDocument> {
+        val r = gather<InvoiceDocumentProvider, InvoiceDocument>(studentId, Feature.DOCUMENTS) { c, s ->
+            c.invoiceDocument(s, receiptId).map { listOf(it) }
+        }
+        return r.items.firstOrNull()?.let { ConnectorResult.success(it) }
+            ?: ConnectorResult.failure(r.failures.values.firstOrNull() ?: ConnectorError.NotAvailableAtSchool(Feature.DOCUMENTS))
+    }
+
+    override suspend fun topupReferences(studentId: String) =
+        gather<CardTopupProvider, CardTopupReference>(studentId, Feature.CARD_TOPUP) { c, s -> c.topupReferences(s) }
 
     override suspend fun invoices(studentId: String) =
         gather<FinanceProvider, Invoice>(studentId, Feature.INVOICES) { c, s -> c.invoices(s) }

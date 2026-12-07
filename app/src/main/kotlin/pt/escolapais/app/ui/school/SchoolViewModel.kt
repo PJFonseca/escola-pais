@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pt.escolapais.app.ui.common.Section
@@ -80,6 +81,12 @@ class SchoolViewModel(
     private val _state = MutableStateFlow(initial())
     val state: StateFlow<SchoolUiState> = _state.asStateFlow()
 
+    init {
+        // No arranque as contas ligam-se uma a uma: quando o conjunto de conectores muda (ou termina de ligar), recarrega
+        // tudo como um pull-to-refresh, senão as secções que dependem de capacidades ainda em falta ficam por carregar.
+        viewModelScope.launch { repository.connectorsVersion.drop(1).collect { refresh() } }
+    }
+
     private fun initial(): SchoolUiState {
         return SchoolUiState(today = LocalDate.now(clock))
     }
@@ -154,7 +161,8 @@ class SchoolViewModel(
                 }
                 SchoolTab.ACCESS -> {
                     val r = repository.schoolAccess(id).toSection()
-                    val card = repository.cardAccounts(id).items
+                    // Só o cartão (Unicard/Inovar): as contas do SIGA são das refeições e não entram no saldo do cartão.
+                    val card = repository.cardAccounts(id).items.filter { it.source == Source.INOVAR }
                     _state.update { it.copy(access = it.access.refreshedWith(r), cardAccounts = card) }
                 }
                 SchoolTab.EVENTS -> {

@@ -86,7 +86,7 @@ class SigaConnectorTest {
 
     @Test fun declaresSigaCapabilities() {
         val c = SigaConnector(env)
-        assertEquals(setOf(Capability.MEALS, Capability.MEAL_BOOKING, Capability.MENUS, Capability.MESSAGES, Capability.FINANCE), c.capabilities)
+        assertEquals(setOf(Capability.MEALS, Capability.MEAL_BOOKING, Capability.MENUS, Capability.MESSAGES, Capability.FINANCE, Capability.CARD_BALANCE, Capability.MEAL_ACCOUNT, Capability.CARD_TOPUP), c.capabilities)
     }
 
     @Test fun loginOkMapsStudentsAndSendsHeaders() = runTest {
@@ -215,12 +215,30 @@ class SigaConnectorTest {
         val inv = (c.invoices(st[0]) as ConnectorResult.Success).value
         assertEquals(listOf("FT 2026/120", "FT 2026/100"), inv.map { it.number })
         assertEquals(InvoiceStatus.PENDING, inv[0].status)
-        assertEquals(Money(2774), inv[0].amountDue)
+        assertEquals(Money(1000), inv[0].amountDue)
         assertEquals("123 456 789", inv[0].references.single().reference)
         assertEquals(InvoiceStatus.PAID, inv[1].status)
         assertEquals(LocalDate.of(2026, 11, 20), inv[1].paidDate)
         assertEquals(listOf("Refeições outubro"), inv[1].lines)
         assertTrue(inv[1].references.isEmpty())
+    }
+
+    @Test fun invoicesRealShapeAndNoDataReferences() = runTest {
+        serve(overrides = mapOf(
+            "/GET_Faturas" to { json(fixture("faturas_sample.json")) },
+            "/GET_Referencias" to { json("""{"ResponseCode":4,"ResponseMessage":"NODATA"}""") },
+        ))
+        val (c, st) = loggedIn()
+        val inv = (c.invoices(st[0]) as ConnectorResult.Success).value.single()
+        assertEquals("FS2024/000123", inv.number)
+        assertEquals(Money(1000), inv.total)
+        assertEquals(Money(1000), inv.amountDue)
+        assertEquals(InvoiceStatus.PENDING, inv.status)
+        assertEquals(null, inv.statusLabel)
+        assertEquals("1", inv.receiptId)
+        assertEquals("Refeições (exemplo)", inv.description)
+        assertEquals(listOf("Almoço"), inv.lines)
+        assertTrue(inv.references.isEmpty())
     }
 
     @Test fun invoicesNoDataIsEmpty() = runTest {
