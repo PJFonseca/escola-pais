@@ -118,7 +118,11 @@ object NotificationPlanner {
                 val open = d.invoices.filter { it.status == InvoiceStatus.PENDING || it.status == InvoiceStatus.OVERDUE }
                 fun invKey(i: Invoice) = "inv|$sid|${i.source}|${i.externalId}"
                 val byKey = open.associateBy(::invKey)
-                newItems(byKey.keys, "inv", sid, out, quiet)?.let { fresh ->
+                // Faturas em aberto são sempre acionáveis: avisam à primeira vez que se veem (mesmo numa instalação
+                // nova com conta por pagar), ao contrário das outras categorias, que têm linha de base silenciosa.
+                val fresh = byKey.keys.filterNot { it in out }
+                if (fresh.isNotEmpty() && !quiet) {
+                    out += fresh
                     val single = fresh.singleOrNull()?.let { byKey[it] }
                     val ref = single?.takeIf { it.references.isNotEmpty() }
                     if (single != null && ref != null) {
