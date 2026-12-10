@@ -771,34 +771,50 @@ class SigaConnector(
             .mapNotNull { it.obj() }.mapNotNull { invoiceOf(it, today) }
     }
 
-    /** [InvoiceDocumentProvider]: o PDF da fatura/recibo para a app abrir. Falha se a resposta não trouxer conteúdo. */
+    /** [InvoiceDocumentProvider]: o PDF da fatura (o mesmo que o portal SIGA descarrega). */
     override suspend fun invoiceDocument(student: PlatformStudent, receiptId: String): ConnectorResult<InvoiceDocument> =
-        when (val r = invoiceDocumentRaw(student, receiptId)) {
-            is ConnectorResult.Failure -> r
-            is ConnectorResult.Success -> {
-                val b64 = r.value.base64?.takeIf { it.isNotBlank() }
-                if (b64 == null) ConnectorResult.failure(ConnectorError.Unexpected("SIGA: documento sem conteúdo"))
-                else ConnectorResult.success(InvoiceDocument(b64, r.value.fileName, r.value.mimeType))
-            }
+        connectorCatching {
+            checkStudent(student)
+            val pdf = invoicePdf(receiptId, Feature.DOCUMENTS)
+            InvoiceDocument(java.util.Base64.getEncoder().encodeToString(pdf), "fatura-$receiptId.pdf", "application/pdf")
         }
 
     /**
-     * PDF da fatura/recibo (`GET_MICROIO_Document`; alternativa `GET_MICROIO_DOC` via [method]). Devolve o conteúdo base64
-     * e o `ResponseObject` original, sem o desenhar nem guardar. TODO(confirmar no dispositivo): nome do método, corpo do
-     * pedido (palpite, ver [SigaCard.documentParams]) e campos da resposta.
+     * PDF da fatura como o portal o obtém (confirmado por captura): `GET_Payments_ReportToken` com
+     * `{IdReport: 403, ReportParameters: "IdComprovativoHeader=<id>"}` devolve um guid, e
+     * `Services/SigaReportModule/RdlcToOutput.aspx?guid=…` devolve o PDF (o guid basta; sem cookies nem token).
      */
-    suspend fun invoiceDocumentRaw(
-        student: PlatformStudent, receiptId: String, method: String = "GET_MICROIO_Document",
-    ): ConnectorResult<SigaDocument> = connectorCatching {
-        checkStudent(student)
-        require(method == "GET_MICROIO_Document" || method == "GET_MICROIO_DOC") { "Método inválido: $method" }
-        val s0 = session ?: throw ConnectorException(ConnectorError.SessionExpired("Sem sessão SIGA"))
-        val params = SigaCard.documentParams(
-            student.externalId, student.attributes[PlatformStudent.Keys.SIGA_SCHOOL_YEAR_ID] ?: s0.idSchoolYear,
-            student.attributes[PlatformStudent.Keys.SIGA_PROJECT_ID] ?: s0.idProject, receiptId,
-        )
-        val text = authed(Feature.DOCUMENTS) { s -> wsRequest(s, method, params) }
-        SigaCard.document(unwrapWs(text, allowNoData = true))
+    private suspend fun invoicePdf(receiptId: String, feature: Feature): ByteArray {
+        val id = receiptId.trim().takeIf { it.isNotEmpty() && it.all(Char::isDigit) } ?: unexpected("SIGA: fatura inválida")
+        val params = buildJsonObject { put("IdReport", INVOICE_REPORT_ID); put("ReportParameters", "IdComprovativoHeader=$id") }
+        val text = authed(feature) { s -> wsRequest(s, "GET_Payments_ReportToken", params) }
+        val guid = unwrapWs(text).prim()?.content?.trim()?.takeIf { GUID.matches(it) } ?: unexpected("SIGA: relatório sem guid")
+        val node = (session ?: throw ConnectorException(ConnectorError.SessionExpired("Sem sessão SIGA"))).node
+        val url = node.newBuilder().addPathSegments(REPORT_PATH)
+            .addQueryParameter("guid", guid).addQueryParameter("toBackground", "false").addQueryParameter("termico", "0")
+            .addQueryParameter("IsEmbedded", "true").addQueryParameter("ExportAsFile", "true").build()
+        val (code, bytes) = withContext(Dispatchers.IO) {
+            http.newCall(Request.Builder().url(url).get().build()).execute().use { it.code to (it.body?.bytes() ?: ByteArray(0)) }
+        }
+        if (code !in 200..299) throw ConnectorException(ConnectorError.Network("SIGA: HTTP $code", code))
+        if (bytes.size < 5 || String(bytes, 0, 5, Charsets.ISO_8859_1) != "%PDF-") unexpected("SIGA: o relatório não é um PDF")
+        return bytes
+    }
+
+    /** Referências MB já lidas do PDF, por `IdComprovativoHeader` (só desta instância; o PDF tem centenas de KB). */
+    private val pdfReferences = ConcurrentHashMap<String, PaymentReference>()
+
+    /** Referência MB de uma fatura em aberto, lida do PDF. Melhor esforço: `null` em qualquer falha. */
+    private suspend fun pdfReference(inv: Invoice): PaymentReference? {
+        val id = inv.receiptId ?: return null
+        pdfReferences[id]?.let { return it.copy(dueDate = inv.dueDate) }
+        return try {
+            SigaInvoicePdf.paymentReference(invoicePdf(id, Feature.INVOICES), inv.dueDate)?.also { pdfReferences[id] = it }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
     }
 
     override suspend fun invoices(student: PlatformStudent): ConnectorResult<List<Invoice>> = connectorCatching {
@@ -829,6 +845,12 @@ class SigaConnector(
         if (refs.isNotEmpty()) {
             val openIdx = invoices.indexOfFirst { it.status == InvoiceStatus.PENDING || it.status == InvoiceStatus.OVERDUE }
             if (openIdx >= 0) invoices[openIdx] = invoices[openIdx].copy(references = refs)
+        }
+        // Sem referência do WS: tirá-la do PDF da fatura (é lá que o portal a mostra).
+        for (i in invoices.indices) {
+            val inv = invoices[i]
+            if (inv.references.isNotEmpty() || (inv.status != InvoiceStatus.PENDING && inv.status != InvoiceStatus.OVERDUE)) continue
+            pdfReference(inv)?.let { invoices[i] = inv.copy(references = listOf(it)) }
         }
         invoices.sortedWith(compareByDescending<Invoice> { it.issueDate }.thenByDescending { it.number })
     }
@@ -1008,7 +1030,7 @@ class SigaConnector(
 
     private fun isoDate(d: LocalDate) = "${d}T00:00:00"
 
-    private fun parseDate(s: String): LocalDate? = SigaMealBooking.parseDate(s)
+    private fun parseDate(s: String): LocalDate? = SigaMealBooking.parseDate(s) ?: parsePtDate(s)
 
     private fun parseInstant(s: String) = runCatching {
         runCatching { java.time.OffsetDateTime.parse(s).toInstant() }.getOrNull()
@@ -1029,6 +1051,14 @@ class SigaConnector(
     companion object {
         private const val MAX_PHOTO_BYTES = 1_000_000
         private const val RETRY_MILLIS = 60_000L
+        private const val INVOICE_REPORT_ID = 403
+        private const val REPORT_PATH = "Services/SigaReportModule/RdlcToOutput.aspx"
+        private val GUID = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+        private val PT_DATE = java.time.format.DateTimeFormatter.ofPattern("dd-MM-uuuu")
+
+        /** `GET_Faturas` usa datas portuguesas: `DataEmissao` "dd-MM-yyyy", `DataLimitePagamento` "dd/MM/yyyy HH:mm:ss". */
+        internal fun parsePtDate(s: String): LocalDate? =
+            runCatching { LocalDate.parse(s.trim().take(10).replace('/', '-'), PT_DATE) }.getOrNull()?.takeIf { it.year >= 2000 }
 
         const val DEFAULT_CENTRAL_URL = "https://siga.edubox.pt/"
         /** Chave pública embutida no frontend do SIGA (ENVIRONMENT.API.AppKey). Não é um segredo. */
