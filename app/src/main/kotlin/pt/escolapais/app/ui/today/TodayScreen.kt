@@ -224,10 +224,13 @@ private fun attentionText(a: Attention, name: String): String = when (a) {
     is Attention.InvoiceDue -> {
         val amount = (a.invoice.amountDue ?: a.invoice.total).formatEuro()
         val label = a.invoice.lines.firstOrNull()?.substringAfter("— ", "")?.ifBlank { null }
-        when {
-            a.daysLeft < 0 -> stringResource(R.string.attention_invoice_overdue, label ?: a.invoice.number, amount)
-            a.daysLeft == 0L -> stringResource(R.string.attention_invoice_today, label ?: a.invoice.number, amount)
-            else -> pluralStringResource(R.plurals.attention_invoice_due, a.daysLeft.toInt(), label ?: a.invoice.number, a.daysLeft.toInt(), amount)
+        when (val d = a.daysLeft) {
+            null -> stringResource(R.string.attention_invoice_open, label ?: a.invoice.number, amount)
+            else -> when {
+                d < 0 -> stringResource(R.string.attention_invoice_overdue, label ?: a.invoice.number, amount)
+                d == 0L -> stringResource(R.string.attention_invoice_today, label ?: a.invoice.number, amount)
+                else -> pluralStringResource(R.plurals.attention_invoice_due, d.toInt(), label ?: a.invoice.number, d.toInt(), amount)
+            }
         }
     }
     is Attention.SourceProblem -> stringResource(R.string.attention_source_problem, stringResource(a.source.portalRes()))

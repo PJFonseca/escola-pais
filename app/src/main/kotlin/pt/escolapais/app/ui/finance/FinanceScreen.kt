@@ -203,13 +203,13 @@ private fun AllPaid() {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ToPayCard(inv: Invoice, overdue: Boolean, issuedToday: Boolean = false) {
+private fun ToPayCard(inv: Invoice, overdue: Boolean, issuedToday: Boolean = false, onClick: (() -> Unit)? = null) {
     val amount = (inv.amountDue ?: inv.total)
     val title = stringResource(R.string.finance_to_pay)
     val due = inv.dueDate?.let { stringResource(R.string.finance_until, it.formatShort(), invoiceTitle(inv)) } ?: invoiceTitle(inv)
     val ref = inv.references.firstOrNull()
     TodayCard(
-        title, tone = if (overdue) Tone.Danger else Tone.Neutral, sources = listOf(Source.SIGA),
+        title, tone = if (overdue) Tone.Danger else Tone.Neutral, sources = listOf(Source.SIGA), onClick = onClick,
         description = listOfNotNull(
             title, amount.formatEuro(), due, if (overdue) stringResource(R.string.badge_overdue) else null,
             ref?.entity?.let { stringResource(R.string.finance_entity, it) }, ref?.let { stringResource(R.string.finance_reference, it.reference.groupedReference()) },
@@ -525,7 +525,7 @@ private fun LazyListScope.invoicesTab(state: FinanceUiState, onRefresh: () -> Un
             empty = { AllPaid() },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (state.toPay.isEmpty()) AllPaid() else state.toPay.forEach { ToPayCard(it, state.isOverdue(it), it.issueDate == state.today) }
+                if (state.toPay.isEmpty()) AllPaid() else state.toPay.forEach { inv -> ToPayCard(inv, state.isOverdue(inv), inv.issueDate == state.today) { onOpen(inv) } }
             }
         }
     }

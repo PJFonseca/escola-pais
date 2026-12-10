@@ -132,8 +132,9 @@ class NotificationPlannerTest {
 
     @Test
     fun `faturas novas e a vencer`() {
+        // fatura em aberto avisa logo à primeira (mesmo numa instalação nova com conta por pagar)
         val base = NotificationPlanner.plan(listOf(StudentData(ana, invoices = listOf(invoice("1", day.plusDays(20))))), prefs, morning, emptySet())
-        assertTrue(base.drafts.isEmpty())
+        assertEquals(listOf(NotifKind.NEW_INVOICE), base.drafts.map { it.kind })
         val data = listOf(StudentData(ana, invoices = listOf(invoice("1", day.plusDays(20)), invoice("2", day.plusDays(2)))))
         val plan = NotificationPlanner.plan(data, prefs, morning, base.seen)
         assertEquals(setOf(NotifKind.NEW_INVOICE, NotifKind.INVOICE_DUE), plan.drafts.map { it.kind }.toSet())
@@ -141,6 +142,14 @@ class NotificationPlannerTest {
         // pagas não contam
         val paid = listOf(StudentData(ana, invoices = listOf(invoice("3", day, InvoiceStatus.PAID))))
         assertTrue(NotificationPlanner.plan(paid, prefs, morning, base.seen).drafts.isEmpty())
+    }
+
+    @Test
+    fun `fatura em aberto sem data-limite avisa à primeira e não repete`() {
+        val data = listOf(StudentData(ana, invoices = listOf(invoice("1", due = null))))
+        val plan = NotificationPlanner.plan(data, prefs, morning, emptySet())
+        assertEquals(listOf(NotifKind.NEW_INVOICE), plan.drafts.map { it.kind })
+        assertTrue(NotificationPlanner.plan(data, prefs, morning, plan.seen).drafts.isEmpty())
     }
 
     @Test

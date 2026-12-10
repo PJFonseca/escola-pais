@@ -48,8 +48,8 @@ sealed interface Attention {
     /** Almoço marcado que ainda pode ser desmarcado. */
     data class LunchDeadline(val meal: Meal) : Attention
 
-    /** Fatura em atraso (`daysLeft < 0`) ou a vencer em breve. */
-    data class InvoiceDue(val invoice: Invoice, val daysLeft: Long) : Attention
+    /** Fatura em atraso (`daysLeft < 0`), a vencer em breve, ou por pagar sem data-limite (`daysLeft == null`). */
+    data class InvoiceDue(val invoice: Invoice, val daysLeft: Long?) : Attention
 
     /** Conta que precisa de uma ação do encarregado (captcha, palavra-passe, confirmar no portal). */
     data class SourceProblem(val source: Source, val error: ConnectorError) : Attention
@@ -131,10 +131,10 @@ data class TodaySummary(
             val days = due?.let { ChronoUnit.DAYS.between(today, it) }
             when {
                 inv.status == InvoiceStatus.OVERDUE -> Attention.InvoiceDue(inv, days ?: -1)
-                inv.status == InvoiceStatus.PENDING && days != null && days <= 7 -> Attention.InvoiceDue(inv, days)
+                inv.status == InvoiceStatus.PENDING && (days == null || days <= 7) -> Attention.InvoiceDue(inv, days)
                 else -> null
             }
-        }.sortedBy { it.daysLeft }.forEach { add(it) }
+        }.sortedBy { it.daysLeft ?: Long.MAX_VALUE }.forEach { add(it) }
     }
 
     /** Há pelo menos uma secção a carregar. */

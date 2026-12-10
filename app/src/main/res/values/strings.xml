@@ -136,6 +136,7 @@
     <string name="lunch_cannot_change">Já não pode alterar o almoço.</string>
     <string name="lunch_fine">Atenção: este almoço tem uma multa de %1$s.</string>
     <string name="attention_lunch">Almoço marcado. Pode desmarcar até às %1$s.</string>
+    <string name="attention_invoice_open">A fatura de %1$s está por pagar (%2$s).</string>
     <string name="attention_invoice_overdue">A fatura de %1$s está em atraso (%2$s).</string>
     <string name="attention_invoice_today">A fatura de %1$s vence hoje (%2$s).</string>
     <plurals name="attention_invoice_due">
