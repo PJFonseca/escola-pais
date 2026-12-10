@@ -52,9 +52,9 @@ O encarregado não precisa de saber de onde vem cada informação — vê *a vid
 - **Ementas**: ementa do dia/semana, com widget no ecrã inicial.
 - **Escola**: horário do ano letivo (vista de semana e de mês, com os testes marcados), faltas, sumários, **avaliações organizadas por disciplina** (notas intercalares e nota final do semestre, com descrição, observação do professor, e apreciação/medidas por período; aviso quando saem), comportamento, documentos, e um separador **Eventos** com testes, atividades e datas importantes (próximos por semana, anteriores recolhidos, distintivo com os dos próximos 7 dias). Navegação só com ícones (com nome ao premir longamente).
 - **Entradas e saídas** (separador «Acessos» em Escola): horas a que o educando entrou/saiu da escola, por dia, só com o login do Inovar (depende de a escola ter o sistema SIGE/torniquetes). Aviso opcional por educando ao entrar/sair (desligado por omissão).
-- **Finanças** (por separadores): **Cartão da escola** (cartão NORMAL via Inovar SIGE/Unicard — saldo, extrato de movimentos, detalhe de cada compra e carregamento, fatura em PDF e validade do cartão), **Refeições** (saldo e referências da câmara) e **Faturas** (faturas, recibos, referências Multibanco, prazos). Aviso opcional de saldo baixo (desligado por omissão).
+- **Finanças** (por separadores): **Cartão da escola** (cartão NORMAL via Inovar SIGE/Unicard — saldo, extrato de movimentos, detalhe de cada compra e carregamento, fatura em PDF e validade do cartão), **Refeições** (saldo e referências da câmara) e **Faturas** (faturas, recibos, prazos; nas faturas por pagar, **Entidade, Referência e Valor** com botão de copiar em cada um, para pagar na app do banco, e **Transferir fatura** com o PDF oficial, o mesmo do portal SIGA). Aviso opcional de saldo baixo (desligado por omissão).
 - **Mensagens**: notificações da câmara e avisos da escola numa só caixa, com aviso (e toque para abrir) quando chega uma nova.
-- **Referências Multibanco**: aviso quando surge uma referência nova (com a nota de que normalmente só se pode pagar a partir do dia seguinte), lembrete na manhã seguinte e dois dias antes do prazo.
+- **Referências Multibanco**: a referência de cada fatura por pagar aparece na app (lida do PDF oficial da fatura, quando a câmara não a dá de outra forma), pronta a copiar; aviso quando surge uma referência nova (com a nota de que normalmente só se pode pagar a partir do dia seguinte), lembrete na manhã seguinte e dois dias antes do prazo.
 - **Calendário do telemóvel (opcional)**: botão "Adicionar ao calendário" em cada teste e sincronização opcional com um calendário à sua escolha; a app só mexe nos eventos que criou.
 - **Vários educandos** e **vários concelhos/agrupamentos** na mesma app.
 - **Partilhar com outro encarregado**: o outro telemóvel fica configurado lendo dois códigos QR (cifrados, sem internet nem servidores, sem reescrever palavras-passe).
@@ -130,7 +130,7 @@ app (Android · Kotlin · Jetpack Compose)
 
 ## 🗺️ Estado e roadmap
 
-Projeto **lançado**: validado em dispositivo com contas reais e publicado nas *Releases* (versão atual: **v0.5.0**). Continua a crescer em cobertura de concelhos/agrupamentos e funcionalidades.
+Projeto **lançado**: validado em dispositivo com contas reais e publicado nas *Releases* (versão atual: **v0.5.2**). Continua a crescer em cobertura de concelhos/agrupamentos e funcionalidades.
 
 | Fase | Estado |
 |---|---|
@@ -141,11 +141,12 @@ Projeto **lançado**: validado em dispositivo com contas reais e publicado nas *
 | App: login, ecrã "Hoje", refeições, escola, finanças, mensagens | ✅ implementada e validada em dispositivo |
 | Notificações e widget | 🟡 implementados; falta afinar textos e agrupamento por educando |
 | Guia para pais e política de privacidade | 🟡 [guia](docs/guia-pais.md) e [PRIVACY.md](PRIVACY.md) |
-| Versões (APK) publicadas nas *Releases* (atual v0.5.0) | ✅ |
+| Versões (APK) publicadas nas *Releases* (atual v0.5.2) | ✅ |
 | Marcar/desmarcar refeições (SIGA) | 🟡 beta na v0.2.0: implementado a partir do frontend oficial; falta validar com conta real ([#7](https://github.com/PJFonseca/escola-pais/issues/7)) |
 | Justificar faltas | ⏳ fase 2 |
 | Acessibilidade (tipos de letra grandes, TalkBack, tema escuro) | ⏳ por verificar |
 | Cartão da escola (Inovar SIGE/Unicard): saldo, extrato, detalhe, fatura PDF, entradas/saídas | ✅ v0.5.0 |
+| Faturas da câmara (SIGA): PDF oficial e referência Multibanco para copiar | ✅ v0.5.2 |
 | Outras plataformas (ex.: GIAE, E360) | 💭 ideias |
 
 ## 🧪 Ferramentas de exploração
