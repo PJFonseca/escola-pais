@@ -31,7 +31,7 @@ estão em [`sige-sistema-referencia.md`](sige-sistema-referencia.md); o contexto
 - [ ] 🟢 Calendário de refeições: `apis/requisitions/CalendarGeneric` (confirmar conteúdo).
 - [ ] 🟠 Intolerâncias/alergias: `GET_BackofficeListUsersIntolerances`.
 - [ ] 🟠 Movimentos/gastos SIGA: `GET_ConsultaMovimentos` (estrutura crua a confirmar sem cache).
-- [ ] 🟠 PDF de fatura/documento: `GET_MICROIO_Document` / `GET_MICROIO_DOC`.
+- [x] PDF de fatura SIGA: `GET_Payments_ReportToken` + `RdlcToOutput.aspx` (v0.5.2); referência MB lida do PDF.
 - [ ] 🟠 Mapa de consumos: `GET_MapaConsumos` (+ Mensal/Anual).
 - [ ] 🟠 Faturas relacionadas: `GET_TC_Faturas`, `GET_TC_FaturasAnoLetivo`, `GET_TC_AnosLetivosComFaturas`, `GET_Pagamentos`.
 
